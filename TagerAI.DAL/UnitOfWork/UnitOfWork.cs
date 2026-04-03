@@ -1,0 +1,30 @@
+using TagerAI.DAL.Data.Context;
+using TagerAI.DAL.Data.Models;
+using TagerAI.DAL.Repositories.GenericRepository;
+using TagerAI.DAL.Repositories.RefreshTokenRepository;
+
+namespace TagerAI.DAL.UnitOfWork;
+
+public class UnitOfWork : IUnitOfWork
+{
+    private readonly AppDbContext _context;
+
+    public UnitOfWork(AppDbContext context)
+    {
+        _context = context;
+        Tenants = new GenericRepository<Tenant>(context);
+        Users = new GenericRepository<AppUser>(context);
+        RefreshTokens = new RefreshTokenRepository(context);
+    }
+
+    public IGenericRepository<Tenant> Tenants { get; }
+
+    public IGenericRepository<AppUser> Users { get; }
+
+    public IRefreshTokenRepository RefreshTokens { get; }
+
+    public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    {
+        return _context.SaveChangesAsync(cancellationToken);
+    }
+}

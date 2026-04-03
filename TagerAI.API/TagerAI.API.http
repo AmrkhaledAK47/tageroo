@@ -1,0 +1,6 @@
+@TagerAI.API_HostAddress = http://localhost:5068
+
+GET {{TagerAI.API_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

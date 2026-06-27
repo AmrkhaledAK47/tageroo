@@ -11,7 +11,7 @@ namespace TagerAI.DAL.Data.Models
 
         public Guid TenantId { get; set; }
 
-        public Guid UserId { get; set; }
+        public Guid? UserId { get; set; }
 
         [Required]
         [MaxLength(100)]
@@ -41,6 +41,6 @@ namespace TagerAI.DAL.Data.Models
 
         // Navigation
         public Tenant Tenant { get; set; } = null!;
-        public AppUser User { get; set; } = null!;
+        public ApplicationUser User { get; set; } = null!;
     }
 }

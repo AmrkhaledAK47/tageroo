@@ -58,11 +58,12 @@ namespace TagerAI.DAL.Data.Models
 
         // Navigation
         public Tenant Tenant { get; set; } = null!;
-        public Customer Customer { get; set; } = null!;
-        public Conversation? Conversation { get; set; }
-        public AppUser? AssignedToUser { get; set; }
-        public AppUser? CreatedByUser { get; set; }
-        public AppUser? UpdatedByUser { get; set; }
+        //todo: add customer and conversation navigation properties
+        //public Customer Customer { get; set; } = null!;
+        //public Conversation? Conversation { get; set; }
+        public ApplicationUser? AssignedToUser { get; set; }
+        public ApplicationUser? CreatedByUser { get; set; }
+        public ApplicationUser? UpdatedByUser { get; set; }
         public ICollection<OrderItem> OrderItems { get; } = new HashSet<OrderItem>();
         public ICollection<OrderStatusHistory> StatusHistory { get; } = new HashSet<OrderStatusHistory>();
     }

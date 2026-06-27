@@ -27,6 +27,8 @@ public class TenantMembershipConfiguration : IEntityTypeConfiguration<TenantMemb
             .HasForeignKey(m => m.UserId)
             .OnDelete(DeleteBehavior.ClientSetNull);
 
+        builder.HasQueryFilter(tm => tm.User.DeletedAt == null);
+
         builder.HasOne(m => m.Tenant)
             .WithMany() // Assuming Tenant has no Memberships collection for now, as not specified in the instructions
             .HasForeignKey(m => m.TenantId)

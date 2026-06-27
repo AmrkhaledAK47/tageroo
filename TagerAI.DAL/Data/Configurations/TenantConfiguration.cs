@@ -23,9 +23,9 @@ public class TenantConfiguration : IEntityTypeConfiguration<Tenant>
             .HasMaxLength(100);
 
         builder.Property(tenant => tenant.Settings)
-            .HasColumnType("nvarchar(max)");
+            .HasColumnType("varchar(600)");
 
         builder.Property(tenant => tenant.CreatedAt)
-            .HasDefaultValueSql("SYSUTCDATETIME()");
+            .HasDefaultValueSql("now()");
     }
 }

@@ -31,5 +31,6 @@ public class Tenant : IAuditableEntity
     public ICollection<Conversation> Conversations { get; } = new HashSet<Conversation>();
     public ICollection<Order> Orders { get; } = new HashSet<Order>();
     public ICollection<Product> Products { get; } = new HashSet<Product>();
-
+    Guid? IAuditableEntity.CreatedBy { get => throw new NotImplementedException(); set => throw new NotImplementedException(); }
+    Guid? IAuditableEntity.UpdatedBy { get => throw new NotImplementedException(); set => throw new NotImplementedException(); }
 }

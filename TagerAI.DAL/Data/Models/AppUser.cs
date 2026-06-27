@@ -24,4 +24,6 @@ public class AppUser : IdentityUser<Guid>, IAuditableEntity
     public ICollection<RefreshToken> RefreshTokens { get; set; } = new List<RefreshToken>();
 
     public ICollection<AppUserRole> UserRoles { get; set; } = new List<AppUserRole>();
+    public Guid? CreatedBy { get => throw new NotImplementedException(); set => throw new NotImplementedException(); }
+    public Guid? UpdatedBy { get => throw new NotImplementedException(); set => throw new NotImplementedException(); }
 }

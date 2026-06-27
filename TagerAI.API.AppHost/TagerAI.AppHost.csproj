@@ -10,6 +10,8 @@
 
   <ItemGroup>
     <PackageReference Include="Aspire.Hosting.SqlServer" Version="13.1.0" />
+    <PackageReference Include="MessagePack" Version="3.1.7" />
+    <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.15.3" />
     <ProjectReference Include="..\TagerAI.API\TagerAI.API.csproj" />
   </ItemGroup>
 

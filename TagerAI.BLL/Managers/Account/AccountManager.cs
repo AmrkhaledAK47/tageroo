@@ -16,13 +16,13 @@ namespace TagerAI.BLL.Managers.Account;
 
 public class AccountManager : IAccountManager
 {
-    private readonly UserManager<AppUser> _userManager;
+    private readonly UserManager<ApplicationUser> _userManager;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IConfiguration _configuration;
     private readonly ILogger<AccountManager> _logger;
 
     public AccountManager(
-        UserManager<AppUser> userManager,
+        UserManager<ApplicationUser> userManager,
         IUnitOfWork unitOfWork,
         IConfiguration configuration,
         ILogger<AccountManager> logger)
@@ -69,7 +69,7 @@ public class AccountManager : IAccountManager
                 MapIdentityErrors(createUserResult.Errors, ErrorCodes.Auth.Register.Identity.CreateUser));
         }
 
-        var addRoleResult = await _userManager.AddToRoleAsync(user, Roles.Owner);
+        var addRoleResult = await _userManager.AddToRoleAsync(user, TenantRoles.Owner);
         if (!addRoleResult.Succeeded)
         {
             return GeneralResult<AuthResultDTO>.Fail(

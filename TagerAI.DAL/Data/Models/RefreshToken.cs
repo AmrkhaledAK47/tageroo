@@ -23,4 +23,6 @@ public class RefreshToken : IAuditableEntity
     public bool IsRevoked => RevokedAt.HasValue;
 
     public AppUser User { get; set; } = null!;
+    public Guid? CreatedBy { get => throw new NotImplementedException(); set => throw new NotImplementedException(); }
+    public Guid? UpdatedBy { get => throw new NotImplementedException(); set => throw new NotImplementedException(); }
 }

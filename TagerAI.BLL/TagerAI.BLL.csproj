@@ -20,4 +20,8 @@
     <ProjectReference Include="..\TagerAI.DAL\TagerAI.DAL.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="Managers\" />
+  </ItemGroup>
+
 </Project>

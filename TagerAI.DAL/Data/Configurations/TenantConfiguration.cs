@@ -32,7 +32,7 @@ public class TenantConfiguration : IEntityTypeConfiguration<Tenant>
 
         builder.Property(tenant => tenant.Settings)
             .HasColumnName("settings")
-            .HasColumnType("jsonb");
+            .HasColumnType("varchar(600)");
 
         builder.Property(tenant => tenant.CreatedAt)
             .HasColumnName("created_at")

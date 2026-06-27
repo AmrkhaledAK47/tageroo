@@ -57,6 +57,8 @@ public class TenantMembershipConfiguration : IEntityTypeConfiguration<TenantMemb
             .HasForeignKey(m => m.UserId)
             .OnDelete(DeleteBehavior.Cascade);
 
+        builder.HasQueryFilter(tm => tm.User.DeletedAt == null);
+
         builder.HasOne(m => m.Tenant)
             .WithMany()
             .HasForeignKey(m => m.TenantId)

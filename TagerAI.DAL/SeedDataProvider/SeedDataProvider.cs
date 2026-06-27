@@ -23,7 +23,7 @@ public static class SeedDataProvider
     public static async Task SeedAsync(IServiceProvider serviceProvider)
     {
         using var scope = serviceProvider.CreateScope();
-        var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<AppRole>>();
+        var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole<Guid>>>();
 
         var roles = new[]
         {
@@ -40,8 +40,9 @@ public static class SeedDataProvider
                 continue;
             }
 
-            var result = await roleManager.CreateAsync(new AppRole
+            var result = await roleManager.CreateAsync(new IdentityRole<Guid>
             {
+                
                 Name = roleName,
                 NormalizedName = roleName.ToUpperInvariant()
             });

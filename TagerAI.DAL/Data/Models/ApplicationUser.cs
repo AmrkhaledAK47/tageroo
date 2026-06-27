@@ -10,5 +10,6 @@ public class ApplicationUser : IdentityUser<Guid>
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 
+    public ICollection<RefreshToken> ?RefreshTokens { get; set; }
     public ICollection<TenantMembership> Memberships { get; set; } = new List<TenantMembership>();
 }

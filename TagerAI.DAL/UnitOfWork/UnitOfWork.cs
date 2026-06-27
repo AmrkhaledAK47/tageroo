@@ -1,6 +1,7 @@
 using TagerAI.DAL.Data.Context;
 using TagerAI.DAL.Data.Models;
 using TagerAI.DAL.Repositories.GenericRepository;
+using TagerAI.DAL.Repositories.MembershipRepository;
 using TagerAI.DAL.Repositories.RefreshTokenRepository;
 
 namespace TagerAI.DAL.UnitOfWork;
@@ -13,13 +14,13 @@ public class UnitOfWork : IUnitOfWork
     {
         _context = context;
         Tenants = new GenericRepository<Tenant>(context);
-        Users = new GenericRepository<AppUser>(context);
+        Users = new GenericRepository<ApplicationUser>(context);
         RefreshTokens = new RefreshTokenRepository(context);
     }
 
     public IGenericRepository<Tenant> Tenants { get; }
 
-    public IGenericRepository<AppUser> Users { get; }
+    public IGenericRepository<ApplicationUser> Users { get; }
 
     public IRefreshTokenRepository RefreshTokens { get; }
 

@@ -8,9 +8,11 @@ public interface IUnitOfWork
 {
     IGenericRepository<Tenant> Tenants { get; }
 
-    IGenericRepository<AppUser> Users { get; }
+    IGenericRepository<ApplicationUser> Users { get; }
 
     IRefreshTokenRepository RefreshTokens { get; }
+
+
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

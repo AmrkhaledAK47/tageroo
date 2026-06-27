@@ -1,0 +1,28 @@
+using Microsoft.EntityFrameworkCore;
+using TagerAI.DAL.Data.Context;
+using TagerAI.DAL.Data.Models;
+
+namespace TagerAI.DAL.Repositories.MembershipRepository;
+
+public class MembershipRepository : IMembershipRepository
+{
+    private readonly AppDbContext _context;
+
+    public MembershipRepository(AppDbContext context)
+    {
+        _context = context;
+    }
+
+
+    public async Task<TenantMembership?> GetActiveMembershipAsync(Guid userId, Guid? tenantId = null)
+    {
+        var query = _context.TenantMemberships
+            .Include(m => m.Tenant)
+            .Where(m => m.UserId == userId && m.Status == "active");
+
+        if (tenantId.HasValue)
+            query = query.Where(m => m.TenantId == tenantId.Value);
+
+        return await query.FirstOrDefaultAsync();
+    }
+}

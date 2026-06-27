@@ -1,10 +1,13 @@
 var builder = DistributedApplication.CreateBuilder(args);
 
-var sqlServer = builder.AddSqlServer("sqlserver")
-    .AddDatabase("DefaultConnection");
+var postgres = builder.AddPostgres("tagerai-postgres")
+    .WithEndpoint(port: 5433, targetPort: 5432, name: "tcp-host", isProxied: false)
+    .WithDataVolume("tagerai-postgres-data")
+    .WithPgAdmin();
+
+var database = postgres.AddDatabase("DefaultConnection");
 
 builder.AddProject<Projects.TagerAI_API>("tagerai-api")
-    .WithReference(sqlServer)
-    .WaitFor(sqlServer);
-
+    .WithReference(database)
+    .WaitFor(database);
 builder.Build().Run();

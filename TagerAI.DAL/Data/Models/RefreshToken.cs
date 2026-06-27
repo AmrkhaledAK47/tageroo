@@ -6,7 +6,7 @@ public class RefreshToken : IAuditableEntity
 {
     public Guid Id { get; set; }
 
-    public Guid UserId { get; set; }
+    public Guid? UserId { get; set; }
 
     [Required]
     [MaxLength(512)]
@@ -22,5 +22,7 @@ public class RefreshToken : IAuditableEntity
 
     public bool IsRevoked => RevokedAt.HasValue;
 
-    public AppUser User { get; set; } = null!;
+    public ApplicationUser User { get; set; } = null!;
+    public Guid? CreatedBy { get; set; }
+    public Guid? UpdatedBy { get; set; }
 }

@@ -24,11 +24,6 @@ public class Tenant : IAuditableEntity
     public DateTimeOffset? UpdatedAt { get; set; }
 
 
-
-    public ICollection<Customer> Customers { get; } = new HashSet<Customer>();
-    public ICollection<Conversation> Conversations { get; } = new HashSet<Conversation>();
-    public ICollection<Order> Orders { get; } = new HashSet<Order>();
-    public ICollection<Product> Products { get; } = new HashSet<Product>();
     public Guid? CreatedBy { get; set; }
     public Guid? UpdatedBy { get; set; }
 }

@@ -13,6 +13,6 @@ public class TenantMembership: IAuditableEntity
     public DateTimeOffset? UpdatedAt { get; set; }
 
     public Tenant Tenant { get; set; } = null!;
-    public ApplicationUser? User { get; set; } = null!;
+    public ApplicationUser User { get; set; } = null!;
 
 }

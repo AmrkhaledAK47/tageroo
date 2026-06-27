@@ -22,7 +22,7 @@ public class RefreshToken : IAuditableEntity
 
     public bool IsRevoked => RevokedAt.HasValue;
 
-    public ApplicationUser? User { get; set; } = null!;
+    public ApplicationUser User { get; set; } = null!;
     public Guid? CreatedBy { get; set; }
     public Guid? UpdatedBy { get; set; }
 }

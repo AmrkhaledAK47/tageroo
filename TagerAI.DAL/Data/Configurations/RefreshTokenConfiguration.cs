@@ -56,7 +56,6 @@ public class RefreshTokenConfiguration : IEntityTypeConfiguration<RefreshToken>
             .HasForeignKey(token => token.UserId)
             .OnDelete(DeleteBehavior.ClientSetNull);
 
-        builder.HasQueryFilter(tm => tm.User.DeletedAt == null);
 
         builder.HasQueryFilter(tm => tm.User.DeletedAt == null);
 

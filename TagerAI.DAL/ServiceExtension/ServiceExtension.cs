@@ -19,7 +19,7 @@ public static class ServiceExtension
             ?? throw new InvalidOperationException("Connection string 'DefaultConnection' was not found.");
 
         services.AddDbContext<AppDbContext>(options =>
-            options.UseSqlServer(connectionString));
+            options.UseNpgsql(connectionString));
 
         services.AddIdentity<ApplicationUser, IdentityRole<Guid>>(options =>
         {

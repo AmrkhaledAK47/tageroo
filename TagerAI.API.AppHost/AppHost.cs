@@ -1,7 +1,7 @@
 var builder = DistributedApplication.CreateBuilder(args);
 
 var postgres = builder.AddPostgres("tagerai-postgres")
-    .WithEndpoint(port: 5433, targetPort: 5432, name: "tcp-host", isProxied: false)
+    .WithEndpoint(port: 6666, targetPort: 5432, name: "tcp-host", isProxied: false)
     .WithDataVolume("tagerai-postgres-data")
     .WithPgAdmin();
 

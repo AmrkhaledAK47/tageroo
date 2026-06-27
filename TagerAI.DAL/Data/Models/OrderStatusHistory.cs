@@ -37,6 +37,6 @@ namespace TagerAI.DAL.Data.Models
         // Navigation
         public Tenant Tenant { get; set; } = null!;
         public Order Order { get; set; } = null!;
-        public AppUser? ChangedByUser { get; set; }
+        public ApplicationUser? ChangedByUser { get; set; }
     }
 }

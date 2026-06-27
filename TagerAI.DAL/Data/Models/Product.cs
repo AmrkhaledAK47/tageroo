@@ -37,8 +37,8 @@ namespace TagerAI.DAL.Data.Models
         // Navigation
         public Tenant Tenant { get; set; } = null!;
         public Category? Category { get; set; }
-        public AppUser? CreatedByUser { get; set; }
-        public AppUser? UpdatedByUser { get; set; }
+        public ApplicationUser? CreatedByUser { get; set; }
+        public ApplicationUser? UpdatedByUser { get; set; }
         public ICollection<ProductVariant> Variants { get; } = new HashSet<ProductVariant>();
     }
 }

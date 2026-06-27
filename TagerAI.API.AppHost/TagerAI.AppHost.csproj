@@ -1,4 +1,4 @@
-<Project Sdk="Aspire.AppHost.Sdk/13.1.0">
+﻿<Project Sdk="Aspire.AppHost.Sdk/13.4.6">
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
@@ -13,6 +13,8 @@
     <PackageReference Include="Aspire.Hosting.PostgreSQL" Version="13.4.6" />
     <PackageReference Include="MessagePack" Version="3.1.7" />
     <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.15.3" />
+	  
+    <ProjectReference Include="..\TagerAI.API.ServiceDefaults\TagerAI.ServiceDefaults.csproj" />
     <ProjectReference Include="..\TagerAI.API\TagerAI.API.csproj" />
   </ItemGroup>
 

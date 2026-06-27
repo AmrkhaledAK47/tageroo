@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using TagerAI.Common.Constants;
-using TagerAI.DAL.Data.Models;
+
 
 namespace TagerAI.DAL.SeedDataProvider;
 

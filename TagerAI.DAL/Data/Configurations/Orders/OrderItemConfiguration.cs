@@ -11,7 +11,7 @@ public class OrderItemConfiguration : IEntityTypeConfiguration<OrderItem>
     {
         builder.ToTable("order_items");
         builder.HasKey(item => item.Id);
-        builder.Property(item => item.Id).HasColumnName("id");
+        builder.Property(item => item.Id).HasColumnName("id").HasDefaultValueSql("gen_random_uuid()");
         builder.Property(item => item.TenantId).HasColumnName("tenant_id");
         builder.Property(item => item.OrderId).HasColumnName("order_id");
         builder.Property(item => item.ProductVariantSizeStockId).HasColumnName("product_variant_size_stock_id");
@@ -23,6 +23,7 @@ public class OrderItemConfiguration : IEntityTypeConfiguration<OrderItem>
         builder.Property(item => item.Subtotal).HasColumnName("subtotal").HasColumnType("numeric(10,2)");
         builder.ConfigureTimestamps();
         builder.HasIndex(item => item.TenantId).HasDatabaseName("IX_order_items_tenant_id");
+        builder.HasIndex(item => item.OrderId).HasDatabaseName("IX_order_items_order_id");
         builder.HasOne(item => item.Tenant).WithMany().HasForeignKey(item => item.TenantId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne(item => item.Order).WithMany(order => order.OrderItems).HasForeignKey(item => item.OrderId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne(item => item.ProductVariantSizeStock).WithMany(stock => stock.OrderItems).HasForeignKey(item => item.ProductVariantSizeStockId).OnDelete(DeleteBehavior.SetNull);

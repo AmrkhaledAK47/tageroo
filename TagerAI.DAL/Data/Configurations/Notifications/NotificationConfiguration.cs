@@ -10,7 +10,7 @@ public class NotificationConfiguration : IEntityTypeConfiguration<Notification>
     {
         builder.ToTable("notifications");
         builder.HasKey(notification => notification.Id);
-        builder.Property(notification => notification.Id).HasColumnName("id");
+        builder.Property(notification => notification.Id).HasColumnName("id").HasDefaultValueSql("gen_random_uuid()");
         builder.Property(notification => notification.TenantId).HasColumnName("tenant_id");
         builder.Property(notification => notification.UserId).HasColumnName("user_id");
         builder.Property(notification => notification.Type).HasColumnName("type").HasMaxLength(100).IsRequired();

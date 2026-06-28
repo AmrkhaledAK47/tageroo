@@ -11,7 +11,7 @@ namespace TagerAI.DAL.Data.Models
 
         public Guid TenantId { get; set; }
 
-        public Guid ProductVariantId { get; set; }
+        public Guid? ProductVariantId { get; set; }
 
         [Required]
         [MaxLength(50)]
@@ -24,7 +24,7 @@ namespace TagerAI.DAL.Data.Models
 
         // Navigation
         public Tenant Tenant { get; set; } = null!;
-        public ProductVariant ProductVariant { get; set; } = null!;
+        public ProductVariant? ProductVariant { get; set; }
         public ICollection<OrderItem> OrderItems { get; } = new HashSet<OrderItem>();
     }
 }

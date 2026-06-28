@@ -17,9 +17,12 @@ namespace TagerAI.DAL.Data.Models
 
         public DateTimeOffset CreatedAt { get; set; }
         public DateTimeOffset? UpdatedAt { get; set; }
+        //public Guid? CreatedBy { get; set; }
+        //public Guid? UpdatedBy { get; set; }
 
         // Navigation
         public Tenant Tenant { get; set; } = null!;
         public ICollection<Product> Products { get; } = new HashSet<Product>();
+       
     }
 }

@@ -17,7 +17,9 @@ public static class ServiceExtension
             ?? throw new InvalidOperationException("Connection string 'DefaultConnection' was not found.");
 
         services.AddDbContext<AppDbContext>(options =>
-            options.UseNpgsql(connectionString));
+            options.UseNpgsql(connectionString)
+            .UseSnakeCaseNamingConvention());//is used to convert table and column names to snake_case in PostgreSQL.
+
 
         services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();

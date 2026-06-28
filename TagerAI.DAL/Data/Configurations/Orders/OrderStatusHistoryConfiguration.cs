@@ -10,7 +10,7 @@ public class OrderStatusHistoryConfiguration : IEntityTypeConfiguration<OrderSta
     {
         builder.ToTable("order_status_history");
         builder.HasKey(history => history.Id);
-        builder.Property(history => history.Id).HasColumnName("id");
+        builder.Property(history => history.Id).HasColumnName("id").HasDefaultValueSql("gen_random_uuid()");
         builder.Property(history => history.TenantId).HasColumnName("tenant_id");
         builder.Property(history => history.OrderId).HasColumnName("order_id");
         builder.Property(history => history.FromStatus).HasColumnName("from_status").HasMaxLength(50);

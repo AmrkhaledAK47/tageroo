@@ -12,7 +12,7 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
     {
         builder.ToTable("orders");
         builder.HasKey(order => order.Id);
-        builder.Property(order => order.Id).HasColumnName("id");
+        builder.Property(order => order.Id).HasColumnName("id").HasDefaultValueSql("gen_random_uuid()");
         builder.Property(order => order.TenantId).HasColumnName("tenant_id");
         builder.Property(order => order.CustomerId).HasColumnName("customer_id");
         builder.Property(order => order.ConversationId).HasColumnName("conversation_id");

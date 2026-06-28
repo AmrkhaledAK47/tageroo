@@ -23,7 +23,7 @@ namespace TagerAI.DAL.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_roles", x => x.id);
+                    table.PrimaryKey("pk_roles", x => x.id);
                 });
 
             migrationBuilder.CreateTable(
@@ -53,7 +53,7 @@ namespace TagerAI.DAL.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_users", x => x.id);
+                    table.PrimaryKey("pk_users", x => x.id);
                 });
 
             migrationBuilder.CreateTable(
@@ -68,9 +68,9 @@ namespace TagerAI.DAL.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_role_claims", x => x.id);
+                    table.PrimaryKey("pk_role_claims", x => x.id);
                     table.ForeignKey(
-                        name: "FK_role_claims_roles_role_id",
+                        name: "fk_role_claims_asp_net_roles_role_id",
                         column: x => x.role_id,
                         principalTable: "roles",
                         principalColumn: "id",
@@ -93,21 +93,21 @@ namespace TagerAI.DAL.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_refresh_tokens", x => x.id);
+                    table.PrimaryKey("pk_refresh_tokens", x => x.id);
                     table.ForeignKey(
-                        name: "FK_refresh_tokens_users_created_by",
+                        name: "fk_refresh_tokens_users_created_by",
                         column: x => x.created_by,
                         principalTable: "users",
                         principalColumn: "id",
                         onDelete: ReferentialAction.SetNull);
                     table.ForeignKey(
-                        name: "FK_refresh_tokens_users_updated_by",
+                        name: "fk_refresh_tokens_users_updated_by",
                         column: x => x.updated_by,
                         principalTable: "users",
                         principalColumn: "id",
                         onDelete: ReferentialAction.SetNull);
                     table.ForeignKey(
-                        name: "FK_refresh_tokens_users_user_id",
+                        name: "fk_refresh_tokens_users_user_id",
                         column: x => x.user_id,
                         principalTable: "users",
                         principalColumn: "id",
@@ -129,15 +129,15 @@ namespace TagerAI.DAL.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_tenants", x => x.id);
+                    table.PrimaryKey("pk_tenants", x => x.id);
                     table.ForeignKey(
-                        name: "FK_tenants_users_created_by",
+                        name: "fk_tenants_users_created_by",
                         column: x => x.created_by,
                         principalTable: "users",
                         principalColumn: "id",
                         onDelete: ReferentialAction.SetNull);
                     table.ForeignKey(
-                        name: "FK_tenants_users_updated_by",
+                        name: "fk_tenants_users_updated_by",
                         column: x => x.updated_by,
                         principalTable: "users",
                         principalColumn: "id",
@@ -156,9 +156,9 @@ namespace TagerAI.DAL.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_user_claims", x => x.id);
+                    table.PrimaryKey("pk_user_claims", x => x.id);
                     table.ForeignKey(
-                        name: "FK_user_claims_users_user_id",
+                        name: "fk_user_claims_users_user_id",
                         column: x => x.user_id,
                         principalTable: "users",
                         principalColumn: "id",
@@ -176,9 +176,9 @@ namespace TagerAI.DAL.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_user_logins", x => new { x.login_provider, x.provider_key });
+                    table.PrimaryKey("pk_user_logins", x => new { x.login_provider, x.provider_key });
                     table.ForeignKey(
-                        name: "FK_user_logins_users_user_id",
+                        name: "fk_user_logins_users_user_id",
                         column: x => x.user_id,
                         principalTable: "users",
                         principalColumn: "id",
@@ -194,15 +194,15 @@ namespace TagerAI.DAL.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_user_roles", x => new { x.user_id, x.role_id });
+                    table.PrimaryKey("pk_user_roles", x => new { x.user_id, x.role_id });
                     table.ForeignKey(
-                        name: "FK_user_roles_roles_role_id",
+                        name: "fk_user_roles_roles_role_id",
                         column: x => x.role_id,
                         principalTable: "roles",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
-                        name: "FK_user_roles_users_user_id",
+                        name: "fk_user_roles_users_user_id",
                         column: x => x.user_id,
                         principalTable: "users",
                         principalColumn: "id",
@@ -220,9 +220,9 @@ namespace TagerAI.DAL.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_user_tokens", x => new { x.user_id, x.login_provider, x.name });
+                    table.PrimaryKey("pk_user_tokens", x => new { x.user_id, x.login_provider, x.name });
                     table.ForeignKey(
-                        name: "FK_user_tokens_users_user_id",
+                        name: "fk_user_tokens_users_user_id",
                         column: x => x.user_id,
                         principalTable: "users",
                         principalColumn: "id",
@@ -233,7 +233,7 @@ namespace TagerAI.DAL.Migrations
                 name: "categories",
                 columns: table => new
                 {
-                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    id = table.Column<Guid>(type: "uuid", nullable: false, defaultValueSql: "gen_random_uuid()"),
                     tenant_id = table.Column<Guid>(type: "uuid", nullable: false),
                     name = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
                     created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false, defaultValueSql: "now()"),
@@ -241,9 +241,9 @@ namespace TagerAI.DAL.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_categories", x => x.id);
+                    table.PrimaryKey("pk_categories", x => x.id);
                     table.ForeignKey(
-                        name: "FK_categories_tenants_tenant_id",
+                        name: "fk_categories_tenants_tenant_id",
                         column: x => x.tenant_id,
                         principalTable: "tenants",
                         principalColumn: "id",
@@ -270,21 +270,21 @@ namespace TagerAI.DAL.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_channels", x => x.id);
+                    table.PrimaryKey("pk_channels", x => x.id);
                     table.ForeignKey(
-                        name: "FK_channels_tenants_tenant_id",
+                        name: "fk_channels_tenants_tenant_id",
                         column: x => x.tenant_id,
                         principalTable: "tenants",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
-                        name: "FK_channels_users_created_by",
+                        name: "fk_channels_users_created_by",
                         column: x => x.created_by,
                         principalTable: "users",
                         principalColumn: "id",
                         onDelete: ReferentialAction.SetNull);
                     table.ForeignKey(
-                        name: "FK_channels_users_updated_by",
+                        name: "fk_channels_users_updated_by",
                         column: x => x.updated_by,
                         principalTable: "users",
                         principalColumn: "id",
@@ -307,21 +307,21 @@ namespace TagerAI.DAL.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_conversation_tags", x => x.id);
+                    table.PrimaryKey("pk_conversation_tags", x => x.id);
                     table.ForeignKey(
-                        name: "FK_conversation_tags_tenants_tenant_id",
+                        name: "fk_conversation_tags_tenants_tenant_id",
                         column: x => x.tenant_id,
                         principalTable: "tenants",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
-                        name: "FK_conversation_tags_users_created_by",
+                        name: "fk_conversation_tags_users_created_by",
                         column: x => x.created_by,
                         principalTable: "users",
                         principalColumn: "id",
                         onDelete: ReferentialAction.SetNull);
                     table.ForeignKey(
-                        name: "FK_conversation_tags_users_updated_by",
+                        name: "fk_conversation_tags_users_updated_by",
                         column: x => x.updated_by,
                         principalTable: "users",
                         principalColumn: "id",
@@ -344,21 +344,21 @@ namespace TagerAI.DAL.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_customer_tags", x => x.id);
+                    table.PrimaryKey("pk_customer_tags", x => x.id);
                     table.ForeignKey(
-                        name: "FK_customer_tags_tenants_tenant_id",
+                        name: "fk_customer_tags_tenants_tenant_id",
                         column: x => x.tenant_id,
                         principalTable: "tenants",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
-                        name: "FK_customer_tags_users_created_by",
+                        name: "fk_customer_tags_users_created_by",
                         column: x => x.created_by,
                         principalTable: "users",
                         principalColumn: "id",
                         onDelete: ReferentialAction.SetNull);
                     table.ForeignKey(
-                        name: "FK_customer_tags_users_updated_by",
+                        name: "fk_customer_tags_users_updated_by",
                         column: x => x.updated_by,
                         principalTable: "users",
                         principalColumn: "id",
@@ -385,9 +385,9 @@ namespace TagerAI.DAL.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_customers", x => x.id);
+                    table.PrimaryKey("pk_customers", x => x.id);
                     table.ForeignKey(
-                        name: "FK_customers_tenants_tenant_id",
+                        name: "fk_customers_tenants_tenant_id",
                         column: x => x.tenant_id,
                         principalTable: "tenants",
                         principalColumn: "id",
@@ -398,7 +398,7 @@ namespace TagerAI.DAL.Migrations
                 name: "notifications",
                 columns: table => new
                 {
-                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    id = table.Column<Guid>(type: "uuid", nullable: false, defaultValueSql: "gen_random_uuid()"),
                     tenant_id = table.Column<Guid>(type: "uuid", nullable: false),
                     user_id = table.Column<Guid>(type: "uuid", nullable: false),
                     type = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
@@ -411,15 +411,15 @@ namespace TagerAI.DAL.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_notifications", x => x.id);
+                    table.PrimaryKey("pk_notifications", x => x.id);
                     table.ForeignKey(
-                        name: "FK_notifications_tenants_tenant_id",
+                        name: "fk_notifications_tenants_tenant_id",
                         column: x => x.tenant_id,
                         principalTable: "tenants",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
-                        name: "FK_notifications_users_user_id",
+                        name: "fk_notifications_users_user_id",
                         column: x => x.user_id,
                         principalTable: "users",
                         principalColumn: "id",
@@ -439,9 +439,9 @@ namespace TagerAI.DAL.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_tenant_features", x => x.id);
+                    table.PrimaryKey("pk_tenant_features", x => x.id);
                     table.ForeignKey(
-                        name: "FK_tenant_features_tenants_tenant_id",
+                        name: "fk_tenant_features_tenants_tenant_id",
                         column: x => x.tenant_id,
                         principalTable: "tenants",
                         principalColumn: "id",
@@ -464,27 +464,27 @@ namespace TagerAI.DAL.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_tenant_memberships", x => x.id);
+                    table.PrimaryKey("pk_tenant_memberships", x => x.id);
                     table.ForeignKey(
-                        name: "FK_tenant_memberships_tenants_tenant_id",
+                        name: "fk_tenant_memberships_tenants_tenant_id",
                         column: x => x.tenant_id,
                         principalTable: "tenants",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
-                        name: "FK_tenant_memberships_users_created_by",
+                        name: "fk_tenant_memberships_users_created_by",
                         column: x => x.created_by,
                         principalTable: "users",
                         principalColumn: "id",
                         onDelete: ReferentialAction.SetNull);
                     table.ForeignKey(
-                        name: "FK_tenant_memberships_users_updated_by",
+                        name: "fk_tenant_memberships_users_updated_by",
                         column: x => x.updated_by,
                         principalTable: "users",
                         principalColumn: "id",
                         onDelete: ReferentialAction.SetNull);
                     table.ForeignKey(
-                        name: "FK_tenant_memberships_users_user_id",
+                        name: "fk_tenant_memberships_users_user_id",
                         column: x => x.user_id,
                         principalTable: "users",
                         principalColumn: "id",
@@ -495,7 +495,7 @@ namespace TagerAI.DAL.Migrations
                 name: "products",
                 columns: table => new
                 {
-                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    id = table.Column<Guid>(type: "uuid", nullable: false, defaultValueSql: "gen_random_uuid()"),
                     tenant_id = table.Column<Guid>(type: "uuid", nullable: false),
                     category_id = table.Column<Guid>(type: "uuid", nullable: true),
                     name = table.Column<string>(type: "character varying(255)", maxLength: 255, nullable: false),
@@ -510,27 +510,27 @@ namespace TagerAI.DAL.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_products", x => x.id);
+                    table.PrimaryKey("pk_products", x => x.id);
                     table.ForeignKey(
-                        name: "FK_products_categories_category_id",
+                        name: "fk_products_categories_category_id",
                         column: x => x.category_id,
                         principalTable: "categories",
                         principalColumn: "id",
                         onDelete: ReferentialAction.SetNull);
                     table.ForeignKey(
-                        name: "FK_products_tenants_tenant_id",
+                        name: "fk_products_tenants_tenant_id",
                         column: x => x.tenant_id,
                         principalTable: "tenants",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
-                        name: "FK_products_users_created_by",
+                        name: "fk_products_users_created_by",
                         column: x => x.created_by,
                         principalTable: "users",
                         principalColumn: "id",
                         onDelete: ReferentialAction.SetNull);
                     table.ForeignKey(
-                        name: "FK_products_users_updated_by",
+                        name: "fk_products_users_updated_by",
                         column: x => x.updated_by,
                         principalTable: "users",
                         principalColumn: "id",
@@ -560,27 +560,27 @@ namespace TagerAI.DAL.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_conversations", x => x.id);
+                    table.PrimaryKey("pk_conversations", x => x.id);
                     table.ForeignKey(
-                        name: "FK_conversations_channels_channel_id",
+                        name: "fk_conversations_channels_channel_id",
                         column: x => x.channel_id,
                         principalTable: "channels",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
-                        name: "FK_conversations_customers_customer_id",
+                        name: "fk_conversations_customers_customer_id",
                         column: x => x.customer_id,
                         principalTable: "customers",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
-                        name: "FK_conversations_tenants_tenant_id",
+                        name: "fk_conversations_tenants_tenant_id",
                         column: x => x.tenant_id,
                         principalTable: "tenants",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
-                        name: "FK_conversations_users_assigned_to",
+                        name: "fk_conversations_users_assigned_to",
                         column: x => x.assigned_to,
                         principalTable: "users",
                         principalColumn: "id",
@@ -601,15 +601,15 @@ namespace TagerAI.DAL.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_customer_channels", x => x.id);
+                    table.PrimaryKey("pk_customer_channels", x => x.id);
                     table.ForeignKey(
-                        name: "FK_customer_channels_customers_customer_id",
+                        name: "fk_customer_channels_customers_customer_id",
                         column: x => x.customer_id,
                         principalTable: "customers",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
-                        name: "FK_customer_channels_tenants_tenant_id",
+                        name: "fk_customer_channels_tenants_tenant_id",
                         column: x => x.tenant_id,
                         principalTable: "tenants",
                         principalColumn: "id",
@@ -629,21 +629,21 @@ namespace TagerAI.DAL.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_customer_tag_relations", x => new { x.customer_id, x.tag_id });
+                    table.PrimaryKey("pk_customer_tag_relations", x => new { x.customer_id, x.tag_id });
                     table.ForeignKey(
-                        name: "FK_customer_tag_relations_customer_tags_tag_id",
+                        name: "fk_customer_tag_relations_customer_tags_tag_id",
                         column: x => x.tag_id,
                         principalTable: "customer_tags",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
-                        name: "FK_customer_tag_relations_customers_customer_id",
+                        name: "fk_customer_tag_relations_customers_customer_id",
                         column: x => x.customer_id,
                         principalTable: "customers",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
-                        name: "FK_customer_tag_relations_tenants_tenant_id",
+                        name: "fk_customer_tag_relations_tenants_tenant_id",
                         column: x => x.tenant_id,
                         principalTable: "tenants",
                         principalColumn: "id",
@@ -654,7 +654,7 @@ namespace TagerAI.DAL.Migrations
                 name: "product_variants",
                 columns: table => new
                 {
-                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    id = table.Column<Guid>(type: "uuid", nullable: false, defaultValueSql: "gen_random_uuid()"),
                     tenant_id = table.Column<Guid>(type: "uuid", nullable: false),
                     product_id = table.Column<Guid>(type: "uuid", nullable: false),
                     sku = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
@@ -672,27 +672,27 @@ namespace TagerAI.DAL.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_product_variants", x => x.id);
+                    table.PrimaryKey("pk_product_variants", x => x.id);
                     table.ForeignKey(
-                        name: "FK_product_variants_products_product_id",
+                        name: "fk_product_variants_products_product_id",
                         column: x => x.product_id,
                         principalTable: "products",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
-                        name: "FK_product_variants_tenants_tenant_id",
+                        name: "fk_product_variants_tenants_tenant_id",
                         column: x => x.tenant_id,
                         principalTable: "tenants",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
-                        name: "FK_product_variants_users_created_by",
+                        name: "fk_product_variants_users_created_by",
                         column: x => x.created_by,
                         principalTable: "users",
                         principalColumn: "id",
                         onDelete: ReferentialAction.SetNull);
                     table.ForeignKey(
-                        name: "FK_product_variants_users_updated_by",
+                        name: "fk_product_variants_users_updated_by",
                         column: x => x.updated_by,
                         principalTable: "users",
                         principalColumn: "id",
@@ -712,21 +712,21 @@ namespace TagerAI.DAL.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_conversation_tag_relations", x => new { x.conversation_id, x.tag_id });
+                    table.PrimaryKey("pk_conversation_tag_relations", x => new { x.conversation_id, x.tag_id });
                     table.ForeignKey(
-                        name: "FK_conversation_tag_relations_conversation_tags_tag_id",
+                        name: "fk_conversation_tag_relations_conversation_tags_tag_id",
                         column: x => x.tag_id,
                         principalTable: "conversation_tags",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
-                        name: "FK_conversation_tag_relations_conversations_conversation_id",
+                        name: "fk_conversation_tag_relations_conversations_conversation_id",
                         column: x => x.conversation_id,
                         principalTable: "conversations",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
-                        name: "FK_conversation_tag_relations_tenants_tenant_id",
+                        name: "fk_conversation_tag_relations_tenants_tenant_id",
                         column: x => x.tenant_id,
                         principalTable: "tenants",
                         principalColumn: "id",
@@ -752,21 +752,21 @@ namespace TagerAI.DAL.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_messages", x => x.id);
+                    table.PrimaryKey("pk_messages", x => x.id);
                     table.ForeignKey(
-                        name: "FK_messages_conversations_conversation_id",
+                        name: "fk_messages_conversations_conversation_id",
                         column: x => x.conversation_id,
                         principalTable: "conversations",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
-                        name: "FK_messages_tenants_tenant_id",
+                        name: "fk_messages_tenants_tenant_id",
                         column: x => x.tenant_id,
                         principalTable: "tenants",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
-                        name: "FK_messages_users_sender_id",
+                        name: "fk_messages_users_sender_id",
                         column: x => x.sender_id,
                         principalTable: "users",
                         principalColumn: "id",
@@ -777,7 +777,7 @@ namespace TagerAI.DAL.Migrations
                 name: "orders",
                 columns: table => new
                 {
-                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    id = table.Column<Guid>(type: "uuid", nullable: false, defaultValueSql: "gen_random_uuid()"),
                     tenant_id = table.Column<Guid>(type: "uuid", nullable: false),
                     customer_id = table.Column<Guid>(type: "uuid", nullable: false),
                     conversation_id = table.Column<Guid>(type: "uuid", nullable: true),
@@ -801,39 +801,39 @@ namespace TagerAI.DAL.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_orders", x => x.id);
+                    table.PrimaryKey("pk_orders", x => x.id);
                     table.ForeignKey(
-                        name: "FK_orders_conversations_conversation_id",
+                        name: "fk_orders_conversations_conversation_id",
                         column: x => x.conversation_id,
                         principalTable: "conversations",
                         principalColumn: "id",
                         onDelete: ReferentialAction.SetNull);
                     table.ForeignKey(
-                        name: "FK_orders_customers_customer_id",
+                        name: "fk_orders_customers_customer_id",
                         column: x => x.customer_id,
                         principalTable: "customers",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
-                        name: "FK_orders_tenants_tenant_id",
+                        name: "fk_orders_tenants_tenant_id",
                         column: x => x.tenant_id,
                         principalTable: "tenants",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
-                        name: "FK_orders_users_assigned_to",
+                        name: "fk_orders_users_assigned_to",
                         column: x => x.assigned_to,
                         principalTable: "users",
                         principalColumn: "id",
                         onDelete: ReferentialAction.SetNull);
                     table.ForeignKey(
-                        name: "FK_orders_users_created_by",
+                        name: "fk_orders_users_created_by",
                         column: x => x.created_by,
                         principalTable: "users",
                         principalColumn: "id",
                         onDelete: ReferentialAction.SetNull);
                     table.ForeignKey(
-                        name: "FK_orders_users_updated_by",
+                        name: "fk_orders_users_updated_by",
                         column: x => x.updated_by,
                         principalTable: "users",
                         principalColumn: "id",
@@ -844,7 +844,7 @@ namespace TagerAI.DAL.Migrations
                 name: "product_variant_size_stocks",
                 columns: table => new
                 {
-                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    id = table.Column<Guid>(type: "uuid", nullable: false, defaultValueSql: "gen_random_uuid()"),
                     tenant_id = table.Column<Guid>(type: "uuid", nullable: false),
                     product_variant_id = table.Column<Guid>(type: "uuid", nullable: false),
                     size_label = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
@@ -854,15 +854,15 @@ namespace TagerAI.DAL.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_product_variant_size_stocks", x => x.id);
+                    table.PrimaryKey("pk_product_variant_size_stocks", x => x.id);
                     table.ForeignKey(
-                        name: "FK_product_variant_size_stocks_product_variants_product_varian~",
+                        name: "fk_product_variant_size_stocks_product_variants_product_varian",
                         column: x => x.product_variant_id,
                         principalTable: "product_variants",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
-                        name: "FK_product_variant_size_stocks_tenants_tenant_id",
+                        name: "fk_product_variant_size_stocks_tenants_tenant_id",
                         column: x => x.tenant_id,
                         principalTable: "tenants",
                         principalColumn: "id",
@@ -886,15 +886,15 @@ namespace TagerAI.DAL.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_attachments", x => x.id);
+                    table.PrimaryKey("pk_attachments", x => x.id);
                     table.ForeignKey(
-                        name: "FK_attachments_messages_message_id",
+                        name: "fk_attachments_messages_message_id",
                         column: x => x.message_id,
                         principalTable: "messages",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
-                        name: "FK_attachments_tenants_tenant_id",
+                        name: "fk_attachments_tenants_tenant_id",
                         column: x => x.tenant_id,
                         principalTable: "tenants",
                         principalColumn: "id",
@@ -905,7 +905,7 @@ namespace TagerAI.DAL.Migrations
                 name: "order_status_history",
                 columns: table => new
                 {
-                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    id = table.Column<Guid>(type: "uuid", nullable: false, defaultValueSql: "gen_random_uuid()"),
                     tenant_id = table.Column<Guid>(type: "uuid", nullable: false),
                     order_id = table.Column<Guid>(type: "uuid", nullable: false),
                     from_status = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: true),
@@ -917,21 +917,21 @@ namespace TagerAI.DAL.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_order_status_history", x => x.id);
+                    table.PrimaryKey("pk_order_status_history", x => x.id);
                     table.ForeignKey(
-                        name: "FK_order_status_history_orders_order_id",
+                        name: "fk_order_status_history_orders_order_id",
                         column: x => x.order_id,
                         principalTable: "orders",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
-                        name: "FK_order_status_history_tenants_tenant_id",
+                        name: "fk_order_status_history_tenants_tenant_id",
                         column: x => x.tenant_id,
                         principalTable: "tenants",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
-                        name: "FK_order_status_history_users_changed_by",
+                        name: "fk_order_status_history_users_changed_by",
                         column: x => x.changed_by,
                         principalTable: "users",
                         principalColumn: "id",
@@ -942,7 +942,7 @@ namespace TagerAI.DAL.Migrations
                 name: "order_items",
                 columns: table => new
                 {
-                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    id = table.Column<Guid>(type: "uuid", nullable: false, defaultValueSql: "gen_random_uuid()"),
                     tenant_id = table.Column<Guid>(type: "uuid", nullable: false),
                     order_id = table.Column<Guid>(type: "uuid", nullable: false),
                     product_variant_size_stock_id = table.Column<Guid>(type: "uuid", nullable: true),
@@ -957,21 +957,21 @@ namespace TagerAI.DAL.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_order_items", x => x.id);
+                    table.PrimaryKey("pk_order_items", x => x.id);
                     table.ForeignKey(
-                        name: "FK_order_items_orders_order_id",
+                        name: "fk_order_items_orders_order_id",
                         column: x => x.order_id,
                         principalTable: "orders",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
-                        name: "FK_order_items_product_variant_size_stocks_product_variant_siz~",
+                        name: "fk_order_items_product_variant_size_stocks_product_variant_siz",
                         column: x => x.product_variant_size_stock_id,
                         principalTable: "product_variant_size_stocks",
                         principalColumn: "id",
                         onDelete: ReferentialAction.SetNull);
                     table.ForeignKey(
-                        name: "FK_order_items_tenants_tenant_id",
+                        name: "fk_order_items_tenants_tenant_id",
                         column: x => x.tenant_id,
                         principalTable: "tenants",
                         principalColumn: "id",
@@ -979,7 +979,7 @@ namespace TagerAI.DAL.Migrations
                 });
 
             migrationBuilder.CreateIndex(
-                name: "IX_attachments_message_id",
+                name: "ix_attachments_message_id",
                 table: "attachments",
                 column: "message_id");
 
@@ -1000,7 +1000,7 @@ namespace TagerAI.DAL.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
-                name: "IX_channels_created_by",
+                name: "ix_channels_created_by",
                 table: "channels",
                 column: "created_by");
 
@@ -1016,12 +1016,12 @@ namespace TagerAI.DAL.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
-                name: "IX_channels_updated_by",
+                name: "ix_channels_updated_by",
                 table: "channels",
                 column: "updated_by");
 
             migrationBuilder.CreateIndex(
-                name: "IX_conversation_tag_relations_tag_id",
+                name: "ix_conversation_tag_relations_tag_id",
                 table: "conversation_tag_relations",
                 column: "tag_id");
 
@@ -1031,7 +1031,7 @@ namespace TagerAI.DAL.Migrations
                 column: "tenant_id");
 
             migrationBuilder.CreateIndex(
-                name: "IX_conversation_tags_created_by",
+                name: "ix_conversation_tags_created_by",
                 table: "conversation_tags",
                 column: "created_by");
 
@@ -1047,22 +1047,22 @@ namespace TagerAI.DAL.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
-                name: "IX_conversation_tags_updated_by",
+                name: "ix_conversation_tags_updated_by",
                 table: "conversation_tags",
                 column: "updated_by");
 
             migrationBuilder.CreateIndex(
-                name: "IX_conversations_assigned_to",
+                name: "ix_conversations_assigned_to",
                 table: "conversations",
                 column: "assigned_to");
 
             migrationBuilder.CreateIndex(
-                name: "IX_conversations_channel_id",
+                name: "ix_conversations_channel_id",
                 table: "conversations",
                 column: "channel_id");
 
             migrationBuilder.CreateIndex(
-                name: "IX_conversations_customer_id",
+                name: "ix_conversations_customer_id",
                 table: "conversations",
                 column: "customer_id");
 
@@ -1087,7 +1087,7 @@ namespace TagerAI.DAL.Migrations
                 columns: new[] { "tenant_id", "status", "last_message_at" });
 
             migrationBuilder.CreateIndex(
-                name: "IX_customer_channels_customer_id",
+                name: "ix_customer_channels_customer_id",
                 table: "customer_channels",
                 column: "customer_id");
 
@@ -1103,7 +1103,7 @@ namespace TagerAI.DAL.Migrations
                 column: "tenant_id");
 
             migrationBuilder.CreateIndex(
-                name: "IX_customer_tag_relations_tag_id",
+                name: "ix_customer_tag_relations_tag_id",
                 table: "customer_tag_relations",
                 column: "tag_id");
 
@@ -1113,7 +1113,7 @@ namespace TagerAI.DAL.Migrations
                 column: "tenant_id");
 
             migrationBuilder.CreateIndex(
-                name: "IX_customer_tags_created_by",
+                name: "ix_customer_tags_created_by",
                 table: "customer_tags",
                 column: "created_by");
 
@@ -1129,7 +1129,7 @@ namespace TagerAI.DAL.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
-                name: "IX_customer_tags_updated_by",
+                name: "ix_customer_tags_updated_by",
                 table: "customer_tags",
                 column: "updated_by");
 
@@ -1160,7 +1160,7 @@ namespace TagerAI.DAL.Migrations
                 columns: new[] { "conversation_id", "created_at" });
 
             migrationBuilder.CreateIndex(
-                name: "IX_messages_sender_id",
+                name: "ix_messages_sender_id",
                 table: "messages",
                 column: "sender_id");
 
@@ -1180,7 +1180,7 @@ namespace TagerAI.DAL.Migrations
                 columns: new[] { "tenant_id", "user_id", "is_read" });
 
             migrationBuilder.CreateIndex(
-                name: "IX_notifications_user_id",
+                name: "ix_notifications_user_id",
                 table: "notifications",
                 column: "user_id");
 
@@ -1190,7 +1190,7 @@ namespace TagerAI.DAL.Migrations
                 column: "order_id");
 
             migrationBuilder.CreateIndex(
-                name: "IX_order_items_product_variant_size_stock_id",
+                name: "ix_order_items_product_variant_size_stock_id",
                 table: "order_items",
                 column: "product_variant_size_stock_id");
 
@@ -1200,7 +1200,7 @@ namespace TagerAI.DAL.Migrations
                 column: "tenant_id");
 
             migrationBuilder.CreateIndex(
-                name: "IX_order_status_history_changed_by",
+                name: "ix_order_status_history_changed_by",
                 table: "order_status_history",
                 column: "changed_by");
 
@@ -1215,22 +1215,22 @@ namespace TagerAI.DAL.Migrations
                 column: "tenant_id");
 
             migrationBuilder.CreateIndex(
-                name: "IX_orders_assigned_to",
+                name: "ix_orders_assigned_to",
                 table: "orders",
                 column: "assigned_to");
 
             migrationBuilder.CreateIndex(
-                name: "IX_orders_conversation_id",
+                name: "ix_orders_conversation_id",
                 table: "orders",
                 column: "conversation_id");
 
             migrationBuilder.CreateIndex(
-                name: "IX_orders_created_by",
+                name: "ix_orders_created_by",
                 table: "orders",
                 column: "created_by");
 
             migrationBuilder.CreateIndex(
-                name: "IX_orders_customer_id",
+                name: "ix_orders_customer_id",
                 table: "orders",
                 column: "customer_id");
 
@@ -1256,7 +1256,7 @@ namespace TagerAI.DAL.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
-                name: "IX_orders_updated_by",
+                name: "ix_orders_updated_by",
                 table: "orders",
                 column: "updated_by");
 
@@ -1277,7 +1277,7 @@ namespace TagerAI.DAL.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
-                name: "IX_product_variants_created_by",
+                name: "ix_product_variants_created_by",
                 table: "product_variants",
                 column: "created_by");
 
@@ -1292,17 +1292,17 @@ namespace TagerAI.DAL.Migrations
                 column: "tenant_id");
 
             migrationBuilder.CreateIndex(
-                name: "IX_product_variants_updated_by",
+                name: "ix_product_variants_updated_by",
                 table: "product_variants",
                 column: "updated_by");
 
             migrationBuilder.CreateIndex(
-                name: "IX_products_category_id",
+                name: "ix_products_category_id",
                 table: "products",
                 column: "category_id");
 
             migrationBuilder.CreateIndex(
-                name: "IX_products_created_by",
+                name: "ix_products_created_by",
                 table: "products",
                 column: "created_by");
 
@@ -1312,12 +1312,17 @@ namespace TagerAI.DAL.Migrations
                 column: "tenant_id");
 
             migrationBuilder.CreateIndex(
-                name: "IX_products_updated_by",
+                name: "IX_products_tenant_status",
+                table: "products",
+                columns: new[] { "tenant_id", "status" });
+
+            migrationBuilder.CreateIndex(
+                name: "ix_products_updated_by",
                 table: "products",
                 column: "updated_by");
 
             migrationBuilder.CreateIndex(
-                name: "IX_refresh_tokens_created_by",
+                name: "ix_refresh_tokens_created_by",
                 table: "refresh_tokens",
                 column: "created_by");
 
@@ -1328,17 +1333,17 @@ namespace TagerAI.DAL.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
-                name: "IX_refresh_tokens_updated_by",
+                name: "ix_refresh_tokens_updated_by",
                 table: "refresh_tokens",
                 column: "updated_by");
 
             migrationBuilder.CreateIndex(
-                name: "IX_refresh_tokens_user_id",
+                name: "ix_refresh_tokens_user_id",
                 table: "refresh_tokens",
                 column: "user_id");
 
             migrationBuilder.CreateIndex(
-                name: "IX_role_claims_role_id",
+                name: "ix_role_claims_role_id",
                 table: "role_claims",
                 column: "role_id");
 
@@ -1360,7 +1365,7 @@ namespace TagerAI.DAL.Migrations
                 column: "tenant_id");
 
             migrationBuilder.CreateIndex(
-                name: "IX_tenant_memberships_created_by",
+                name: "ix_tenant_memberships_created_by",
                 table: "tenant_memberships",
                 column: "created_by");
 
@@ -1376,17 +1381,17 @@ namespace TagerAI.DAL.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
-                name: "IX_tenant_memberships_updated_by",
+                name: "ix_tenant_memberships_updated_by",
                 table: "tenant_memberships",
                 column: "updated_by");
 
             migrationBuilder.CreateIndex(
-                name: "IX_tenant_memberships_user_id",
+                name: "ix_tenant_memberships_user_id",
                 table: "tenant_memberships",
                 column: "user_id");
 
             migrationBuilder.CreateIndex(
-                name: "IX_tenants_created_by",
+                name: "ix_tenants_created_by",
                 table: "tenants",
                 column: "created_by");
 
@@ -1397,22 +1402,22 @@ namespace TagerAI.DAL.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
-                name: "IX_tenants_updated_by",
+                name: "ix_tenants_updated_by",
                 table: "tenants",
                 column: "updated_by");
 
             migrationBuilder.CreateIndex(
-                name: "IX_user_claims_user_id",
+                name: "ix_user_claims_user_id",
                 table: "user_claims",
                 column: "user_id");
 
             migrationBuilder.CreateIndex(
-                name: "IX_user_logins_user_id",
+                name: "ix_user_logins_user_id",
                 table: "user_logins",
                 column: "user_id");
 
             migrationBuilder.CreateIndex(
-                name: "IX_user_roles_role_id",
+                name: "ix_user_roles_role_id",
                 table: "user_roles",
                 column: "role_id");
 

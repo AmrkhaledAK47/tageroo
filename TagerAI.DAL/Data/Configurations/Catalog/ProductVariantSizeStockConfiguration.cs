@@ -11,7 +11,7 @@ public class ProductVariantSizeStockConfiguration : IEntityTypeConfiguration<Pro
     {
         builder.ToTable("product_variant_size_stocks");
         builder.HasKey(stock => stock.Id);
-        builder.Property(stock => stock.Id).HasColumnName("id");
+        builder.Property(stock => stock.Id).HasColumnName("id").HasDefaultValueSql("gen_random_uuid()");
         builder.Property(stock => stock.TenantId).HasColumnName("tenant_id");
         builder.Property(stock => stock.ProductVariantId).HasColumnName("product_variant_id");
         builder.Property(stock => stock.SizeLabel).HasColumnName("size_label").HasMaxLength(50).IsRequired();

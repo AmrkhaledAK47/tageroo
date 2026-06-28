@@ -12,7 +12,7 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
     {
         builder.ToTable("products");
         builder.HasKey(product => product.Id);
-        builder.Property(product => product.Id).HasColumnName("id");
+        builder.Property(product => product.Id).HasColumnName("id").HasDefaultValueSql("gen_random_uuid()");
         builder.Property(product => product.TenantId).HasColumnName("tenant_id");
         builder.Property(product => product.CategoryId).HasColumnName("category_id");
         builder.Property(product => product.Name).HasColumnName("name").HasMaxLength(255).IsRequired();
@@ -22,6 +22,7 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
         builder.Property(product => product.DeletedAt).HasColumnName("deleted_at").HasColumnType("timestamp with time zone");
         builder.ConfigureAudit();
         builder.HasIndex(product => product.TenantId).HasDatabaseName("IX_products_tenant_id");
+        builder.HasIndex(product => new { product.TenantId, product.Status }).HasDatabaseName("IX_products_tenant_status");
         builder.HasOne(product => product.Tenant).WithMany(tenant => tenant.Products).HasForeignKey(product => product.TenantId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne(product => product.Category).WithMany(category => category.Products).HasForeignKey(product => product.CategoryId).OnDelete(DeleteBehavior.SetNull);
         builder.HasQueryFilter(product => product.DeletedAt == null);

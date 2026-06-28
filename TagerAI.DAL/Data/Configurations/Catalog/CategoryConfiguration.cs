@@ -11,7 +11,7 @@ public class CategoryConfiguration : IEntityTypeConfiguration<Category>
     {
         builder.ToTable("categories");
         builder.HasKey(category => category.Id);
-        builder.Property(category => category.Id).HasColumnName("id");
+        builder.Property(category => category.Id).HasColumnName("id").HasDefaultValueSql("gen_random_uuid()");
         builder.Property(category => category.TenantId).HasColumnName("tenant_id");
         builder.Property(category => category.Name).HasColumnName("name").HasMaxLength(100).IsRequired();
         builder.ConfigureTimestamps();

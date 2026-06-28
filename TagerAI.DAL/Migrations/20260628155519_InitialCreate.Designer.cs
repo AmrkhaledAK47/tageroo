@@ -12,7 +12,7 @@ using TagerAI.DAL.Data.Context;
 namespace TagerAI.DAL.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20260628092436_InitialCreate")]
+    [Migration("20260628155519_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />
@@ -47,7 +47,8 @@ namespace TagerAI.DAL.Migrations
                         .HasColumnType("character varying(256)")
                         .HasColumnName("normalized_name");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_roles");
 
                     b.HasIndex("NormalizedName")
                         .IsUnique()
@@ -77,9 +78,11 @@ namespace TagerAI.DAL.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("role_id");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_role_claims");
 
-                    b.HasIndex("RoleId");
+                    b.HasIndex("RoleId")
+                        .HasDatabaseName("ix_role_claims_role_id");
 
                     b.ToTable("role_claims", (string)null);
                 });
@@ -105,9 +108,11 @@ namespace TagerAI.DAL.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("user_id");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_user_claims");
 
-                    b.HasIndex("UserId");
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_user_claims_user_id");
 
                     b.ToTable("user_claims", (string)null);
                 });
@@ -130,9 +135,11 @@ namespace TagerAI.DAL.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("user_id");
 
-                    b.HasKey("LoginProvider", "ProviderKey");
+                    b.HasKey("LoginProvider", "ProviderKey")
+                        .HasName("pk_user_logins");
 
-                    b.HasIndex("UserId");
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_user_logins_user_id");
 
                     b.ToTable("user_logins", (string)null);
                 });
@@ -147,9 +154,11 @@ namespace TagerAI.DAL.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("role_id");
 
-                    b.HasKey("UserId", "RoleId");
+                    b.HasKey("UserId", "RoleId")
+                        .HasName("pk_user_roles");
 
-                    b.HasIndex("RoleId");
+                    b.HasIndex("RoleId")
+                        .HasDatabaseName("ix_user_roles_role_id");
 
                     b.ToTable("user_roles", (string)null);
                 });
@@ -172,7 +181,8 @@ namespace TagerAI.DAL.Migrations
                         .HasColumnType("text")
                         .HasColumnName("value");
 
-                    b.HasKey("UserId", "LoginProvider", "Name");
+                    b.HasKey("UserId", "LoginProvider", "Name")
+                        .HasName("pk_user_tokens");
 
                     b.ToTable("user_tokens", (string)null);
                 });
@@ -273,7 +283,8 @@ namespace TagerAI.DAL.Migrations
                         .HasColumnType("character varying(256)")
                         .HasColumnName("user_name");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_users");
 
                     b.HasIndex("Email")
                         .IsUnique()
@@ -340,9 +351,11 @@ namespace TagerAI.DAL.Migrations
                         .HasColumnType("text")
                         .HasColumnName("url");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_attachments");
 
-                    b.HasIndex("MessageId");
+                    b.HasIndex("MessageId")
+                        .HasDatabaseName("ix_attachments_message_id");
 
                     b.HasIndex("TenantId")
                         .HasDatabaseName("IX_attachments_tenant_id");
@@ -355,7 +368,8 @@ namespace TagerAI.DAL.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
-                        .HasColumnName("id");
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .ValueGeneratedOnAdd()
@@ -379,7 +393,8 @@ namespace TagerAI.DAL.Migrations
                         .HasColumnName("updated_at")
                         .HasDefaultValueSql("now()");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_categories");
 
                     b.HasIndex("TenantId")
                         .HasDatabaseName("IX_categories_tenant_id");
@@ -459,14 +474,17 @@ namespace TagerAI.DAL.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("updated_by");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_channels");
 
-                    b.HasIndex("CreatedBy");
+                    b.HasIndex("CreatedBy")
+                        .HasDatabaseName("ix_channels_created_by");
 
                     b.HasIndex("TenantId")
                         .HasDatabaseName("IX_channels_tenant_id");
 
-                    b.HasIndex("UpdatedBy");
+                    b.HasIndex("UpdatedBy")
+                        .HasDatabaseName("ix_channels_updated_by");
 
                     b.HasIndex("TenantId", "Type", "ExternalAccountId")
                         .IsUnique()
@@ -557,13 +575,17 @@ namespace TagerAI.DAL.Migrations
                         .HasColumnName("updated_at")
                         .HasDefaultValueSql("now()");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_conversations");
 
-                    b.HasIndex("AssignedTo");
+                    b.HasIndex("AssignedTo")
+                        .HasDatabaseName("ix_conversations_assigned_to");
 
-                    b.HasIndex("ChannelId");
+                    b.HasIndex("ChannelId")
+                        .HasDatabaseName("ix_conversations_channel_id");
 
-                    b.HasIndex("CustomerId");
+                    b.HasIndex("CustomerId")
+                        .HasDatabaseName("ix_conversations_customer_id");
 
                     b.HasIndex("TenantId")
                         .HasDatabaseName("IX_conversations_tenant_id");
@@ -627,14 +649,17 @@ namespace TagerAI.DAL.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("updated_by");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_conversation_tags");
 
-                    b.HasIndex("CreatedBy");
+                    b.HasIndex("CreatedBy")
+                        .HasDatabaseName("ix_conversation_tags_created_by");
 
                     b.HasIndex("TenantId")
                         .HasDatabaseName("IX_conversation_tags_tenant_id");
 
-                    b.HasIndex("UpdatedBy");
+                    b.HasIndex("UpdatedBy")
+                        .HasDatabaseName("ix_conversation_tags_updated_by");
 
                     b.HasIndex("TenantId", "Name")
                         .IsUnique()
@@ -675,9 +700,11 @@ namespace TagerAI.DAL.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("tenant_id");
 
-                    b.HasKey("ConversationId", "TagId");
+                    b.HasKey("ConversationId", "TagId")
+                        .HasName("pk_conversation_tag_relations");
 
-                    b.HasIndex("TagId");
+                    b.HasIndex("TagId")
+                        .HasDatabaseName("ix_conversation_tag_relations_tag_id");
 
                     b.HasIndex("TenantId")
                         .HasDatabaseName("IX_conversation_tag_relations_tenant_id");
@@ -750,7 +777,8 @@ namespace TagerAI.DAL.Migrations
                         .HasColumnName("updated_at")
                         .HasDefaultValueSql("now()");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_customers");
 
                     b.HasIndex("TenantId")
                         .HasDatabaseName("IX_customers_tenant_id");
@@ -803,9 +831,11 @@ namespace TagerAI.DAL.Migrations
                         .HasColumnType("character varying(255)")
                         .HasColumnName("username");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_customer_channels");
 
-                    b.HasIndex("CustomerId");
+                    b.HasIndex("CustomerId")
+                        .HasDatabaseName("ix_customer_channels_customer_id");
 
                     b.HasIndex("TenantId")
                         .HasDatabaseName("IX_customer_channels_tenant_id");
@@ -864,14 +894,17 @@ namespace TagerAI.DAL.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("updated_by");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_customer_tags");
 
-                    b.HasIndex("CreatedBy");
+                    b.HasIndex("CreatedBy")
+                        .HasDatabaseName("ix_customer_tags_created_by");
 
                     b.HasIndex("TenantId")
                         .HasDatabaseName("IX_customer_tags_tenant_id");
 
-                    b.HasIndex("UpdatedBy");
+                    b.HasIndex("UpdatedBy")
+                        .HasDatabaseName("ix_customer_tags_updated_by");
 
                     b.HasIndex("TenantId", "Name")
                         .IsUnique()
@@ -912,9 +945,11 @@ namespace TagerAI.DAL.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("tenant_id");
 
-                    b.HasKey("CustomerId", "TagId");
+                    b.HasKey("CustomerId", "TagId")
+                        .HasName("pk_customer_tag_relations");
 
-                    b.HasIndex("TagId");
+                    b.HasIndex("TagId")
+                        .HasDatabaseName("ix_customer_tag_relations_tag_id");
 
                     b.HasIndex("TenantId")
                         .HasDatabaseName("IX_customer_tag_relations_tenant_id");
@@ -989,12 +1024,14 @@ namespace TagerAI.DAL.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("tenant_id");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_messages");
 
                     b.HasIndex("ChannelMessageId")
                         .HasDatabaseName("IX_messages_channel_message_id");
 
-                    b.HasIndex("SenderId");
+                    b.HasIndex("SenderId")
+                        .HasDatabaseName("ix_messages_sender_id");
 
                     b.HasIndex("TenantId")
                         .HasDatabaseName("IX_messages_tenant_id");
@@ -1010,7 +1047,8 @@ namespace TagerAI.DAL.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
-                        .HasColumnName("id");
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .ValueGeneratedOnAdd()
@@ -1058,12 +1096,14 @@ namespace TagerAI.DAL.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("user_id");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_notifications");
 
                     b.HasIndex("TenantId")
                         .HasDatabaseName("IX_notifications_tenant_id");
 
-                    b.HasIndex("UserId");
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_notifications_user_id");
 
                     b.HasIndex("TenantId", "UserId", "IsRead")
                         .HasDatabaseName("IX_notifications_tenant_user_is_read");
@@ -1076,7 +1116,8 @@ namespace TagerAI.DAL.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
-                        .HasColumnName("id");
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
 
                     b.Property<Guid?>("AssignedTo")
                         .HasColumnType("uuid")
@@ -1178,20 +1219,26 @@ namespace TagerAI.DAL.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("updated_by");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_orders");
 
-                    b.HasIndex("AssignedTo");
+                    b.HasIndex("AssignedTo")
+                        .HasDatabaseName("ix_orders_assigned_to");
 
-                    b.HasIndex("ConversationId");
+                    b.HasIndex("ConversationId")
+                        .HasDatabaseName("ix_orders_conversation_id");
 
-                    b.HasIndex("CreatedBy");
+                    b.HasIndex("CreatedBy")
+                        .HasDatabaseName("ix_orders_created_by");
 
-                    b.HasIndex("CustomerId");
+                    b.HasIndex("CustomerId")
+                        .HasDatabaseName("ix_orders_customer_id");
 
                     b.HasIndex("TenantId")
                         .HasDatabaseName("IX_orders_tenant_id");
 
-                    b.HasIndex("UpdatedBy");
+                    b.HasIndex("UpdatedBy")
+                        .HasDatabaseName("ix_orders_updated_by");
 
                     b.HasIndex("TenantId", "CurrentState")
                         .HasDatabaseName("IX_orders_tenant_current_state");
@@ -1211,7 +1258,8 @@ namespace TagerAI.DAL.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
-                        .HasColumnName("id");
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .ValueGeneratedOnAdd()
@@ -1265,11 +1313,14 @@ namespace TagerAI.DAL.Migrations
                         .HasColumnType("character varying(255)")
                         .HasColumnName("variant_label");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_order_items");
 
-                    b.HasIndex("OrderId");
+                    b.HasIndex("OrderId")
+                        .HasDatabaseName("IX_order_items_order_id");
 
-                    b.HasIndex("ProductVariantSizeStockId");
+                    b.HasIndex("ProductVariantSizeStockId")
+                        .HasDatabaseName("ix_order_items_product_variant_size_stock_id");
 
                     b.HasIndex("TenantId")
                         .HasDatabaseName("IX_order_items_tenant_id");
@@ -1282,7 +1333,8 @@ namespace TagerAI.DAL.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
-                        .HasColumnName("id");
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
 
                     b.Property<Guid?>("ChangedBy")
                         .HasColumnType("uuid")
@@ -1323,9 +1375,11 @@ namespace TagerAI.DAL.Migrations
                         .HasColumnType("character varying(50)")
                         .HasColumnName("to_status");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_order_status_history");
 
-                    b.HasIndex("ChangedBy");
+                    b.HasIndex("ChangedBy")
+                        .HasDatabaseName("ix_order_status_history_changed_by");
 
                     b.HasIndex("TenantId")
                         .HasDatabaseName("IX_order_status_history_tenant_id");
@@ -1341,7 +1395,8 @@ namespace TagerAI.DAL.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
-                        .HasColumnName("id");
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
 
                     b.Property<decimal>("BasePrice")
                         .HasColumnType("numeric(10,2)")
@@ -1397,16 +1452,23 @@ namespace TagerAI.DAL.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("updated_by");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_products");
 
-                    b.HasIndex("CategoryId");
+                    b.HasIndex("CategoryId")
+                        .HasDatabaseName("ix_products_category_id");
 
-                    b.HasIndex("CreatedBy");
+                    b.HasIndex("CreatedBy")
+                        .HasDatabaseName("ix_products_created_by");
 
                     b.HasIndex("TenantId")
                         .HasDatabaseName("IX_products_tenant_id");
 
-                    b.HasIndex("UpdatedBy");
+                    b.HasIndex("UpdatedBy")
+                        .HasDatabaseName("ix_products_updated_by");
+
+                    b.HasIndex("TenantId", "Status")
+                        .HasDatabaseName("IX_products_tenant_status");
 
                     b.ToTable("products", (string)null);
                 });
@@ -1416,7 +1478,8 @@ namespace TagerAI.DAL.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
-                        .HasColumnName("id");
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
 
                     b.Property<string>("Color")
                         .HasMaxLength(100)
@@ -1489,16 +1552,20 @@ namespace TagerAI.DAL.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("updated_by");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_product_variants");
 
-                    b.HasIndex("CreatedBy");
+                    b.HasIndex("CreatedBy")
+                        .HasDatabaseName("ix_product_variants_created_by");
 
-                    b.HasIndex("ProductId");
+                    b.HasIndex("ProductId")
+                        .HasDatabaseName("IX_product_variants_product_id");
 
                     b.HasIndex("TenantId")
                         .HasDatabaseName("IX_product_variants_tenant_id");
 
-                    b.HasIndex("UpdatedBy");
+                    b.HasIndex("UpdatedBy")
+                        .HasDatabaseName("ix_product_variants_updated_by");
 
                     b.ToTable("product_variants", (string)null);
                 });
@@ -1508,7 +1575,8 @@ namespace TagerAI.DAL.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
-                        .HasColumnName("id");
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .ValueGeneratedOnAdd()
@@ -1542,7 +1610,8 @@ namespace TagerAI.DAL.Migrations
                         .HasColumnName("updated_at")
                         .HasDefaultValueSql("now()");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_product_variant_size_stocks");
 
                     b.HasIndex("ProductVariantId")
                         .HasDatabaseName("IX_product_variant_size_stocks_product_variant_id");
@@ -1600,17 +1669,21 @@ namespace TagerAI.DAL.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("user_id");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_refresh_tokens");
 
-                    b.HasIndex("CreatedBy");
+                    b.HasIndex("CreatedBy")
+                        .HasDatabaseName("ix_refresh_tokens_created_by");
 
                     b.HasIndex("Token")
                         .IsUnique()
                         .HasDatabaseName("IX_refresh_tokens_token");
 
-                    b.HasIndex("UpdatedBy");
+                    b.HasIndex("UpdatedBy")
+                        .HasDatabaseName("ix_refresh_tokens_updated_by");
 
-                    b.HasIndex("UserId");
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_refresh_tokens_user_id");
 
                     b.ToTable("refresh_tokens", (string)null);
                 });
@@ -1662,15 +1735,18 @@ namespace TagerAI.DAL.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("updated_by");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_tenants");
 
-                    b.HasIndex("CreatedBy");
+                    b.HasIndex("CreatedBy")
+                        .HasDatabaseName("ix_tenants_created_by");
 
                     b.HasIndex("Slug")
                         .IsUnique()
                         .HasDatabaseName("IX_tenants_slug");
 
-                    b.HasIndex("UpdatedBy");
+                    b.HasIndex("UpdatedBy")
+                        .HasDatabaseName("ix_tenants_updated_by");
 
                     b.ToTable("tenants", (string)null);
                 });
@@ -1708,7 +1784,8 @@ namespace TagerAI.DAL.Migrations
                         .HasColumnName("updated_at")
                         .HasDefaultValueSql("now()");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_tenant_features");
 
                     b.HasIndex("TenantId")
                         .HasDatabaseName("IX_tenant_features_tenant_id");
@@ -1769,16 +1846,20 @@ namespace TagerAI.DAL.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("user_id");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_tenant_memberships");
 
-                    b.HasIndex("CreatedBy");
+                    b.HasIndex("CreatedBy")
+                        .HasDatabaseName("ix_tenant_memberships_created_by");
 
                     b.HasIndex("TenantId")
                         .HasDatabaseName("IX_tenant_memberships_tenant_id");
 
-                    b.HasIndex("UpdatedBy");
+                    b.HasIndex("UpdatedBy")
+                        .HasDatabaseName("ix_tenant_memberships_updated_by");
 
-                    b.HasIndex("UserId");
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_tenant_memberships_user_id");
 
                     b.HasIndex("TenantId", "UserId")
                         .IsUnique()
@@ -1793,7 +1874,8 @@ namespace TagerAI.DAL.Migrations
                         .WithMany()
                         .HasForeignKey("RoleId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_role_claims_asp_net_roles_role_id");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<System.Guid>", b =>
@@ -1802,7 +1884,8 @@ namespace TagerAI.DAL.Migrations
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_user_claims_users_user_id");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserLogin<System.Guid>", b =>
@@ -1811,7 +1894,8 @@ namespace TagerAI.DAL.Migrations
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_user_logins_users_user_id");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserRole<System.Guid>", b =>
@@ -1820,13 +1904,15 @@ namespace TagerAI.DAL.Migrations
                         .WithMany()
                         .HasForeignKey("RoleId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_user_roles_roles_role_id");
 
                     b.HasOne("TagerAI.DAL.Data.Models.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_user_roles_users_user_id");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserToken<System.Guid>", b =>
@@ -1835,7 +1921,8 @@ namespace TagerAI.DAL.Migrations
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_user_tokens_users_user_id");
                 });
 
             modelBuilder.Entity("TagerAI.DAL.Data.Models.Attachment", b =>
@@ -1844,13 +1931,15 @@ namespace TagerAI.DAL.Migrations
                         .WithMany("Attachments")
                         .HasForeignKey("MessageId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_attachments_messages_message_id");
 
                     b.HasOne("TagerAI.DAL.Data.Models.Tenant", "Tenant")
                         .WithMany()
                         .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_attachments_tenants_tenant_id");
 
                     b.Navigation("Message");
 
@@ -1863,7 +1952,8 @@ namespace TagerAI.DAL.Migrations
                         .WithMany("Categories")
                         .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_categories_tenants_tenant_id");
 
                     b.Navigation("Tenant");
                 });
@@ -1873,18 +1963,21 @@ namespace TagerAI.DAL.Migrations
                     b.HasOne("TagerAI.DAL.Data.Models.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("CreatedBy")
-                        .OnDelete(DeleteBehavior.SetNull);
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_channels_users_created_by");
 
                     b.HasOne("TagerAI.DAL.Data.Models.Tenant", "Tenant")
                         .WithMany("Channels")
                         .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_channels_tenants_tenant_id");
 
                     b.HasOne("TagerAI.DAL.Data.Models.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("UpdatedBy")
-                        .OnDelete(DeleteBehavior.SetNull);
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_channels_users_updated_by");
 
                     b.Navigation("Tenant");
                 });
@@ -1894,25 +1987,29 @@ namespace TagerAI.DAL.Migrations
                     b.HasOne("TagerAI.DAL.Data.Models.ApplicationUser", "AssignedToUser")
                         .WithMany("AssignedConversations")
                         .HasForeignKey("AssignedTo")
-                        .OnDelete(DeleteBehavior.SetNull);
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_conversations_users_assigned_to");
 
                     b.HasOne("TagerAI.DAL.Data.Models.Channel", "Channel")
                         .WithMany("Conversations")
                         .HasForeignKey("ChannelId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_conversations_channels_channel_id");
 
                     b.HasOne("TagerAI.DAL.Data.Models.Customer", "Customer")
                         .WithMany("Conversations")
                         .HasForeignKey("CustomerId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_conversations_customers_customer_id");
 
                     b.HasOne("TagerAI.DAL.Data.Models.Tenant", "Tenant")
                         .WithMany("Conversations")
                         .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_conversations_tenants_tenant_id");
 
                     b.Navigation("AssignedToUser");
 
@@ -1928,18 +2025,21 @@ namespace TagerAI.DAL.Migrations
                     b.HasOne("TagerAI.DAL.Data.Models.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("CreatedBy")
-                        .OnDelete(DeleteBehavior.SetNull);
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_conversation_tags_users_created_by");
 
                     b.HasOne("TagerAI.DAL.Data.Models.Tenant", "Tenant")
                         .WithMany()
                         .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_conversation_tags_tenants_tenant_id");
 
                     b.HasOne("TagerAI.DAL.Data.Models.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("UpdatedBy")
-                        .OnDelete(DeleteBehavior.SetNull);
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_conversation_tags_users_updated_by");
 
                     b.Navigation("Tenant");
                 });
@@ -1950,19 +2050,22 @@ namespace TagerAI.DAL.Migrations
                         .WithMany("TagRelations")
                         .HasForeignKey("ConversationId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_conversation_tag_relations_conversations_conversation_id");
 
                     b.HasOne("TagerAI.DAL.Data.Models.ConversationTag", "Tag")
                         .WithMany("ConversationRelations")
                         .HasForeignKey("TagId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_conversation_tag_relations_conversation_tags_tag_id");
 
                     b.HasOne("TagerAI.DAL.Data.Models.Tenant", "Tenant")
                         .WithMany()
                         .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_conversation_tag_relations_tenants_tenant_id");
 
                     b.Navigation("Conversation");
 
@@ -1977,7 +2080,8 @@ namespace TagerAI.DAL.Migrations
                         .WithMany("Customers")
                         .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_customers_tenants_tenant_id");
 
                     b.Navigation("Tenant");
                 });
@@ -1988,13 +2092,15 @@ namespace TagerAI.DAL.Migrations
                         .WithMany("Channels")
                         .HasForeignKey("CustomerId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_customer_channels_customers_customer_id");
 
                     b.HasOne("TagerAI.DAL.Data.Models.Tenant", "Tenant")
                         .WithMany()
                         .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_customer_channels_tenants_tenant_id");
 
                     b.Navigation("Customer");
 
@@ -2006,18 +2112,21 @@ namespace TagerAI.DAL.Migrations
                     b.HasOne("TagerAI.DAL.Data.Models.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("CreatedBy")
-                        .OnDelete(DeleteBehavior.SetNull);
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_customer_tags_users_created_by");
 
                     b.HasOne("TagerAI.DAL.Data.Models.Tenant", "Tenant")
                         .WithMany()
                         .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_customer_tags_tenants_tenant_id");
 
                     b.HasOne("TagerAI.DAL.Data.Models.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("UpdatedBy")
-                        .OnDelete(DeleteBehavior.SetNull);
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_customer_tags_users_updated_by");
 
                     b.Navigation("Tenant");
                 });
@@ -2028,19 +2137,22 @@ namespace TagerAI.DAL.Migrations
                         .WithMany("TagRelations")
                         .HasForeignKey("CustomerId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_customer_tag_relations_customers_customer_id");
 
                     b.HasOne("TagerAI.DAL.Data.Models.CustomerTag", "Tag")
                         .WithMany("CustomerRelations")
                         .HasForeignKey("TagId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_customer_tag_relations_customer_tags_tag_id");
 
                     b.HasOne("TagerAI.DAL.Data.Models.Tenant", "Tenant")
                         .WithMany()
                         .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_customer_tag_relations_tenants_tenant_id");
 
                     b.Navigation("Customer");
 
@@ -2055,18 +2167,21 @@ namespace TagerAI.DAL.Migrations
                         .WithMany("Messages")
                         .HasForeignKey("ConversationId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_messages_conversations_conversation_id");
 
                     b.HasOne("TagerAI.DAL.Data.Models.ApplicationUser", "Sender")
                         .WithMany()
                         .HasForeignKey("SenderId")
-                        .OnDelete(DeleteBehavior.SetNull);
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_messages_users_sender_id");
 
                     b.HasOne("TagerAI.DAL.Data.Models.Tenant", "Tenant")
                         .WithMany()
                         .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_messages_tenants_tenant_id");
 
                     b.Navigation("Conversation");
 
@@ -2081,13 +2196,15 @@ namespace TagerAI.DAL.Migrations
                         .WithMany()
                         .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_notifications_tenants_tenant_id");
 
                     b.HasOne("TagerAI.DAL.Data.Models.ApplicationUser", "User")
                         .WithMany("Notifications")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_notifications_users_user_id");
 
                     b.Navigation("Tenant");
 
@@ -2099,34 +2216,40 @@ namespace TagerAI.DAL.Migrations
                     b.HasOne("TagerAI.DAL.Data.Models.ApplicationUser", "AssignedToUser")
                         .WithMany("AssignedOrders")
                         .HasForeignKey("AssignedTo")
-                        .OnDelete(DeleteBehavior.SetNull);
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_orders_users_assigned_to");
 
                     b.HasOne("TagerAI.DAL.Data.Models.Conversation", "Conversation")
                         .WithMany("Orders")
                         .HasForeignKey("ConversationId")
-                        .OnDelete(DeleteBehavior.SetNull);
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_orders_conversations_conversation_id");
 
                     b.HasOne("TagerAI.DAL.Data.Models.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("CreatedBy")
-                        .OnDelete(DeleteBehavior.SetNull);
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_orders_users_created_by");
 
                     b.HasOne("TagerAI.DAL.Data.Models.Customer", "Customer")
                         .WithMany("Orders")
                         .HasForeignKey("CustomerId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_orders_customers_customer_id");
 
                     b.HasOne("TagerAI.DAL.Data.Models.Tenant", "Tenant")
                         .WithMany("Orders")
                         .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_orders_tenants_tenant_id");
 
                     b.HasOne("TagerAI.DAL.Data.Models.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("UpdatedBy")
-                        .OnDelete(DeleteBehavior.SetNull);
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_orders_users_updated_by");
 
                     b.Navigation("AssignedToUser");
 
@@ -2143,18 +2266,21 @@ namespace TagerAI.DAL.Migrations
                         .WithMany("OrderItems")
                         .HasForeignKey("OrderId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_order_items_orders_order_id");
 
                     b.HasOne("TagerAI.DAL.Data.Models.ProductVariantSizeStock", "ProductVariantSizeStock")
                         .WithMany("OrderItems")
                         .HasForeignKey("ProductVariantSizeStockId")
-                        .OnDelete(DeleteBehavior.SetNull);
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_order_items_product_variant_size_stocks_product_variant_siz");
 
                     b.HasOne("TagerAI.DAL.Data.Models.Tenant", "Tenant")
                         .WithMany()
                         .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_order_items_tenants_tenant_id");
 
                     b.Navigation("Order");
 
@@ -2168,19 +2294,22 @@ namespace TagerAI.DAL.Migrations
                     b.HasOne("TagerAI.DAL.Data.Models.ApplicationUser", "ChangedByUser")
                         .WithMany()
                         .HasForeignKey("ChangedBy")
-                        .OnDelete(DeleteBehavior.SetNull);
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_order_status_history_users_changed_by");
 
                     b.HasOne("TagerAI.DAL.Data.Models.Order", "Order")
                         .WithMany("StatusHistory")
                         .HasForeignKey("OrderId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_order_status_history_orders_order_id");
 
                     b.HasOne("TagerAI.DAL.Data.Models.Tenant", "Tenant")
                         .WithMany()
                         .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_order_status_history_tenants_tenant_id");
 
                     b.Navigation("ChangedByUser");
 
@@ -2194,23 +2323,27 @@ namespace TagerAI.DAL.Migrations
                     b.HasOne("TagerAI.DAL.Data.Models.Category", "Category")
                         .WithMany("Products")
                         .HasForeignKey("CategoryId")
-                        .OnDelete(DeleteBehavior.SetNull);
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_products_categories_category_id");
 
                     b.HasOne("TagerAI.DAL.Data.Models.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("CreatedBy")
-                        .OnDelete(DeleteBehavior.SetNull);
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_products_users_created_by");
 
                     b.HasOne("TagerAI.DAL.Data.Models.Tenant", "Tenant")
                         .WithMany("Products")
                         .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_products_tenants_tenant_id");
 
                     b.HasOne("TagerAI.DAL.Data.Models.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("UpdatedBy")
-                        .OnDelete(DeleteBehavior.SetNull);
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_products_users_updated_by");
 
                     b.Navigation("Category");
 
@@ -2222,24 +2355,28 @@ namespace TagerAI.DAL.Migrations
                     b.HasOne("TagerAI.DAL.Data.Models.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("CreatedBy")
-                        .OnDelete(DeleteBehavior.SetNull);
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_product_variants_users_created_by");
 
                     b.HasOne("TagerAI.DAL.Data.Models.Product", "Product")
                         .WithMany("Variants")
                         .HasForeignKey("ProductId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_product_variants_products_product_id");
 
                     b.HasOne("TagerAI.DAL.Data.Models.Tenant", "Tenant")
                         .WithMany()
                         .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_product_variants_tenants_tenant_id");
 
                     b.HasOne("TagerAI.DAL.Data.Models.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("UpdatedBy")
-                        .OnDelete(DeleteBehavior.SetNull);
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_product_variants_users_updated_by");
 
                     b.Navigation("Product");
 
@@ -2252,13 +2389,15 @@ namespace TagerAI.DAL.Migrations
                         .WithMany("SizeStocks")
                         .HasForeignKey("ProductVariantId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_product_variant_size_stocks_product_variants_product_varian");
 
                     b.HasOne("TagerAI.DAL.Data.Models.Tenant", "Tenant")
                         .WithMany()
                         .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_product_variant_size_stocks_tenants_tenant_id");
 
                     b.Navigation("ProductVariant");
 
@@ -2270,18 +2409,21 @@ namespace TagerAI.DAL.Migrations
                     b.HasOne("TagerAI.DAL.Data.Models.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("CreatedBy")
-                        .OnDelete(DeleteBehavior.SetNull);
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_refresh_tokens_users_created_by");
 
                     b.HasOne("TagerAI.DAL.Data.Models.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("UpdatedBy")
-                        .OnDelete(DeleteBehavior.SetNull);
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_refresh_tokens_users_updated_by");
 
                     b.HasOne("TagerAI.DAL.Data.Models.ApplicationUser", "User")
                         .WithMany("RefreshTokens")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_refresh_tokens_users_user_id");
 
                     b.Navigation("User");
                 });
@@ -2291,12 +2433,14 @@ namespace TagerAI.DAL.Migrations
                     b.HasOne("TagerAI.DAL.Data.Models.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("CreatedBy")
-                        .OnDelete(DeleteBehavior.SetNull);
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_tenants_users_created_by");
 
                     b.HasOne("TagerAI.DAL.Data.Models.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("UpdatedBy")
-                        .OnDelete(DeleteBehavior.SetNull);
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_tenants_users_updated_by");
                 });
 
             modelBuilder.Entity("TagerAI.DAL.Data.Models.TenantFeature", b =>
@@ -2305,7 +2449,8 @@ namespace TagerAI.DAL.Migrations
                         .WithMany("Features")
                         .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_tenant_features_tenants_tenant_id");
 
                     b.Navigation("Tenant");
                 });
@@ -2315,24 +2460,28 @@ namespace TagerAI.DAL.Migrations
                     b.HasOne("TagerAI.DAL.Data.Models.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("CreatedBy")
-                        .OnDelete(DeleteBehavior.SetNull);
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_tenant_memberships_users_created_by");
 
                     b.HasOne("TagerAI.DAL.Data.Models.Tenant", "Tenant")
                         .WithMany("Memberships")
                         .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_tenant_memberships_tenants_tenant_id");
 
                     b.HasOne("TagerAI.DAL.Data.Models.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("UpdatedBy")
-                        .OnDelete(DeleteBehavior.SetNull);
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_tenant_memberships_users_updated_by");
 
                     b.HasOne("TagerAI.DAL.Data.Models.ApplicationUser", "User")
                         .WithMany("Memberships")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_tenant_memberships_users_user_id");
 
                     b.Navigation("Tenant");
 

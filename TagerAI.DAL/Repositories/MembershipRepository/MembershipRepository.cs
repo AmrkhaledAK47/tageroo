@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using TagerAI.DAL.Data.Context;
 using TagerAI.DAL.Data.Models;
+using TagerAI.DAL.Data.Models.Tenancy.Enums;
 
 namespace TagerAI.DAL.Repositories.MembershipRepository;
 
@@ -18,7 +19,7 @@ public class MembershipRepository : IMembershipRepository
     {
         var query = _context.TenantMemberships
             .Include(m => m.Tenant)
-            .Where(m => m.UserId == userId && m.Status == "active");
+            .Where(m => m.UserId == userId && m.Status == MembershipStatuses.Active);
 
         if (tenantId.HasValue)
             query = query.Where(m => m.TenantId == tenantId.Value);

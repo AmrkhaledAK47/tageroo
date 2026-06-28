@@ -1,9 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.AspNetCore.Identity;
 using TagerAI.DAL.Data.Context;
-using TagerAI.DAL.Data.Models;
 using TagerAI.DAL.Repositories.GenericRepository;
 using TagerAI.DAL.Repositories.RefreshTokenRepository;
 using TagerAI.DAL.Repositories.MembershipRepository;
@@ -20,21 +18,6 @@ public static class ServiceExtension
 
         services.AddDbContext<AppDbContext>(options =>
             options.UseNpgsql(connectionString));
-
-        services.AddIdentity<ApplicationUser, IdentityRole<Guid>>(options =>
-        {
-            options.Password.RequiredLength = 4;
-            options.Password.RequireDigit = true;
-            options.Password.RequireUppercase = false;
-            options.Password.RequireNonAlphanumeric = false;
-            
-            options.User.RequireUniqueEmail = true;
-            
-            options.Lockout.MaxFailedAccessAttempts = 5;
-            options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(10);
-        })
-        .AddEntityFrameworkStores<AppDbContext>()
-        .AddDefaultTokenProviders();
 
         services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();

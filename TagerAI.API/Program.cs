@@ -8,6 +8,7 @@ using Scalar.AspNetCore;
 using Serilog;
 using System.Text;
 using TagerAI.API.Middleware;
+using TagerAI.API.ServiceExtensions;
 using TagerAI.BLL.ServiceExtension;
 using TagerAI.Common.Constants;
 using TagerAI.Common.GeneralResult;
@@ -30,6 +31,7 @@ public class Program
         builder.AddServiceDefaults();
 
         builder.Services.AddDAL(builder.Configuration);
+        builder.Services.AddApiIdentity();
         builder.Services.AddBLL();
 
         var jwtSettings = builder.Configuration.GetSection("JwtSettings");

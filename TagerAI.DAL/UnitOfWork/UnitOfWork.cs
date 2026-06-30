@@ -16,6 +16,8 @@ public class UnitOfWork : IUnitOfWork
         Tenants = new GenericRepository<Tenant>(context);
         Users = new GenericRepository<ApplicationUser>(context);
         RefreshTokens = new RefreshTokenRepository(context);
+        TenantMemberships  =new GenericRepository<TenantMembership>(context);
+        TenantFeatures = new GenericRepository<TenantFeature>(context);
     }
 
     public IGenericRepository<Tenant> Tenants { get; }
@@ -24,6 +26,9 @@ public class UnitOfWork : IUnitOfWork
 
     public IRefreshTokenRepository RefreshTokens { get; }
 
+    public IGenericRepository<TenantMembership> TenantMemberships { get; }
+
+    public IGenericRepository<TenantFeature> TenantFeatures { get; }
     public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
         return _context.SaveChangesAsync(cancellationToken);

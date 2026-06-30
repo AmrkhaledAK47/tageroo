@@ -1,0 +1,41 @@
+using TagerAI.DAL.Data.Models;
+
+namespace TagerAI.DAL.Repositories.Messaging;
+
+public interface IConversationRepository
+{
+    /// <summary>
+    /// Gets a conversation by its identifier within the specified tenant.
+    /// </summary>
+    Task<Conversation?> GetByIdAsync(Guid tenantId, Guid conversationId);
+
+    /// <summary>
+    /// Gets a conversation by its Instagram thread identifier within the specified tenant.
+    /// </summary>
+    Task<Conversation?> GetByInstagramThreadIdAsync(Guid tenantId, string instagramThreadId);
+
+    /// <summary>
+    /// Gets a paged inbox for the specified tenant, ordered by most recent message first.
+    /// </summary>
+    Task<List<Conversation>> GetInboxAsync(Guid tenantId, int page, int pageSize);
+
+    /// <summary>
+    /// Adds a conversation to the current unit of work.
+    /// </summary>
+    Task<Conversation> CreateAsync(Conversation conversation);
+
+    /// <summary>
+    /// Marks a conversation for update in the current unit of work.
+    /// </summary>
+    Task UpdateAsync(Conversation conversation);
+
+    /// <summary>
+    /// Increments the unread count for a conversation in the current unit of work.
+    /// </summary>
+    Task IncrementUnreadCountAsync(Guid tenantId, Guid conversationId);
+
+    /// <summary>
+    /// Updates the last message preview and timestamp for a conversation in the current unit of work.
+    /// </summary>
+    Task UpdateLastMessageAsync(Guid tenantId, Guid conversationId, string preview, DateTime timestamp);
+}

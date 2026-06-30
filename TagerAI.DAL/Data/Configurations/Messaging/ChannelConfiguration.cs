@@ -13,7 +13,7 @@ public class ChannelConfiguration : IEntityTypeConfiguration<Channel>
         builder.ToTable("channels");
         builder.HasKey(channel => channel.Id);
         builder.Property(channel => channel.Id).HasColumnName("id");
-        builder.Property(channel => channel.TenantId).HasColumnName("tenant_id");
+        builder.Property(channel => channel.TenantId).HasColumnName("tenant_id").IsRequired();
         builder.Property(channel => channel.Type).HasColumnName("type").HasMaxLength(50).IsRequired();
         builder.Property(channel => channel.ExternalAccountId).HasColumnName("external_account_id").HasMaxLength(255).IsRequired();
         builder.Property(channel => channel.AccessToken).HasColumnName("access_token").HasColumnType("text").IsRequired();

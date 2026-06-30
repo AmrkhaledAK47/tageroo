@@ -1,5 +1,6 @@
 using TagerAI.DAL.Data.Context;
 using TagerAI.DAL.Data.Models;
+using TagerAI.DAL.Repositories.Customers;
 using TagerAI.DAL.Repositories.GenericRepository;
 using TagerAI.DAL.Repositories.Messaging;
 using TagerAI.DAL.Repositories.RefreshTokenRepository;
@@ -19,6 +20,8 @@ public class UnitOfWork : IUnitOfWork
         Channels = new ChannelRepository(context);
         Conversations = new ConversationRepository(context);
         Messages = new MessageRepository(context);
+        Customers = new CustomerRepository(context);
+        CustomerChannels = new CustomerChannelRepository(context);
     }
 
     public IGenericRepository<Tenant> Tenants { get; }
@@ -32,6 +35,10 @@ public class UnitOfWork : IUnitOfWork
     public IConversationRepository Conversations { get; }
 
     public IMessageRepository Messages { get; }
+
+    public ICustomerRepository Customers { get; }
+
+    public ICustomerChannelRepository CustomerChannels { get; }
 
     public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {

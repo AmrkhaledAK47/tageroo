@@ -1,4 +1,5 @@
 using TagerAI.DAL.Data.Models;
+using TagerAI.DAL.Repositories.Customers;
 using TagerAI.DAL.Repositories.GenericRepository;
 using TagerAI.DAL.Repositories.Messaging;
 using TagerAI.DAL.Repositories.RefreshTokenRepository;
@@ -18,6 +19,10 @@ public interface IUnitOfWork
     IConversationRepository Conversations { get; }
 
     IMessageRepository Messages { get; }
+
+    ICustomerRepository Customers { get; }
+
+    ICustomerChannelRepository CustomerChannels { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

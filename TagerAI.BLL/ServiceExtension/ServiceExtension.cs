@@ -21,6 +21,11 @@ public static class ServiceExtension
         services.AddHttpClient<InstagramProvider>();
         services.AddScoped<IChannelProvider>(serviceProvider => serviceProvider.GetRequiredService<InstagramProvider>());
         services.AddScoped<IChannelProviderFactory, ChannelProviderFactory>();
+        services.AddScoped<ICustomerResolver, CustomerResolver>();
+        services.AddScoped<IConversationService, ConversationService>();
+        services.AddScoped<IMessageService, MessageService>();
+        services.AddScoped<IWebhookOrchestrator, WebhookOrchestrator>();
+        services.AddScoped<IInboxHubService, NoOpInboxHubService>();
         services.AddValidatorsFromAssemblyContaining<RegisterDTOValidator>();
         return services;
     }

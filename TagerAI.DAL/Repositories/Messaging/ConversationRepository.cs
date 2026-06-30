@@ -29,6 +29,15 @@ public class ConversationRepository : IConversationRepository
                 conversation.InstagramThreadId == instagramThreadId);
     }
 
+    public async Task<Conversation?> GetByCustomerAndChannelAsync(Guid tenantId, Guid customerId, Guid channelId)
+    {
+        return await _context.Conversations
+            .Where(conversation => conversation.TenantId == tenantId &&
+                                   conversation.CustomerId == customerId &&
+                                   conversation.ChannelId == channelId)
+            .FirstOrDefaultAsync();
+    }
+
     public async Task<List<Conversation>> GetInboxAsync(Guid tenantId, int page, int pageSize)
     {
         var skip = Math.Max(page - 1, 0) * pageSize;
@@ -103,4 +112,6 @@ public class ConversationRepository : IConversationRepository
 
         return new DateTimeOffset(utcTimestamp);
     }
+
+    
 }

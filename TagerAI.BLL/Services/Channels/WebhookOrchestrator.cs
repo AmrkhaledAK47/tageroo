@@ -1,0 +1,90 @@
+using Microsoft.Extensions.Logging;
+using TagerAI.BLL.DTOs.Channels;
+using TagerAI.BLL.Services.Channels.Exceptions;
+using TagerAI.BLL.Services.Channels.Interfaces;
+using TagerAI.DAL.UnitOfWork;
+
+namespace TagerAI.BLL.Services.Channels;
+
+public class WebhookOrchestrator : IWebhookOrchestrator
+{
+    private readonly IUnitOfWork _unitOfWork;
+    private readonly ICustomerResolver _customerResolver;
+    private readonly IConversationService _conversationService;
+    private readonly IMessageService _messageService;
+    private readonly IInboxHubService _inboxHubService;
+    private readonly ILogger<WebhookOrchestrator> _logger;
+
+    public WebhookOrchestrator(
+        IUnitOfWork unitOfWork,
+        ICustomerResolver customerResolver,
+        IConversationService conversationService,
+        IMessageService messageService,
+        IInboxHubService inboxHubService,
+        ILogger<WebhookOrchestrator> logger)
+    {
+        _unitOfWork = unitOfWork;
+        _customerResolver = customerResolver;
+        _conversationService = conversationService;
+        _messageService = messageService;
+        _inboxHubService = inboxHubService;
+        _logger = logger;
+    }
+
+    public async Task<bool> HandleIncomingMessageAsync(
+        Guid tenantId,
+        IncomingMessageDto dto,
+        CancellationToken cancellationToken = default)
+    {
+        var channel = await _unitOfWork.Channels
+            .GetByExternalAccountAsync(tenantId, dto.ChannelType, dto.ExternalAccountId);
+
+        if (channel is null)
+        {
+            throw new ChannelNotFoundException(tenantId, dto.ChannelType, dto.ExternalAccountId);
+        }
+
+        var customer = await _customerResolver.ResolveAsync(tenantId, dto);
+        var conversation = await _conversationService.ResolveAsync(tenantId, channel.Id, customer, dto);
+        var message = await _messageService.PersistAsync(tenantId, conversation.Id, dto);
+
+        if (message is null)
+        {
+            return false;
+        }
+
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        _logger.LogInformation(
+            "Webhook processed: tenant {TenantId}, conversation {ConversationId}, message {MessageId}",
+            tenantId,
+            conversation.Id,
+            message.Id);
+
+        try
+        {
+            await _inboxHubService.SendNewMessageAsync(tenantId, new NewMessageNotification
+            {
+                ConversationId = conversation.Id,
+                MessageId = message.Id,
+                SenderType = message.SenderType,
+                Content = message.Content,
+                ContentType = message.ContentType,
+                Timestamp = message.CreatedAt,
+                CustomerName = customer.Name,
+                UnreadCount = conversation.UnreadCount
+            });
+        }
+        catch (Exception exception)
+        {
+            _logger.LogWarning(
+                exception,
+                "Failed to push inbox notification for tenant {TenantId}, conversation {ConversationId}, message {MessageId}",
+                tenantId,
+                conversation.Id,
+                message.Id);
+        }
+
+        return true;
+    }
+}

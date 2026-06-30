@@ -1,6 +1,4 @@
-using TagerAI.BLL.Services.Channels.Interfaces;
-
-namespace TagerAI.BLL.Services.Channels;
+namespace TagerAI.BLL.Services.Channels.Interfaces;
 
 public interface IChannelProviderFactory
 {

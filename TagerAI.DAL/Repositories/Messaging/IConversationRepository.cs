@@ -14,6 +14,13 @@ public interface IConversationRepository
     /// </summary>
     Task<Conversation?> GetByInstagramThreadIdAsync(Guid tenantId, string instagramThreadId);
 
+   
+    /// <summary>
+    /// Gets the most recent open conversation for a customer on a specific channel.
+    /// Used as fallback when InstagramThreadId is null.
+    /// </summary>
+    Task<Conversation?> GetByCustomerAndChannelAsync(Guid tenantId, Guid customerId, Guid channelId);
+
     /// <summary>
     /// Gets a paged inbox for the specified tenant, ordered by most recent message first.
     /// </summary>

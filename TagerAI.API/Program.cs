@@ -32,7 +32,7 @@ public class Program
 
         builder.Services.AddDAL(builder.Configuration);
         builder.Services.AddApiIdentity();
-        builder.Services.AddBLL();
+        builder.Services.AddBLL(builder.Configuration);
 
         var jwtSettings = builder.Configuration.GetSection("JwtSettings");
         var secretKey = jwtSettings["SecretKey"]

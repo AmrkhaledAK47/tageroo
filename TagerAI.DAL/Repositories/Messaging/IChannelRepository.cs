@@ -9,6 +9,9 @@ public interface IChannelRepository
     /// </summary>
     Task<Channel?> GetByIdAsync(Guid tenantId, Guid channelId);
 
+    
+    Task<Channel?> GetByExternalAccountIdGloballyAsync(string channelType, string externalAccountId);
+
     /// <summary>
     /// Gets a channel by its external platform account identifier within the specified tenant.
     /// </summary>

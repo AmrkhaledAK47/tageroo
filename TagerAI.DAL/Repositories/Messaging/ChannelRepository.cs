@@ -19,6 +19,18 @@ public class ChannelRepository : IChannelRepository
             .FirstOrDefaultAsync(channel => channel.TenantId == tenantId && channel.Id == channelId);
     }
 
+    public async Task<Channel?> GetByExternalAccountIdGloballyAsync(string channelType, string externalAccountId)
+    {
+        return await _context.Channels
+            .IgnoreQueryFilters()
+            .Where(channel =>
+                channel.Type == channelType &&
+                channel.ExternalAccountId == externalAccountId &&
+                channel.DeletedAt == null)
+            .FirstOrDefaultAsync();
+
+    }
+
     public async Task<Channel?> GetByExternalAccountAsync(Guid tenantId, string channelType, string externalAccountId)
     {
         return await _context.Channels
@@ -48,4 +60,6 @@ public class ChannelRepository : IChannelRepository
 
         return Task.CompletedTask;
     }
+
+   
 }

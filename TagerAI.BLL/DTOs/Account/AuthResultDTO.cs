@@ -6,6 +6,8 @@ public class AuthResultDTO
 
     public string RefreshToken { get; set; } = string.Empty;
 
+    //amr
+
     public DateTimeOffset ExpiresAt { get; set; }
 
     public UserProfileDTO User { get; set; } = new();

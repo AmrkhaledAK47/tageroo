@@ -1,9 +1,9 @@
 using FluentValidation;
-using TagerAI.BLL.DTOs.Account;
+using TagerAI.BLL.DTOs.Account.Auth;
 
 namespace TagerAI.BLL.Validators.Account;
 
-public class LoginDTOValidator : AbstractValidator<LoginDTO>
+public class LoginDTOValidator : AbstractValidator<LoginRequestDto>
 {
     public LoginDTOValidator()
     {

@@ -13,6 +13,9 @@ public interface IUnitOfWork
     IRefreshTokenRepository RefreshTokens { get; }
 
 
+    IGenericRepository<TenantMembership> TenantMemberships {  get; }
+
+    IGenericRepository<TenantFeature> TenantFeatures { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

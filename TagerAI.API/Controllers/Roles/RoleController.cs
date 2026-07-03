@@ -1,7 +1,7 @@
 ﻿using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using TagerAI.Common.DTOs.Role;
-using TagerAI.DAL.Data.Models.Auth;
+
 
 namespace TagerAI.API.Controllers.Roles
 {

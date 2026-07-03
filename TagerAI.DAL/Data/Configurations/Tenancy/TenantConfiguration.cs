@@ -22,5 +22,6 @@ public class TenantConfiguration : IEntityTypeConfiguration<Tenant>
         builder.HasIndex(tenant => tenant.Slug).IsUnique().HasDatabaseName("IX_tenants_slug");
         builder.HasOne<ApplicationUser>().WithMany().HasForeignKey(tenant => tenant.CreatedBy).OnDelete(DeleteBehavior.SetNull);
         builder.HasOne<ApplicationUser>().WithMany().HasForeignKey(tenant => tenant.UpdatedBy).OnDelete(DeleteBehavior.SetNull);
+        //builder.HasQueryFilter(e => e.DeletedAt == null);
     }
 }

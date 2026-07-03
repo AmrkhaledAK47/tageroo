@@ -7,7 +7,7 @@ using TagerAI.Common.GeneralResult;
 using TagerAI.DAL.Data.Models;
 using TagerAI.DAL.Repositories.MembershipRepository;
 using TagerAI.DAL.UnitOfWork;
-using System.Text;
+using TagerAI.DAL.Data.Models.Tenancy.Enums;
 using Microsoft.AspNetCore.WebUtilities;
 
 namespace TagerAI.BLL.Services;
@@ -80,9 +80,10 @@ public class AuthService : IAuthService
             .Replace("'", "")
             .Replace("\"", "");
 
-        var uniqueSuffix = Guid.NewGuid().ToString("N")[..6];
-        var slug = $"{baseSlug}-{uniqueSuffix}";
+        //var uniqueSuffix = Guid.NewGuid().ToString("N")[..6];
+        //var slug = $"{baseSlug}-{uniqueSuffix}";
 
+        var slug = dto.Slug;
         var tenant = new Tenant
         {
             Id = Guid.NewGuid(),

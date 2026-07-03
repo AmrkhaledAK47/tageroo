@@ -7,9 +7,12 @@ using Microsoft.IdentityModel.Tokens;
 using Scalar.AspNetCore;
 using Serilog;
 using System.Text;
+using System.Threading.RateLimiting;
 using TagerAI.API.Middleware;
 using TagerAI.API.ServiceExtensions;
 using TagerAI.BLL.ServiceExtension;
+using TagerAI.BLL.Services;
+using TagerAI.BLL.Services.Email;
 using TagerAI.Common.Constants;
 using TagerAI.Common.GeneralResult;
 using TagerAI.DAL.Data.Context;
@@ -51,9 +54,37 @@ public class Program
                     ValidIssuer = jwtSettings["Issuer"],
                     ValidAudience = jwtSettings["Audience"],
                     IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey)),
+                    RoleClaimType = "platform_role",
                     ClockSkew = TimeSpan.Zero
+
                 };
             });
+        // IP-based rate limiting for auth endpoints
+        // 5 requests per 15 minutes per IP not user acc 
+        builder.Services.AddRateLimiter(options =>
+        {
+            options.AddPolicy("auth-ip-limit", httpContext =>
+                RateLimitPartition.GetFixedWindowLimiter(
+                    partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                    factory: _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = 5,
+                        Window = TimeSpan.FromMinutes(15),
+                        QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                        QueueLimit = 0
+                    }));
+
+            //Return 429 with our standard error format when rate limit hit
+            options.OnRejected = async (context, cancellationToken) =>
+            {
+                context.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+                await context.HttpContext.Response.WriteAsJsonAsync(
+                    GeneralResult<bool>.Fail(
+                        Errors.Validation("Too many requests. Please try again later.", "RateLimitExceeded")),
+                    cancellationToken);
+            };
+        });
+
 
         builder.Services.AddAuthorization();
         builder.Services.AddControllers();
@@ -80,6 +111,18 @@ public class Program
         });
         builder.Services.AddOpenApi();
 
+        builder.Services.AddCors(options =>
+        {
+            options.AddPolicy("AllowAngular", policy =>
+            {
+                policy
+                    .WithOrigins("http://localhost:4200")
+                    .AllowAnyHeader()
+                    .AllowAnyMethod()
+                    .AllowCredentials();
+            });
+        });
+
         var app = builder.Build();
 
         app.MapDefaultEndpoints();
@@ -92,7 +135,7 @@ public class Program
         }
 
         app.UseHttpsRedirection();
-
+        app.UseCors("AllowAngular");
         app.UseAuthentication();
         app.UseAuthorization();
 

@@ -105,7 +105,24 @@ public static class ErrorCodes
                 public const string SetPassword = "Auth.ResetPassword.Identity.SetPassword";
             }
         }
+        public static class ConfirmEmail
+        {
+            public static class Request
+            {
+                public const string Invalid = "Auth.ConfirmEmail.Request.Invalid";
+            }
 
+            public static class Email
+            {
+                public const string UserNotFound = "Auth.ConfirmEmail.Email.UserNotFound";
+            }
+
+            public static class Token
+            {
+                public const string Invalid = "Auth.ConfirmEmail.Token.Invalid";
+                public const string Expired = "Auth.ConfirmEmail.Token.Expired";
+            }
+        }
         public static class Profile
         {
             public static class Token

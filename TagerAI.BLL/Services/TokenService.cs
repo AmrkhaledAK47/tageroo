@@ -45,12 +45,12 @@ public class TokenService : ITokenService
             claims.Add(new Claim("tenant_role", membership.Role));
         }
 
-        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_configuration["Jwt:Key"] ?? throw new InvalidOperationException("Jwt:Key not configured")));
+        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_configuration["JwtSettings:SecretKey"] ?? throw new InvalidOperationException("Jwt:Key not configured")));
         var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
 
-        var issuer = _configuration["Jwt:Issuer"] ?? throw new InvalidOperationException("Jwt:Issuer not configured");
-        var audience = _configuration["Jwt:Audience"] ?? throw new InvalidOperationException("Jwt:Audience not configured");
-        var expiryMinutes = int.Parse(_configuration["Jwt:AccessTokenExpiryMinutes"] ?? "60");
+        var issuer = _configuration["JwtSettings:Issuer"] ?? throw new InvalidOperationException("Jwt:Issuer not configured");
+        var audience = _configuration["JwtSettings:Audience"] ?? throw new InvalidOperationException("Jwt:Audience not configured");
+        var expiryMinutes = int.Parse(_configuration["JwtSettings:AccessTokenExpiryMinutes"] ?? "60");
 
         var token = new JwtSecurityToken(
             issuer: issuer,

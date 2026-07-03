@@ -1,5 +1,5 @@
 using FluentValidation;
-using TagerAI.BLL.DTOs.Account;
+using TagerAI.BLL.DTOs.Account.Auth;
 
 namespace TagerAI.BLL.Validators.Account;
 

@@ -23,6 +23,8 @@ namespace TagerAI.BLL.Services.Email
             Console.WriteLine($"[DEV EMAIL] Email Confirmation | To: {toEmail} | Token: {confirmationToken}");
             return Task.CompletedTask;
         }
+
+        
         //private readonly IConfiguration _configuration;
 
         //public EmailService(IConfiguration configuration)

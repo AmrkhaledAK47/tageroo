@@ -9,6 +9,7 @@ using Serilog;
 using System.Text;
 using TagerAI.API.Middleware;
 using TagerAI.API.ServiceExtensions;
+using TagerAI.API.Validators;
 using TagerAI.BLL.ServiceExtension;
 using TagerAI.Common.Constants;
 using TagerAI.Common.GeneralResult;
@@ -56,6 +57,7 @@ public class Program
             });
 
         builder.Services.AddAuthorization();
+        builder.Services.AddScoped<IHmacValidator, HmacValidator>();
         builder.Services.AddControllers();
         builder.Services.AddFluentValidationAutoValidation();
         builder.Services.Configure<ApiBehaviorOptions>(options =>

@@ -9,7 +9,12 @@ public interface IChannelRepository
     /// </summary>
     Task<Channel?> GetByIdAsync(Guid tenantId, Guid channelId);
 
-    
+    /// <summary>
+    /// Finds a channel by type and external account ID across ALL tenants.
+    /// Intentional cross-tenant query - used exclusively by webhook ingestion
+    /// to resolve tenantId from the payload before tenant context is established.
+    /// Do NOT use this method anywhere else in the codebase.
+    /// </summary>
     Task<Channel?> GetByExternalAccountIdGloballyAsync(string channelType, string externalAccountId);
 
     /// <summary>

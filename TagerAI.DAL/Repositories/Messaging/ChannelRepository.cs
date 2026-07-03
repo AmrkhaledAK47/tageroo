@@ -21,6 +21,8 @@ public class ChannelRepository : IChannelRepository
 
     public async Task<Channel?> GetByExternalAccountIdGloballyAsync(string channelType, string externalAccountId)
     {
+        // Intentional cross-tenant lookup for webhook ingestion only. The webhook payload
+        // carries the external account ID, and this query discovers the tenant from it.
         return await _context.Channels
             .IgnoreQueryFilters()
             .Where(channel =>
@@ -28,7 +30,6 @@ public class ChannelRepository : IChannelRepository
                 channel.ExternalAccountId == externalAccountId &&
                 channel.DeletedAt == null)
             .FirstOrDefaultAsync();
-
     }
 
     public async Task<Channel?> GetByExternalAccountAsync(Guid tenantId, string channelType, string externalAccountId)
@@ -60,6 +61,4 @@ public class ChannelRepository : IChannelRepository
 
         return Task.CompletedTask;
     }
-
-   
 }

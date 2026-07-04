@@ -1,4 +1,4 @@
-namespace TagerAI.Common.DTOs.Auth;
+namespace TagerAI.BLL.DTOs.Account.Auth;
 
 public class UserSummaryDto
 {

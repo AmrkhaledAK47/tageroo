@@ -17,6 +17,8 @@ public class UnitOfWork : IUnitOfWork
         Tenants = new GenericRepository<Tenant>(context);
         Users = new GenericRepository<ApplicationUser>(context);
         RefreshTokens = new RefreshTokenRepository(context);
+        TenantMemberships  =new GenericRepository<TenantMembership>(context);
+        TenantFeatures = new GenericRepository<TenantFeature>(context);
         Channels = new ChannelRepository(context);
         Conversations = new ConversationRepository(context);
         Messages = new MessageRepository(context);
@@ -30,6 +32,9 @@ public class UnitOfWork : IUnitOfWork
 
     public IRefreshTokenRepository RefreshTokens { get; }
 
+    public IGenericRepository<TenantMembership> TenantMemberships { get; }
+
+    public IGenericRepository<TenantFeature> TenantFeatures { get; }
     public IChannelRepository Channels { get; }
 
     public IConversationRepository Conversations { get; }

@@ -6,6 +6,7 @@ using TagerAI.BLL.Services.Channels.Interfaces;
 using TagerAI.BLL.Services.Channels.Providers;
 using TagerAI.BLL.Settings;
 using TagerAI.BLL.Services;
+using TagerAI.BLL.Services.Email;
 using TagerAI.BLL.Validators.Account;
 
 namespace TagerAI.BLL.ServiceExtension;
@@ -18,6 +19,7 @@ public static class ServiceExtension
 
         services.AddScoped<ITokenService, TokenService>();
         services.AddScoped<IAuthService, AuthService>();
+        services.AddScoped<IEmailService, EmailService>();
         services.AddHttpClient<InstagramProvider>();
         services.AddScoped<IChannelProvider>(serviceProvider => serviceProvider.GetRequiredService<InstagramProvider>());
         services.AddScoped<IChannelProviderFactory, ChannelProviderFactory>();

@@ -20,6 +20,9 @@ public interface IUnitOfWork
 
     IMessageRepository Messages { get; }
 
+    IGenericRepository<TenantMembership> TenantMemberships {  get; }
+
+    IGenericRepository<TenantFeature> TenantFeatures { get; }
     ICustomerRepository Customers { get; }
 
     ICustomerChannelRepository CustomerChannels { get; }

@@ -42,7 +42,27 @@ public static class SeedDataProvider
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
-        var roles = new[]
+        // Seed Platform Roles
+        var platformRoles = new[]
+        {
+        PlatformRoles.Admin,
+        PlatformRoles.Merchant
+    };
+
+        foreach (var roleName in platformRoles)
+        {
+            if (!await roleManager.RoleExistsAsync(roleName))
+            {
+                await roleManager.CreateAsync(new IdentityRole<Guid>
+                {
+                    Name = roleName,
+                    NormalizedName = roleName.ToUpperInvariant()
+                });
+            }
+        }
+
+        // Seed Tenant Roles
+        var tenantRoles = new[]
         {
             PlatformRoles.Admin,
             PlatformRoles.Merchant,
@@ -51,25 +71,15 @@ public static class SeedDataProvider
             TenantRoles.Viewer
         };
 
-        foreach (var roleName in roles)
+        foreach (var roleName in tenantRoles)
         {
-            var exists = await roleManager.RoleExistsAsync(roleName);
-            if (exists)
+            if (!await roleManager.RoleExistsAsync(roleName))
             {
-                continue;
-            }
-
-            var result = await roleManager.CreateAsync(new IdentityRole<Guid>
-            {
-                
-                Name = roleName,
-                NormalizedName = roleName.ToUpperInvariant()
-            });
-
-            if (!result.Succeeded)
-            {
-                var errors = string.Join(", ", result.Errors.Select(error => error.Description));
-                throw new InvalidOperationException($"Failed to seed role '{roleName}': {errors}");
+                await roleManager.CreateAsync(new IdentityRole<Guid>
+                {
+                    Name = roleName,
+                    NormalizedName = roleName.ToUpperInvariant()
+                });
             }
         }
 

@@ -1,4 +1,4 @@
-namespace TagerAI.BLL.DTOs.Account;
+namespace TagerAI.BLL.DTOs.Account.Auth;
 
 public class ForgotPasswordDTO
 {

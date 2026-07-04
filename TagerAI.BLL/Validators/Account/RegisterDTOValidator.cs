@@ -1,16 +1,14 @@
 using FluentValidation;
-using TagerAI.BLL.DTOs.Account;
+using TagerAI.BLL.DTOs.Account.Auth;
 
 namespace TagerAI.BLL.Validators.Account;
 
-public class RegisterDTOValidator : AbstractValidator<RegisterDTO>
+public class RegisterDTOValidator : AbstractValidator<RegisterRequestDto>
 {
     public RegisterDTOValidator()
     {
         RuleFor(x => x.Email)
-            .NotEmpty()
-            .EmailAddress()
-            .MaximumLength(255);
+            .NotEmpty().EmailAddress().MaximumLength(255);
 
         RuleFor(x => x.Password)
             .NotEmpty()
@@ -18,16 +16,20 @@ public class RegisterDTOValidator : AbstractValidator<RegisterDTO>
             .Matches("[A-Z]").WithMessage("Password must contain at least one uppercase letter.")
             .Matches("[0-9]").WithMessage("Password must contain at least one digit.");
 
-        RuleFor(x => x.ConfirmPassword)
+        RuleFor(x => x.Name)
             .NotEmpty()
-            .Equal(x => x.Password);
+            .MinimumLength(2).MaximumLength(255);
 
-        RuleFor(x => x.DisplayName)
-            .NotEmpty()
-            .MaximumLength(255);
+        RuleFor(x => x.PhoneNumber)
+            .NotEmpty().WithMessage("Phone number is required.") 
+            .MaximumLength(20);
 
-        RuleFor(x => x.TenantName)
-            .NotEmpty()
-            .MaximumLength(255);
+        RuleFor(x => x.StoreName)
+            .NotEmpty().MaximumLength(255);
+
+        RuleFor(x => x.Slug)
+            .NotEmpty().MaximumLength(100)
+            .Matches("^[a-z0-9-]+$").WithMessage("Slug must be lowercase letters, numbers, and hyphens only.");
     }
 }
+

@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using TagerAI.DAL.Data.Configurations.Shared;
 using TagerAI.DAL.Data.Models;
+using TagerAI.DAL.Data.SeedData;
 
 namespace TagerAI.DAL.Data.Configurations.Messaging;
 
@@ -24,5 +25,6 @@ public class AttachmentConfiguration : IEntityTypeConfiguration<Attachment>
         builder.HasOne(attachment => attachment.Tenant).WithMany().HasForeignKey(attachment => attachment.TenantId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne(attachment => attachment.Message).WithMany(message => message.Attachments).HasForeignKey(attachment => attachment.MessageId).OnDelete(DeleteBehavior.Cascade);
         builder.HasQueryFilter(attachment => attachment.Message.Conversation.DeletedAt == null);
+        builder.HasData(AttachmentSeed.Data);
     }
 }

@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using TagerAI.DAL.Data.Models;
 using TagerAI.DAL.Data.Models.CRM.Enums;
+using TagerAI.DAL.Data.SeedData;
 
 namespace TagerAI.DAL.Data.Configurations.CRM;
 
@@ -22,5 +23,6 @@ public class CustomerTagRelationConfiguration : IEntityTypeConfiguration<Custome
         builder.HasOne(relation => relation.Tag).WithMany(tag => tag.CustomerRelations).HasForeignKey(relation => relation.TagId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne(relation => relation.Tenant).WithMany().HasForeignKey(relation => relation.TenantId).OnDelete(DeleteBehavior.Cascade);
         builder.HasQueryFilter(relation => relation.Customer.DeletedAt == null && relation.Tag.DeletedAt == null);
+        builder.HasData(CustomerTagRelationSeed.Data);
     }
 }

@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using TagerAI.DAL.Data.Configurations.Shared;
 using TagerAI.DAL.Data.Models;
 using TagerAI.DAL.Data.Models.Messaging.Enums;
+using TagerAI.DAL.Data.SeedData;
 
 namespace TagerAI.DAL.Data.Configurations.Messaging;
 
@@ -26,5 +27,6 @@ public class ChannelConfiguration : IEntityTypeConfiguration<Channel>
         builder.HasIndex(channel => new { channel.TenantId, channel.Type, channel.ExternalAccountId }).IsUnique().HasDatabaseName("IX_channels_tenant_type_external_account");
         builder.HasOne(channel => channel.Tenant).WithMany(tenant => tenant.Channels).HasForeignKey(channel => channel.TenantId).OnDelete(DeleteBehavior.Cascade);
         builder.HasQueryFilter(channel => channel.DeletedAt == null);
+        builder.HasData(ChannelSeed.Data);
     }
 }

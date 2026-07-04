@@ -32,10 +32,10 @@ public class MockWebhookController : ControllerBase
     [HttpPost("instagram")]
     public async Task<IActionResult> SimulateInstagramIncomingMessage([FromBody] MockIncomingMessageRequest request)
     {
-        if (!_environment.IsDevelopment())
-        {
-            return NotFound();
-        }
+        //if (!_environment.IsDevelopment())
+        //{
+        //    return NotFound();
+        //}
 
         var channel = await _unitOfWork.Channels.GetByExternalAccountIdGloballyAsync(
             ChannelType,
@@ -70,6 +70,11 @@ public class MockWebhookController : ControllerBase
 
         return Ok(new { processed = result, messageId = dto.ChannelMessageId });
     }
+
+
+    [HttpGet("env")]
+    public IActionResult GetEnv([FromServices] IWebHostEnvironment env)
+    => Ok(env.EnvironmentName);
 }
 
 public class MockIncomingMessageRequest

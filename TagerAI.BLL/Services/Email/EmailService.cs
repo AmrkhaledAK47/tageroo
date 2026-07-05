@@ -7,7 +7,7 @@ using System.Text;
 
 namespace TagerAI.BLL.Services.Email
 {
-    public class EmailService:IEmailService
+    public class EmailService : IEmailService
     {
 
 
@@ -24,7 +24,14 @@ namespace TagerAI.BLL.Services.Email
             return Task.CompletedTask;
         }
 
-        
+
+        // This Code Written For Email Inviation BY (Youssef)
+        public async Task SendEmailForInvitationAsync(string toEmail, string Token)
+        {
+            Console.WriteLine($"[DEV EMAIL] Email Confirmation | To: {toEmail} | Token: {Token}");
+             await Task.CompletedTask;
+        }
+
         //private readonly IConfiguration _configuration;
 
         //public EmailService(IConfiguration configuration)

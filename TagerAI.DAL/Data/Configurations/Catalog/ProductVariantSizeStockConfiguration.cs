@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using TagerAI.DAL.Data.Configurations.Shared;
 using TagerAI.DAL.Data.Models;
+using TagerAI.DAL.Data.SeedData;
 
 namespace TagerAI.DAL.Data.Configurations.Catalog;
 
@@ -23,5 +24,6 @@ public class ProductVariantSizeStockConfiguration : IEntityTypeConfiguration<Pro
         builder.HasOne(stock => stock.Tenant).WithMany().HasForeignKey(stock => stock.TenantId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne(stock => stock.ProductVariant).WithMany(variant => variant.SizeStocks).HasForeignKey(stock => stock.ProductVariantId).OnDelete(DeleteBehavior.Cascade);
         builder.HasQueryFilter(stock => stock.ProductVariant.DeletedAt == null);
+        builder.HasData(ProductVariantStockSeed.Data);
     }
 }

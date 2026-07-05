@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using TagerAI.DAL.Data.Models;
+using TagerAI.DAL.Data.SeedData;
 
 namespace TagerAI.DAL.Data.Configurations.CRM;
 
@@ -22,5 +23,6 @@ public class CustomerChannelConfiguration : IEntityTypeConfiguration<CustomerCha
         builder.HasOne(channel => channel.Tenant).WithMany().HasForeignKey(channel => channel.TenantId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne(channel => channel.Customer).WithMany(customer => customer.Channels).HasForeignKey(channel => channel.CustomerId).OnDelete(DeleteBehavior.Cascade);
         builder.HasQueryFilter(channel => channel.Customer.DeletedAt == null);
+        builder.HasData(CustomerChannelSeed.Data);
     }
 }

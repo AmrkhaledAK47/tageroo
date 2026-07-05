@@ -8,11 +8,14 @@ using Scalar.AspNetCore;
 using Serilog;
 using System.Text;
 using System.Threading.RateLimiting;
+using TagerAI.API.Hubs;
 using TagerAI.API.Middleware;
 using TagerAI.API.ServiceExtensions;
+using TagerAI.API.Validators;
 using TagerAI.BLL.ServiceExtension;
 using TagerAI.BLL.Services;
 using TagerAI.BLL.Services.Email;
+using TagerAI.BLL.Services.Channels.Interfaces;
 using TagerAI.Common.Constants;
 using TagerAI.Common.GeneralResult;
 using TagerAI.DAL.Data.Context;
@@ -35,7 +38,9 @@ public class Program
 
         builder.Services.AddDAL(builder.Configuration);
         builder.Services.AddApiIdentity();
-        builder.Services.AddBLL();
+        builder.Services.AddBLL(builder.Configuration);
+        builder.Services.AddSignalR();
+        builder.Services.AddScoped<IInboxHubService, InboxHubService>();
 
         var jwtSettings = builder.Configuration.GetSection("JwtSettings");
         var secretKey = jwtSettings["SecretKey"]
@@ -87,6 +92,7 @@ public class Program
 
 
         builder.Services.AddAuthorization();
+        builder.Services.AddScoped<IHmacValidator, HmacValidator>();
         builder.Services.AddControllers();
         builder.Services.AddFluentValidationAutoValidation();
         builder.Services.Configure<ApiBehaviorOptions>(options =>
@@ -148,6 +154,7 @@ public class Program
         SeedDataProvider.SeedAsync(app.Services).GetAwaiter().GetResult();
 
         app.MapControllers();
+        app.MapHub<InboxHub>("/hubs/inbox");
 
         app.Run();
     }

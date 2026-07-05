@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using TagerAI.DAL.Data.Configurations.Shared;
 using TagerAI.DAL.Data.Models;
 using TagerAI.DAL.Data.Models.Messaging.Enums;
+using TagerAI.DAL.Data.SeedData;
 
 namespace TagerAI.DAL.Data.Configurations.Messaging;
 
@@ -13,7 +14,7 @@ public class ChannelConfiguration : IEntityTypeConfiguration<Channel>
         builder.ToTable("channels");
         builder.HasKey(channel => channel.Id);
         builder.Property(channel => channel.Id).HasColumnName("id");
-        builder.Property(channel => channel.TenantId).HasColumnName("tenant_id");
+        builder.Property(channel => channel.TenantId).HasColumnName("tenant_id").IsRequired();
         builder.Property(channel => channel.Type).HasColumnName("type").HasMaxLength(50).IsRequired();
         builder.Property(channel => channel.ExternalAccountId).HasColumnName("external_account_id").HasMaxLength(255).IsRequired();
         builder.Property(channel => channel.AccessToken).HasColumnName("access_token").HasColumnType("text").IsRequired();
@@ -26,5 +27,6 @@ public class ChannelConfiguration : IEntityTypeConfiguration<Channel>
         builder.HasIndex(channel => new { channel.TenantId, channel.Type, channel.ExternalAccountId }).IsUnique().HasDatabaseName("IX_channels_tenant_type_external_account");
         builder.HasOne(channel => channel.Tenant).WithMany(tenant => tenant.Channels).HasForeignKey(channel => channel.TenantId).OnDelete(DeleteBehavior.Cascade);
         builder.HasQueryFilter(channel => channel.DeletedAt == null);
+        builder.HasData(ChannelSeed.Data);
     }
 }

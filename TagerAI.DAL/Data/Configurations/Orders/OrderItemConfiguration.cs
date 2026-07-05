@@ -28,7 +28,7 @@ public class OrderItemConfiguration : IEntityTypeConfiguration<OrderItem>
         builder.HasOne(item => item.Tenant).WithMany().HasForeignKey(item => item.TenantId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne(item => item.Order).WithMany(order => order.OrderItems).HasForeignKey(item => item.OrderId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne(item => item.ProductVariantSizeStock).WithMany(stock => stock.OrderItems).HasForeignKey(item => item.ProductVariantSizeStockId).OnDelete(DeleteBehavior.SetNull);
-        builder.HasQueryFilter(item => item.Order.Customer.DeletedAt == null);
+        builder.HasQueryFilter("SoftDelete", item => item.Order.Customer.DeletedAt == null);
         builder.HasData(OrderSeed.OrderItemsData);
     }
 }

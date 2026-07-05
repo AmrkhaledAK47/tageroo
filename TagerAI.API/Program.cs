@@ -148,6 +148,7 @@ public class Program
         app.UseHttpsRedirection();
         app.UseCors("AllowAngular");
         app.UseAuthentication();
+        app.UseCurrentTenant();
         app.UseAuthorization();
 
         using (var scope = app.Services.CreateScope())

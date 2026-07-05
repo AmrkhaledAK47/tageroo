@@ -1,0 +1,5 @@
+{
+  "appHost": {
+    "path": "TagerAI.API.AppHost/TagerAI.AppHost.csproj"
+  }
+}

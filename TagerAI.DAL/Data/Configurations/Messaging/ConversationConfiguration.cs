@@ -36,7 +36,7 @@ public class ConversationConfiguration : IEntityTypeConfiguration<Conversation>
         builder.HasOne(conversation => conversation.Customer).WithMany(customer => customer.Conversations).HasForeignKey(conversation => conversation.CustomerId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne(conversation => conversation.Channel).WithMany(channel => channel.Conversations).HasForeignKey(conversation => conversation.ChannelId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne(conversation => conversation.AssignedToUser).WithMany(user => user.AssignedConversations).HasForeignKey(conversation => conversation.AssignedTo).OnDelete(DeleteBehavior.SetNull);
-        builder.HasQueryFilter(conversation => conversation.DeletedAt == null);
+        builder.HasQueryFilter("SoftDelete", conversation => conversation.DeletedAt == null);
         builder.HasData(ConversationSeed.Data);
     }
 }

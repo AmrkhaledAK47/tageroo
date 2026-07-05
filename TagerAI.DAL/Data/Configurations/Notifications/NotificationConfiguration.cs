@@ -1,6 +1,7 @@
-using Microsoft.EntityFrameworkCore;
+    using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using TagerAI.DAL.Data.Models;
+using TagerAI.DAL.Data.SeedData;
 
 namespace TagerAI.DAL.Data.Configurations.Notifications;
 
@@ -25,5 +26,6 @@ public class NotificationConfiguration : IEntityTypeConfiguration<Notification>
         builder.HasOne(notification => notification.Tenant).WithMany().HasForeignKey(notification => notification.TenantId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne(notification => notification.User).WithMany(user => user.Notifications).HasForeignKey(notification => notification.UserId).OnDelete(DeleteBehavior.Cascade);
         builder.HasQueryFilter(notification => notification.User.DeletedAt == null);
+        builder.HasData(NotificationSeed.Data);
     }
 }

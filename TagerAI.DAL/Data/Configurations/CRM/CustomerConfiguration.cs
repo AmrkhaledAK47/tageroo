@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using TagerAI.DAL.Data.Configurations.Shared;
 using TagerAI.DAL.Data.Models;
+using TagerAI.DAL.Data.SeedData;
 
 namespace TagerAI.DAL.Data.Configurations.CRM;
 
@@ -28,5 +29,6 @@ public class CustomerConfiguration : IEntityTypeConfiguration<Customer>
         builder.HasIndex(customer => new { customer.TenantId, customer.LastActiveAt }).HasDatabaseName("IX_customers_tenant_last_active_at");
         builder.HasOne(customer => customer.Tenant).WithMany(tenant => tenant.Customers).HasForeignKey(customer => customer.TenantId).OnDelete(DeleteBehavior.Cascade);
         builder.HasQueryFilter(customer => customer.DeletedAt == null);
+        builder.HasData(CustomerSeed.Data);
     }
 }

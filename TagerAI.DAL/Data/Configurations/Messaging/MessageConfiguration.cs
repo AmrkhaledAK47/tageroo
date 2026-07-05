@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using TagerAI.DAL.Data.Models;
 using TagerAI.DAL.Data.Models.Messaging.Enums;
+using TagerAI.DAL.Data.SeedData;
 
 namespace TagerAI.DAL.Data.Configurations.Messaging;
 
@@ -29,5 +30,7 @@ public class MessageConfiguration : IEntityTypeConfiguration<Message>
         builder.HasOne(message => message.Tenant).WithMany().HasForeignKey(message => message.TenantId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne(message => message.Conversation).WithMany(conversation => conversation.Messages).HasForeignKey(message => message.ConversationId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne(message => message.Sender).WithMany().HasForeignKey(message => message.SenderId).OnDelete(DeleteBehavior.SetNull);
+        builder.HasQueryFilter(message => message.Conversation.DeletedAt == null);
+        builder.HasData(MessageSeed.Data);
     }
 }

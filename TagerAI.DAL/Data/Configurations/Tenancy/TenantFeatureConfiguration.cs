@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using TagerAI.DAL.Data.Models;
+using TagerAI.DAL.Data.SeedData;
 
 namespace TagerAI.DAL.Data.Configurations.Tenancy;
 
@@ -19,5 +20,6 @@ public class TenantFeatureConfiguration : IEntityTypeConfiguration<TenantFeature
         builder.HasIndex(feature => feature.TenantId).HasDatabaseName("IX_tenant_features_tenant_id");
         builder.HasIndex(feature => new { feature.TenantId, feature.FeatureKey }).IsUnique().HasDatabaseName("IX_tenant_features_tenant_feature_key");
         builder.HasOne(feature => feature.Tenant).WithMany(tenant => tenant.Features).HasForeignKey(feature => feature.TenantId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasData(TenantFeatureSeed.Data);
     }
 }

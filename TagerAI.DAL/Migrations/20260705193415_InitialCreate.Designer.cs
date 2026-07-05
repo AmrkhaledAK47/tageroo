@@ -12,7 +12,7 @@ using TagerAI.DAL.Data.Context;
 namespace TagerAI.DAL.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20260705131007_InitialCreate")]
+    [Migration("20260705193415_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />
@@ -31900,6 +31900,10 @@ namespace TagerAI.DAL.Migrations
                     b.Property<Guid?>("CreatedBy")
                         .HasColumnType("uuid")
                         .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
 
                     b.Property<string>("Slug")
                         .IsRequired()

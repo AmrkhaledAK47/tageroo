@@ -31898,6 +31898,10 @@ namespace TagerAI.DAL.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("created_by");
 
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
                     b.Property<string>("Slug")
                         .IsRequired()
                         .HasMaxLength(100)

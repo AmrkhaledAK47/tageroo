@@ -26,4 +26,15 @@ public class MembershipRepository : IMembershipRepository
 
         return await query.FirstOrDefaultAsync();
     }
+
+    public async Task<List<TenantMembership>> GetAllMembershipsAsync(Guid userId)
+    {
+        return await _context.TenantMemberships
+            .Include(m => m.Tenant)
+            .Where(m => m.UserId == userId
+                     && m.Status == MembershipStatuses.Active
+                     && m.Tenant.DeletedAt == null)
+            .OrderBy(m => m.CreatedAt)
+            .ToListAsync();
+    }
 }

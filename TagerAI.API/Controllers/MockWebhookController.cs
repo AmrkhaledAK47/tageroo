@@ -57,7 +57,7 @@ public class MockWebhookController : ControllerBase
             SenderExternalId = request.SenderExternalId,
             SenderUsername = request.SenderUsername,
             ThreadId = request.ThreadId,
-            ChannelMessageId = $"mock_{Guid.NewGuid()}",
+            ChannelMessageId = request.ChannelMessageId?? $"mock_{Guid.NewGuid()}",
             Content = request.Content,
             ContentType = "text",
             Timestamp = DateTimeOffset.UtcNow
@@ -82,6 +82,8 @@ public class MockIncomingMessageRequest
     public string ExternalAccountId { get; set; } = null!;
 
     public string SenderExternalId { get; set; } = null!;
+
+    public string? ChannelMessageId { get; set; } = null!;
 
     public string? SenderUsername { get; set; }
 

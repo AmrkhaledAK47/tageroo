@@ -12,6 +12,8 @@ public class Tenant : IAuditableEntity
 
     public string Status { get; set; } = TenantStatuses.Active;
 
+    public DateTimeOffset? DeletedAt { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
 
     public DateTimeOffset UpdatedAt { get; set; }

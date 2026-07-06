@@ -17,7 +17,6 @@ public class RegisterDTOValidatorTests
             Name = "Owner User",
             Email = "owner@tenant.com",
             Password = "StrongPass1",
-            Name = "Owner User",
             PhoneNumber = "+201001001000",
             StoreName = "Tenant One",
             Slug = "tenant-one"
@@ -36,7 +35,6 @@ public class RegisterDTOValidatorTests
             Name = "A", // too short
             Email = "bad-email",
             Password = "weak",
-            Name = string.Empty,
             PhoneNumber = string.Empty,
             StoreName = string.Empty,
             Slug = "Invalid Slug"

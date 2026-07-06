@@ -86,6 +86,25 @@ public class OrdersController : ControllerBase
         return Ok(result);
     }
 
+    [HttpGet("statuses")]
+    [ProducesResponseType(typeof(GeneralResult<List<string>>), StatusCodes.Status200OK)]
+    public IActionResult GetAllStatuses()
+    {
+        var statuses = new List<string>
+        {
+            DAL.Data.Models.Orders.Enums.OrderStates.Received,
+            DAL.Data.Models.Orders.Enums.OrderStates.Confirmed,
+            DAL.Data.Models.Orders.Enums.OrderStates.Preparing,
+            DAL.Data.Models.Orders.Enums.OrderStates.Ready,
+            DAL.Data.Models.Orders.Enums.OrderStates.Shipped,
+            DAL.Data.Models.Orders.Enums.OrderStates.Delivered,
+            DAL.Data.Models.Orders.Enums.OrderStates.Complete,
+            DAL.Data.Models.Orders.Enums.OrderStates.Cancelled
+        };
+        
+        return Ok(GeneralResult<List<string>>.Ok(statuses));
+    }
+
     private (Guid? TenantId, Guid? UserId, string? TenantRole) ExtractClaims()
     {
         var tenantIdClaim = User.FindFirstValue("tenant_id");

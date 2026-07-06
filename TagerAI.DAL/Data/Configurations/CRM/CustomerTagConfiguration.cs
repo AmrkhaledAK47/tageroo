@@ -21,7 +21,7 @@ public class CustomerTagConfiguration : IEntityTypeConfiguration<CustomerTag>
         builder.HasIndex(tag => tag.TenantId).HasDatabaseName("IX_customer_tags_tenant_id");
         builder.HasIndex(tag => new { tag.TenantId, tag.Name }).IsUnique().HasDatabaseName("IX_customer_tags_tenant_name");
         builder.HasOne(tag => tag.Tenant).WithMany().HasForeignKey(tag => tag.TenantId).OnDelete(DeleteBehavior.Cascade);
-        builder.HasQueryFilter(tag => tag.DeletedAt == null);
+        builder.HasQueryFilter("SoftDelete", tag => tag.DeletedAt == null);
         builder.HasData(CustomerTagSeed.Data);
     }
 }

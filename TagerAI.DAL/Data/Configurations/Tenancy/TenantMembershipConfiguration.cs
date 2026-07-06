@@ -27,7 +27,7 @@ public class TenantMembershipConfiguration : IEntityTypeConfiguration<TenantMemb
         builder.HasOne(membership => membership.User).WithMany(user => user.Memberships).HasForeignKey(membership => membership.UserId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne<ApplicationUser>().WithMany().HasForeignKey(membership => membership.CreatedBy).OnDelete(DeleteBehavior.SetNull);
         builder.HasOne<ApplicationUser>().WithMany().HasForeignKey(membership => membership.UpdatedBy).OnDelete(DeleteBehavior.SetNull);
-        builder.HasQueryFilter(membership => membership.User.DeletedAt == null);
+        builder.HasQueryFilter("SoftDelete", membership => membership.User.DeletedAt == null);
         builder.HasData(TenantMembershipSeed.Data);
     }
 }

@@ -9,7 +9,11 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace TagerAI.DAL.Migrations
 {
     /// <inheritdoc />
+<<<<<<<< HEAD:TagerAI.DAL/Migrations/20260705161035_IntiCreate.cs
     public partial class IntiCreate : Migration
+========
+    public partial class InitialCommit : Migration
+>>>>>>>> dev:TagerAI.DAL/Migrations/20260705234502_InitialCommit.cs
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -124,6 +128,7 @@ namespace TagerAI.DAL.Migrations
                     store_name = table.Column<string>(type: "character varying(255)", maxLength: 255, nullable: false),
                     slug = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
                     status = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false, defaultValue: "active"),
+                    deleted_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
                     created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false, defaultValueSql: "now()"),
                     updated_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false, defaultValueSql: "now()"),
                     created_by = table.Column<Guid>(type: "uuid", nullable: true),
@@ -229,6 +234,36 @@ namespace TagerAI.DAL.Migrations
                         principalTable: "users",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "activity_logs",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false, defaultValueSql: "gen_random_uuid()"),
+                    tenant_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    user_id = table.Column<Guid>(type: "uuid", nullable: true),
+                    action = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
+                    entity_type = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
+                    entity_id = table.Column<Guid>(type: "uuid", nullable: true),
+                    metadata = table.Column<string>(type: "jsonb", nullable: true),
+                    created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false, defaultValueSql: "now()")
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_activity_logs", x => x.id);
+                    table.ForeignKey(
+                        name: "fk_activity_logs_tenants_tenant_id",
+                        column: x => x.tenant_id,
+                        principalTable: "tenants",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "fk_activity_logs_users_user_id",
+                        column: x => x.user_id,
+                        principalTable: "users",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.SetNull);
                 });
 
             migrationBuilder.CreateTable(
@@ -982,11 +1017,11 @@ namespace TagerAI.DAL.Migrations
 
             migrationBuilder.InsertData(
                 table: "tenants",
-                columns: new[] { "id", "created_at", "created_by", "slug", "status", "store_name", "updated_at", "updated_by" },
+                columns: new[] { "id", "created_at", "created_by", "deleted_at", "slug", "status", "store_name", "updated_at", "updated_by" },
                 values: new object[,]
                 {
-                    { new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"), new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), null, "urban-wear", "active", "Urban Wear", new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), null },
-                    { new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"), new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), null, "elegance-accessories", "active", "Elegance Accessories", new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), null }
+                    { new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"), new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), null, null, "urban-wear", "active", "Urban Wear", new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), null },
+                    { new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"), new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), null, null, "elegance-accessories", "active", "Elegance Accessories", new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), null }
                 });
 
             migrationBuilder.InsertData(
@@ -5120,6 +5155,33 @@ namespace TagerAI.DAL.Migrations
                 });
 
             migrationBuilder.CreateIndex(
+                name: "IX_activity_logs_tenant_created_at",
+                table: "activity_logs",
+                columns: new[] { "tenant_id", "created_at" },
+                descending: new[] { false, true });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_activity_logs_tenant_entity",
+                table: "activity_logs",
+                columns: new[] { "tenant_id", "entity_type", "entity_id" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_activity_logs_tenant_id",
+                table: "activity_logs",
+                column: "tenant_id");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_activity_logs_tenant_user_created_at",
+                table: "activity_logs",
+                columns: new[] { "tenant_id", "user_id", "created_at" },
+                descending: new[] { false, false, true });
+
+            migrationBuilder.CreateIndex(
+                name: "ix_activity_logs_user_id",
+                table: "activity_logs",
+                column: "user_id");
+
+            migrationBuilder.CreateIndex(
                 name: "ix_attachments_message_id",
                 table: "attachments",
                 column: "message_id");
@@ -5585,6 +5647,9 @@ namespace TagerAI.DAL.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.DropTable(
+                name: "activity_logs");
+
             migrationBuilder.DropTable(
                 name: "attachments");
 

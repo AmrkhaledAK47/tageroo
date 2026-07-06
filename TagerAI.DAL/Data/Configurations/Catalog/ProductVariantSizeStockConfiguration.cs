@@ -23,7 +23,7 @@ public class ProductVariantSizeStockConfiguration : IEntityTypeConfiguration<Pro
         builder.HasIndex(stock => new { stock.ProductVariantId, stock.SizeLabel }).IsUnique().HasDatabaseName("IX_product_variant_size_stocks_variant_size");
         builder.HasOne(stock => stock.Tenant).WithMany().HasForeignKey(stock => stock.TenantId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne(stock => stock.ProductVariant).WithMany(variant => variant.SizeStocks).HasForeignKey(stock => stock.ProductVariantId).OnDelete(DeleteBehavior.Cascade);
-        builder.HasQueryFilter(stock => stock.ProductVariant.DeletedAt == null);
+        builder.HasQueryFilter("SoftDelete", stock => stock.ProductVariant.DeletedAt == null);
         builder.HasData(ProductVariantStockSeed.Data);
     }
 }

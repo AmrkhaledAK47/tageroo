@@ -4,10 +4,11 @@ using TagerAI.BLL.DTOs.Account.Auth;
 using TagerAI.BLL.Services.Email;
 using TagerAI.Common.Constants;
 using TagerAI.Common.GeneralResult;
+using TagerAI.Common.Tenancy;
 using TagerAI.DAL.Data.Models;
 using TagerAI.DAL.Repositories.MembershipRepository;
 using TagerAI.DAL.UnitOfWork;
-using System.Text;
+using TagerAI.DAL.Data.Models.Tenancy.Enums;
 using Microsoft.AspNetCore.WebUtilities;
 
 namespace TagerAI.BLL.Services;
@@ -19,19 +20,22 @@ public class AuthService : IAuthService
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMembershipRepository _membershipRepository;
     private readonly IEmailService _emailService;
+    private readonly ICurrentTenantAccessor _currentTenantAccessor;
 
     public AuthService(
         UserManager<ApplicationUser> userManager,
         ITokenService tokenService,
         IUnitOfWork unitOfWork,
         IMembershipRepository membershipRepository,
-        IEmailService emailService)
+        IEmailService emailService,
+        ICurrentTenantAccessor currentTenantAccessor)
     {
         _userManager = userManager;
         _tokenService = tokenService;
         _unitOfWork = unitOfWork;
         _membershipRepository = membershipRepository;
         _emailService = emailService;
+        _currentTenantAccessor = currentTenantAccessor;
     }
 
     public async Task<GeneralResult<AuthResponseDto>> RegisterAsync(RegisterRequestDto dto)
@@ -80,15 +84,16 @@ public class AuthService : IAuthService
             .Replace("'", "")
             .Replace("\"", "");
 
-        var uniqueSuffix = Guid.NewGuid().ToString("N")[..6];
-        var slug = $"{baseSlug}-{uniqueSuffix}";
+        //var uniqueSuffix = Guid.NewGuid().ToString("N")[..6];
+        //var slug = $"{baseSlug}-{uniqueSuffix}";
 
+        var slug = dto.Slug;
         var tenant = new Tenant
         {
             Id = Guid.NewGuid(),
             StoreName = dto.StoreName,
             Slug = slug,
-            Status = "active",
+            Status = TenantStatuses.Active,
             CreatedAt = now,
             UpdatedAt = now
         };
@@ -102,7 +107,7 @@ public class AuthService : IAuthService
             TenantId = tenant.Id,
             UserId = user.Id,
             Role = TenantRoles.Owner,
-            Status = "active",
+            Status = MembershipStatuses.Active,
             CreatedAt = now,
             UpdatedAt = now
         };
@@ -112,10 +117,13 @@ public class AuthService : IAuthService
         // ADDED: Seed default feature flags for this tenant
         var defaultFeatures = new[]
         {
-            "ai_reply_suggestions",
-            "ai_order_extraction",
-            "kanban_board",
-            "csv_export"
+            FeatureKeys.AiReplySuggestions,
+            FeatureKeys.AiOrderExtraction,
+            FeatureKeys.AiAutoSend,
+            FeatureKeys.AiProfileBuilding,
+            FeatureKeys.AiAutoTagging,
+            FeatureKeys.KanbanBoard,
+            FeatureKeys.CsvExport
         };
 
         foreach (var featureKey in defaultFeatures)
@@ -130,7 +138,10 @@ public class AuthService : IAuthService
             });
         }
 
-        await _unitOfWork.SaveChangesAsync();
+        using (_currentTenantAccessor.UseTenant(tenant.Id, user.Id, TenantRoles.Owner))
+        {
+            await _unitOfWork.SaveChangesAsync();
+        }
 
         //  Generate email confirmation token and send verification email
         var emailConfirmationToken = await _userManager.GenerateEmailConfirmationTokenAsync(user);

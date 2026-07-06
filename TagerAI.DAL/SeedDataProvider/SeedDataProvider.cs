@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using TagerAI.Common.Constants;
+using TagerAI.Common.Tenancy;
 using TagerAI.DAL.Data.Context;
 using TagerAI.DAL.Data.Models;
 using TagerAI.DAL.Data.Models.Messaging.Enums;
@@ -41,6 +42,9 @@ public static class SeedDataProvider
         var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole<Guid>>>();
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var currentTenantAccessor = scope.ServiceProvider.GetRequiredService<ICurrentTenantAccessor>();
+
+        using var tenantFilterSuppression = currentTenantAccessor.SuppressTenantFilter();
 
         // Seed Platform Roles
         var platformRoles = new[]
@@ -83,10 +87,13 @@ public static class SeedDataProvider
             }
         }
 
-        await SeedAdminTenantAsync(dbContext, userManager);
+        await SeedAdminTenantAsync(dbContext, userManager, currentTenantAccessor);
     }
 
-    private static async Task SeedAdminTenantAsync(AppDbContext dbContext, UserManager<ApplicationUser> userManager)
+    private static async Task SeedAdminTenantAsync(
+        AppDbContext dbContext,
+        UserManager<ApplicationUser> userManager,
+        ICurrentTenantAccessor currentTenantAccessor)
     {
         var now = DateTimeOffset.UtcNow;
 
@@ -115,6 +122,8 @@ public static class SeedDataProvider
                 throw new InvalidOperationException($"Failed to seed admin-tenant user: {errors}");
             }
         }
+
+        using var adminTenantContext = currentTenantAccessor.UseTenant(AdminTenantId, user.Id, TenantRoles.Owner);
 
         if (!await userManager.IsInRoleAsync(user, PlatformRoles.Merchant))
         {

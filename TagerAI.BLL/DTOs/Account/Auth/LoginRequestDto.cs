@@ -9,6 +9,6 @@ public class LoginRequestDto
 
     [Required]
     public required string Password { get; set; }
-    public Guid? TenantId { get; set; } = null; // ← لو null = أول tenant
+   
 
 }

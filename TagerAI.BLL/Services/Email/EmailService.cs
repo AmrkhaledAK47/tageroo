@@ -1,135 +1,117 @@
 ﻿using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Options;
 using System;
 using System.Collections.Generic;
 using System.Net;
-using System.Net.Mail;
+
 using System.Text;
+using TagerAI.BLL.Infrastructure.Email;
+using MailKit.Net.Smtp;
+using MimeKit;
 
 namespace TagerAI.BLL.Services.Email
 {
     public class EmailService:IEmailService
     {
 
+        private readonly EmailSettings _settings;
 
-        public Task SendPasswordResetEmailAsync(string toEmail, string userName, string resetToken)
+        public EmailService(IOptions<EmailSettings> options)
         {
-            // TODO: plug in real email provider (SendGrid, SMTP, etc.)
-            // For now just return completed so the flow works
-            Console.WriteLine($"[EmailService] Password reset for {toEmail}, token: {resetToken}");
-            return Task.CompletedTask;
+            _settings = options.Value;
         }
-        public Task SendEmailConfirmationAsync(string toEmail, string userName, string confirmationToken)
+        public async Task SendPasswordResetEmailAsync(
+        string toEmail,
+        string userName,
+        string resetToken)
         {
-            Console.WriteLine($"[DEV EMAIL] Email Confirmation | To: {toEmail} | Token: {confirmationToken}");
-            return Task.CompletedTask;
+            var link =
+                $"http://localhost:4200/auth/reset-password?email={Uri.EscapeDataString(toEmail)}&token={Uri.EscapeDataString(resetToken)}";
+
+            var message = new MimeMessage();
+
+            message.From.Add(new MailboxAddress("TagerAI", _settings.From));
+            message.To.Add(MailboxAddress.Parse(toEmail));
+            message.Subject = "Reset your password";
+
+            message.Body = new TextPart("html")
+            {
+                Text = $"""
+                <h2>Hello {userName},</h2>
+
+                <p>You requested to reset your password.</p>
+
+                <p>
+                    <a href="{link}">
+                        Reset Password
+                    </a>
+                </p>
+
+                <p>If you didn't request this, ignore this email.</p>
+                """
+            };
+
+            using var smtp = new SmtpClient();
+
+            await smtp.ConnectAsync(_settings.Host, _settings.Port, false);
+
+            if (!string.IsNullOrWhiteSpace(_settings.Username))
+            {
+                await smtp.AuthenticateAsync(
+                    _settings.Username,
+                    _settings.Password);
+            }
+
+            await smtp.SendAsync(message);
+
+            await smtp.DisconnectAsync(true);
         }
 
-        
-        //private readonly IConfiguration _configuration;
+        public async Task SendEmailConfirmationAsync(
+            string toEmail,
+            string userName,
+            string confirmationToken)
+        {
+            var link =
+                $"http://localhost:4200/auth/confirm-email?email={Uri.EscapeDataString(toEmail)}&token={Uri.EscapeDataString(confirmationToken)}";
 
-        //public EmailService(IConfiguration configuration)
-        //{
-        //    _configuration = configuration;
-        //}
-        //public async Task SendPasswordResetEmailAsync(string toEmail, string userName, string resetToken)
-        //{
-        //    var encodedToken = WebUtility.UrlEncode(resetToken);
-        //    var encodedEmail = WebUtility.UrlEncode(toEmail);
+            var message = new MimeMessage();
 
-        //    var frontendBaseUrl = _configuration["AppSettings:FrontendBaseUrl"] ?? "http://localhost:3000";
-        //    var resetLink = $"{frontendBaseUrl}/reset-password?token={encodedToken}&email={encodedEmail}";
+            message.From.Add(new MailboxAddress("TagerAI", _settings.From));
+            message.To.Add(MailboxAddress.Parse(toEmail));
+            message.Subject = "Confirm your email";
 
-        //    var subject = "Reset Your TagerAI Password";
+            message.Body = new TextPart("html")
+            {
+                Text = $"""
+                <h2>Welcome {userName}!</h2>
 
-        //    var body = $"""
-        //    <html>
-        //    <body style="font-family: Arial, sans-serif; padding: 20px;">
-        //        <h2>Password Reset Request</h2>
-        //        <p>Hello {userName},</p>
-        //        <p>We received a request to reset your password. Click the button below to set a new password.</p>
-        //        <p>
-        //            <a href="{resetLink}"
-        //               style="background-color:#4F46E5;color:white;padding:12px 24px;
-        //                      text-decoration:none;border-radius:6px;display:inline-block;">
-        //                Reset Password
-        //            </a>
-        //        </p>
-        //        <p>This link expires in <strong>1 hour</strong>.</p>
-        //        <p>If you did not request a password reset, you can safely ignore this email.</p>
-        //        <p>— The TagerAI Team</p>
-        //    </body>
-        //    </html>
-        //    """;
+                <p>Thank you for registering.</p>
 
-        //    await SendAsync(toEmail, subject, body);
-        //}
+                <p>Please confirm your email address by clicking below:</p>
 
-        //public async Task SendEmailConfirmationAsync(string toEmail, string userName, string confirmationToken)
-        //{
-        //    var encodedToken = WebUtility.UrlEncode(confirmationToken);
-        //    var encodedEmail = WebUtility.UrlEncode(toEmail);
+                <p>
+                    <a href="{link}">
+                        Confirm Email
+                    </a>
+                </p>
+                """
+            };
 
-        //    // This hits your backend confirm-email endpoint directly
-        //    var apiBaseUrl = _configuration["AppSettings:ApiBaseUrl"] ?? "http://localhost:5000";
-        //    var confirmationLink = $"{apiBaseUrl}/api/auth/confirm-email?token={encodedToken}&email={encodedEmail}";
+            using var smtp = new SmtpClient();
 
-        //    var subject = "Confirm Your TagerAI Account";
+            await smtp.ConnectAsync(_settings.Host, _settings.Port, false);
 
-        //    var body = $"""
-        //    <html>
-        //    <body style="font-family: Arial, sans-serif; padding: 20px;">
-        //        <h2>Welcome to TagerAI, {userName}!</h2>
-        //        <p>Thank you for registering. Please confirm your email address to activate your account.</p>
-        //        <p>
-        //            <a href="{confirmationLink}"
-        //               style="background-color:#4F46E5;color:white;padding:12px 24px;
-        //                      text-decoration:none;border-radius:6px;display:inline-block;">
-        //                Confirm Email
-        //            </a>
-        //        </p>
-        //        <p>This link expires in <strong>24 hours</strong>.</p>
-        //        <p>If you did not create a TagerAI account, you can safely ignore this email.</p>
-        //        <p>— The TagerAI Team</p>
-        //    </body>
-        //    </html>
-        //    """;
+            if (!string.IsNullOrWhiteSpace(_settings.Username))
+            {
+                await smtp.AuthenticateAsync(
+                    _settings.Username,
+                    _settings.Password);
+            }
 
-        //    await SendAsync(toEmail, subject, body);
-        //}
+            await smtp.SendAsync(message);
 
-        //private async Task SendAsync(string toEmail, string subject, string htmlBody)
-        //{
-        //    var smtpHost = _configuration["EmailSettings:SmtpHost"]
-        //        ?? throw new InvalidOperationException("EmailSettings:SmtpHost not configured");
-
-        //    var smtpPort = int.Parse(_configuration["EmailSettings:SmtpPort"] ?? "1025");
-        //    var fromAddress = _configuration["EmailSettings:FromAddress"]
-        //        ?? throw new InvalidOperationException("EmailSettings:FromAddress not configured");
-
-        //    using var client = new SmtpClient(smtpHost, smtpPort);
-
-        //    // For production add these to appsettings:
-        //    // EmailSettings:SmtpUsername and EmailSettings:SmtpPassword
-        //    var smtpUsername = _configuration["EmailSettings:SmtpUsername"];
-        //    var smtpPassword = _configuration["EmailSettings:SmtpPassword"];
-
-        //    if (!string.IsNullOrEmpty(smtpUsername) && !string.IsNullOrEmpty(smtpPassword))
-        //    {
-        //        client.Credentials = new NetworkCredential(smtpUsername, smtpPassword);
-        //        client.EnableSsl = true;
-        //    }
-
-        //    using var message = new MailMessage
-        //    {
-        //        From = new MailAddress(fromAddress, "TagerAI"),
-        //        Subject = subject,
-        //        Body = htmlBody,
-        //        IsBodyHtml = true
-        //    };
-
-        //    message.To.Add(toEmail);
-
-        //    await client.SendMailAsync(message);
-        //}
+            await smtp.DisconnectAsync(true);
+        }
     }
 }

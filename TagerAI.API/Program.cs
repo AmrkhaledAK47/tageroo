@@ -35,7 +35,7 @@ public class Program
 
         builder.Services.AddDAL(builder.Configuration);
         builder.Services.AddApiIdentity();
-        builder.Services.AddBLL();
+        builder.Services.AddBLL(builder.Configuration);
 
         var jwtSettings = builder.Configuration.GetSection("JwtSettings");
         var secretKey = jwtSettings["SecretKey"]
@@ -94,6 +94,7 @@ public class Program
         builder.Services.AddAuthorization();
         builder.Services.AddControllers();
         builder.Services.AddFluentValidationAutoValidation();
+
         builder.Services.Configure<ApiBehaviorOptions>(options =>
         {
             options.InvalidModelStateResponseFactory = context =>

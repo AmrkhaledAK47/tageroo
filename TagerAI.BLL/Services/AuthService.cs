@@ -133,13 +133,12 @@ public class AuthService : IAuthService
 
         await _unitOfWork.SaveChangesAsync();
 
-        //  Generate email confirmation token and send verification email
-        var emailConfirmationToken = await _userManager.GenerateEmailConfirmationTokenAsync(user);
+            var emailConfirmationToken = await _userManager.GenerateEmailConfirmationTokenAsync(user);
+            var encodedToken = WebEncoders.Base64UrlEncode(
+                Encoding.UTF8.GetBytes(emailConfirmationToken));
 
-        // Encode to Base64Url so the token is safe to use in URLs and query strings
-        var encodedToken = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(emailConfirmationToken));
 
-        await _emailService.SendEmailConfirmationAsync(user.Email!, user.Name, encodedToken);
+            await _emailService.SendEmailConfirmationAsync(user.Email!, user.Name, encodedToken);
 
         //  No tokens returned until email is confirmed
         // Return success message only — user must verify email before logging in
@@ -227,9 +226,8 @@ public class AuthService : IAuthService
         var platformRoles = await _userManager.GetRolesAsync(user);
         var platformRole = platformRoles.FirstOrDefault() ?? string.Empty;
 
-        var membership = dto.TenantId.HasValue
-            ? await _membershipRepository.GetActiveMembershipAsync(user.Id, dto.TenantId)
-            : await _membershipRepository.GetActiveMembershipAsync(user.Id);
+        var membership =
+     await _membershipRepository.GetActiveMembershipAsync(user.Id);
 
         var userSummary = new UserSummaryDto
         {

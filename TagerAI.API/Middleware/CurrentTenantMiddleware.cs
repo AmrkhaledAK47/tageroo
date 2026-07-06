@@ -15,14 +15,19 @@ public sealed class CurrentTenantMiddleware
     public async Task InvokeAsync(HttpContext context, ICurrentTenantAccessor currentTenantAccessor)
     {
         var tenantId = context.User.GetTenantId();
+        var userId = context.User.GetUserId();
+        var hasUserId = userId != Guid.Empty;
 
         if (tenantId.HasValue)
         {
-            var userId = context.User.GetUserId();
             currentTenantAccessor.SetTenant(
                 tenantId.Value,
-                userId == Guid.Empty ? null : userId,
+                hasUserId ? userId : null,
                 context.User.GetTenantRole());
+        }
+        else if (hasUserId)
+        {
+            currentTenantAccessor.SetUser(userId);
         }
         else
         {

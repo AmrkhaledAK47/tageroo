@@ -12,6 +12,11 @@ public sealed class CurrentTenantAccessor : ICurrentTenantAccessor
 
     public bool IsTenantFilterSuppressed => _state.IsTenantFilterSuppressed;
 
+    public void SetUser(Guid userId)
+    {
+        _state = _state with { UserId = userId };
+    }
+
     public void SetTenant(Guid tenantId, Guid? userId = null, string? tenantRole = null)
     {
         _state = _state with
@@ -27,8 +32,17 @@ public sealed class CurrentTenantAccessor : ICurrentTenantAccessor
         _state = _state with
         {
             TenantId = null,
+            UserId = null,
             TenantRole = null
         };
+    }
+
+    public IDisposable UseUser(Guid userId)
+    {
+        var previous = _state;
+        SetUser(userId);
+
+        return new RestoreTenantContext(this, previous);
     }
 
     public IDisposable UseTenant(Guid tenantId, Guid? userId = null, string? tenantRole = null)

@@ -10,9 +10,13 @@ public interface ICurrentTenantAccessor
 
     bool IsTenantFilterSuppressed { get; }
 
+    void SetUser(Guid userId);
+
     void SetTenant(Guid tenantId, Guid? userId = null, string? tenantRole = null);
 
     void ClearTenant();
+
+    IDisposable UseUser(Guid userId);
 
     IDisposable UseTenant(Guid tenantId, Guid? userId = null, string? tenantRole = null);
 

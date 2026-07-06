@@ -27,6 +27,8 @@ public static class ServiceExtension
         services.AddScoped<IConversationService, ConversationService>();
         services.AddScoped<IMessageService, MessageService>();
         services.AddScoped<IWebhookOrchestrator, WebhookOrchestrator>();
+        services.AddScoped<IOutboundMessageService, OutboundMessageService>();
+        services.AddScoped<ITenantService, TenantService>();
         services.AddValidatorsFromAssemblyContaining<RegisterDTOValidator>();
         return services;
     }

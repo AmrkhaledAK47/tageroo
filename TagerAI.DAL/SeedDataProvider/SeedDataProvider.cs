@@ -15,7 +15,9 @@ public static class SeedDataProvider
     private static readonly Guid AdminTenantId = Guid.Parse("11111111-1111-1111-1111-111111111111");
     private static readonly Guid AdminTenantUserId = Guid.Parse("22222222-2222-2222-2222-222222222222");
     private static readonly Guid AdminTenantMembershipId = Guid.Parse("33333333-3333-3333-3333-333333333333");
-    private static readonly Guid AdminTenantInstagramChannelId = Guid.Parse("44444444-4444-4444-4444-444444444444");
+    private static readonly Guid AdminTenantInstagramChannelId1 = Guid.Parse("44444444-4444-4444-4444-444444444441");
+    private static readonly Guid AdminTenantInstagramChannelId2 = Guid.Parse("44444444-4444-4444-4444-444444444442");
+
 
     private const string AdminTenantSlug = "admin-tenant";
     private const string AdminTenantName = "admin-tenant";
@@ -164,16 +166,31 @@ public static class SeedDataProvider
         }
 
         var channelExists = await dbContext.Channels
-            .AnyAsync(channel => channel.Id == AdminTenantInstagramChannelId);
+            .AnyAsync(channel => channel.Id == AdminTenantInstagramChannelId1);
 
         if (!channelExists)
         {
             dbContext.Channels.Add(new Channel
             {
-                Id = AdminTenantInstagramChannelId,
+                Id = AdminTenantInstagramChannelId1,
                 TenantId = AdminTenantId,
                 Type = ChannelTypes.Instagram,
                 ExternalAccountId = "17841439143002962",
+                AccessToken = "IGAANKTEoHwTNBZAFlDckpTMFpEUV81NVJrM1lLYXBaRzMzc3V2eGc2RWNDOTdnQldXdVFMQ2lXeUdYaWx4N2dTaXM1UWFwS2FnLUpwX3BueTdDRTE4MnBDNFRaekFVN0VCLXU0SXdmWEhESGQyMVh1T1N3RVNZAcUtMaDYtTnB2SQZDZD",
+                RefreshToken = null,
+                TokenExpiresAt = null,
+                Status = ChannelStatuses.Connected,
+                CreatedAt = now,
+                UpdatedAt = now,
+                CreatedBy = user.Id,
+                UpdatedBy = user.Id
+            });
+            dbContext.Channels.Add(new Channel
+            {
+                Id = AdminTenantInstagramChannelId2,
+                TenantId = AdminTenantId,
+                Type = ChannelTypes.Instagram,
+                ExternalAccountId = "17841470838562353",
                 AccessToken = "IGAANKTEoHwTNBZAGFZAa0gzUDdHWXB1RVRNemM5UE5FamhKeHBKaEdwV0l1OFZAWUXlibDllRWU4QTZAoWHVVQjllaUdkYkZA5YUxmOXhqcnB0RC1CM0tOSWtNRXh0TkZAKY3VOZAlNlM2NlVE1pWkVocE9LOE01dWFEOWQ4ckZA1c3h2bwZDZD",
                 RefreshToken = null,
                 TokenExpiresAt = null,

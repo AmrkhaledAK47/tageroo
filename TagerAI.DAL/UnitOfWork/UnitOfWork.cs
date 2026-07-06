@@ -24,6 +24,8 @@ public class UnitOfWork : IUnitOfWork
         Messages = new MessageRepository(context);
         Customers = new CustomerRepository(context);
         CustomerChannels = new CustomerChannelRepository(context);
+        Orders = new GenericRepository<Order>(context);
+        OrderStatusHistories = new GenericRepository<OrderStatusHistory>(context);
     }
 
     public IGenericRepository<Tenant> Tenants { get; }
@@ -44,6 +46,10 @@ public class UnitOfWork : IUnitOfWork
     public ICustomerRepository Customers { get; }
 
     public ICustomerChannelRepository CustomerChannels { get; }
+
+    public IGenericRepository<Order> Orders { get; }
+
+    public IGenericRepository<OrderStatusHistory> OrderStatusHistories { get; }
 
     public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {

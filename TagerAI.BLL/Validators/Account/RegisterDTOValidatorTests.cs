@@ -14,6 +14,7 @@ public class RegisterDTOValidatorTests
     {
         var dto = new RegisterRequestDto
         {
+            Name = "Owner User",
             Email = "owner@tenant.com",
             Password = "StrongPass1",
             Name = "Owner User",
@@ -32,6 +33,7 @@ public class RegisterDTOValidatorTests
     {
         var dto = new RegisterRequestDto
         {
+            Name = "A", // too short
             Email = "bad-email",
             Password = "weak",
             Name = string.Empty,
@@ -42,6 +44,7 @@ public class RegisterDTOValidatorTests
 
         var result = _validator.TestValidate(dto);
 
+        result.ShouldHaveValidationErrorFor(x => x.Name);
         result.ShouldHaveValidationErrorFor(x => x.Email);
         result.ShouldHaveValidationErrorFor(x => x.Password);
         result.ShouldHaveValidationErrorFor(x => x.Name);

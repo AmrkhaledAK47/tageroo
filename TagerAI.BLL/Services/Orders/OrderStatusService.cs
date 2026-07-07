@@ -14,17 +14,17 @@ public class OrderStatusService : IOrderStatusService
     private readonly IUnitOfWork _unitOfWork;
     private readonly AppDbContext _context;
 
-    // State machine: each state maps to its allowed next states
-    private static readonly Dictionary<string, HashSet<string>> AllowedTransitions = new()
+    // All valid statuses  
+    private static readonly HashSet<string> AllValidStatuses = new()
     {
-        [OrderStates.Received] = new() { OrderStates.Confirmed, OrderStates.Cancelled },
-        [OrderStates.Confirmed] = new() { OrderStates.Preparing, OrderStates.Cancelled },
-        [OrderStates.Preparing] = new() { OrderStates.Ready, OrderStates.Cancelled },
-        [OrderStates.Ready] = new() { OrderStates.Shipped, OrderStates.Cancelled },
-        [OrderStates.Shipped] = new() { OrderStates.Delivered, OrderStates.Cancelled },
-        [OrderStates.Delivered] = new() { OrderStates.Complete },
-        [OrderStates.Complete] = new(),   // terminal
-        [OrderStates.Cancelled] = new(),  // terminal
+        OrderStates.Received,
+        OrderStates.Confirmed,
+        OrderStates.Preparing,
+        OrderStates.Ready,
+        OrderStates.Shipped,
+        OrderStates.Delivered,
+        OrderStates.Complete,
+        OrderStates.Cancelled
     };
 
     public OrderStatusService(IUnitOfWork unitOfWork, AppDbContext context)
@@ -41,7 +41,7 @@ public class OrderStatusService : IOrderStatusService
             return GeneralResult<OrderStatusResponseDto>.Fail(
                 new Error("Forbidden", "ForbiddenRole", "You do not have permission to change order status."));
 
-        // 2. Load order scoped by tenant — return 404 if not found or wrong tenant
+        // 2. Load order scoped by tenant
         var order = await _context.Orders
             .FirstOrDefaultAsync(o => o.Id == orderId && o.TenantId == tenantId);
 
@@ -52,14 +52,21 @@ public class OrderStatusService : IOrderStatusService
         var fromStatus = order.CurrentState;
         var toStatus = dto.ToStatus;
 
-        // 3. Validate transition against state machine
-        if (!AllowedTransitions.TryGetValue(fromStatus, out var allowed) || !allowed.Contains(toStatus))
+        // 3. Validate: toStatus must be a known status
+        if (!AllValidStatuses.Contains(toStatus))
             return GeneralResult<OrderStatusResponseDto>.Fail(
                 Errors.Validation(
-                    $"Invalid status transition from '{fromStatus}' to '{toStatus}'.",
-                    "InvalidStatusTransition"));
+                    $"'{toStatus}' is not a valid order status.",
+                    "InvalidStatus"));
 
-        // 4. If cancelling, note is required
+        // 4. Cannot transition to the same state
+        if (fromStatus == toStatus)
+            return GeneralResult<OrderStatusResponseDto>.Fail(
+                Errors.Validation(
+                    $"Order is already in '{fromStatus}' state.",
+                    "SameStatus"));
+
+        // 5. If cancelling, note is required
         if (toStatus == OrderStates.Cancelled && string.IsNullOrWhiteSpace(dto.Note))
             return GeneralResult<OrderStatusResponseDto>.Fail(
                 Errors.Validation(

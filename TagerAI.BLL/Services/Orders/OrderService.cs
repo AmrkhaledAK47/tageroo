@@ -1,5 +1,8 @@
+using Microsoft.EntityFrameworkCore;
 using TagerAI.BLL.DTOs.Orders;
+using TagerAI.Common.Constants;
 using TagerAI.Common.GeneralResult;
+using TagerAI.DAL.Data.Context;
 using TagerAI.DAL.Data.Models;
 using TagerAI.DAL.Data.Models.Orders.Enums;
 using TagerAI.DAL.UnitOfWork;
@@ -9,21 +12,105 @@ namespace TagerAI.BLL.Services.Orders;
 public class OrderService : IOrderService
 {
     private readonly IUnitOfWork _unitOfWork;
+    private readonly AppDbContext _context;
 
-    public OrderService(IUnitOfWork unitOfWork)
+    public OrderService(IUnitOfWork unitOfWork, AppDbContext context)
     {
         _unitOfWork = unitOfWork;
+        _context = context;
+    }
+
+    public async Task<GeneralResult<List<OrderSummaryDto>>> GetOrdersAsync(Guid tenantId, string? status)
+    {
+        var query = _context.Orders
+            .Include(o => o.Customer)
+            .Where(o => o.TenantId == tenantId);
+
+        if (!string.IsNullOrWhiteSpace(status))
+        {
+            query = query.Where(o => o.CurrentState == status);
+        }
+
+        var orders = await query
+            .OrderByDescending(o => o.CreatedAt)
+            .Select(o => new OrderSummaryDto
+            {
+                Id = o.Id,
+                OrderNumber = o.OrderNumber,
+                CurrentState = o.CurrentState,
+                CustomerName = o.Customer != null ? o.Customer.Name : "Unknown",
+                TotalAmount = o.TotalAmount,
+                CreatedAt = o.CreatedAt
+            })
+            .ToListAsync();
+
+        return GeneralResult<List<OrderSummaryDto>>.Ok(orders);
+    }
+
+    public async Task<GeneralResult<OrderDetailsDto>> GetOrderDetailsAsync(Guid orderId, Guid tenantId)
+    {
+        var order = await _context.Orders
+            .Include(o => o.Customer)
+            .Include(o => o.OrderItems)
+            .Include(o => o.StatusHistory)
+                .ThenInclude(h => h.ChangedByUser)
+            .FirstOrDefaultAsync(o => o.Id == orderId && o.TenantId == tenantId);
+
+        if (order == null)
+            return GeneralResult<OrderDetailsDto>.Fail(Errors.NotFound("Order not found.", "OrderNotFound"));
+
+        var dto = new OrderDetailsDto
+        {
+            Id = order.Id,
+            OrderNumber = order.OrderNumber,
+            CurrentState = order.CurrentState,
+            TotalAmount = order.TotalAmount,
+            Phone = order.Phone,
+            ShippingAddress = order.ShippingAddress,
+            City = order.City,
+            SpecialInstructions = order.SpecialInstructions,
+            CreatedAt = order.CreatedAt,
+            Customer = new CustomerDto
+            {
+                Id = order.Customer.Id,
+                Name = order.Customer.Name,
+                Phone = order.Customer.Phone
+            },
+            Items = order.OrderItems.Select(i => new OrderItemDto
+            {
+                Id = i.Id,
+                ProductName = i.ProductName,
+                VariantLabel = i.VariantLabel,
+                SizeLabel = i.SizeLabel,
+                UnitPrice = i.UnitPrice,
+                Quantity = i.Quantity,
+                Subtotal = i.Subtotal
+            }).ToList(),
+            StatusHistory = order.StatusHistory.OrderByDescending(h => h.CreatedAt).Select(h => new OrderStatusHistoryDto
+            {
+                Id = h.Id,
+                FromStatus = h.FromStatus,
+                ToStatus = h.ToStatus,
+                ChangedBy = h.ChangedBy,
+                ChangedByName = h.ChangedByUser != null ? h.ChangedByUser.Name : null,
+                ChangedByAi = h.ChangedByAi,
+                Note = h.Note,
+                CreatedAt = h.CreatedAt
+            }).ToList()
+        };
+
+        return GeneralResult<OrderDetailsDto>.Ok(dto);
     }
 
     public async Task<GeneralResult<Guid>> CreateOrderAsync(CreateOrderDto dto, Guid tenantId, Guid userId)
     {
-        // 1. Get or create dummy customer for this tester
+        // 1. Get or create dummy customer
         var customer = await _unitOfWork.Customers.GetByPhoneAsync(tenantId, dto.CustomerPhone);
-
         if (customer == null)
         {
             customer = new Customer
             {
+                Id = Guid.NewGuid(),
                 TenantId = tenantId,
                 Name = dto.CustomerName,
                 Phone = dto.CustomerPhone,
@@ -33,13 +120,38 @@ public class OrderService : IOrderService
             await _unitOfWork.Customers.CreateAsync(customer);
         }
 
-        // 2. Create the order
+        decimal calculatedTotal = 0;
+        var orderItems = new List<OrderItem>();
+
+        foreach (var item in dto.Items)
+        {
+            var subTotal = item.UnitPrice * item.Quantity;
+            calculatedTotal += subTotal;
+
+            orderItems.Add(new OrderItem
+            {
+                Id = Guid.NewGuid(),
+                TenantId = tenantId,
+                ProductName = item.ProductName,
+                VariantLabel = item.VariantLabel,
+                SizeLabel = item.SizeLabel,
+                UnitPrice = item.UnitPrice,
+                Quantity = item.Quantity,
+                Subtotal = subTotal,
+                CreatedAt = DateTimeOffset.UtcNow,
+                UpdatedAt = DateTimeOffset.UtcNow
+            });
+        }
+
+        decimal finalTotal = dto.Items.Any() ? calculatedTotal : dto.TotalAmount;
+
         var order = new Order
         {
+            Id = Guid.NewGuid(),
             TenantId = tenantId,
-            OrderNumber = $"ORD-TEST-{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}",
+            OrderNumber = $"ORD-{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}",
             CurrentState = OrderStates.Received,
-            TotalAmount = dto.TotalAmount,
+            TotalAmount = finalTotal,
             Phone = dto.CustomerPhone,
             ShippingAddress = dto.ShippingAddress,
             City = dto.City,
@@ -48,28 +160,105 @@ public class OrderService : IOrderService
             ConfirmedByAi = false,
             ConfirmationSent = false,
             CreatedBy = userId,
-            Customer = customer
+            CustomerId = customer.Id,
+            OrderItems = orderItems,
+            CreatedAt = DateTimeOffset.UtcNow,
+            UpdatedAt = DateTimeOffset.UtcNow
         };
 
         await _unitOfWork.Orders.AddAsync(order);
 
-        // 3. Create initial status history (Received)
         var history = new OrderStatusHistory
         {
+            Id = Guid.NewGuid(),
             TenantId = tenantId,
-            Order = order,
+            OrderId = order.Id,
             ChangedBy = userId,
-            FromStatus = null,
             ToStatus = OrderStates.Received,
-            Note = "Order created via API testing endpoint.",
+            Note = "Order created natively.",
             CreatedAt = DateTimeOffset.UtcNow
         };
 
         await _unitOfWork.OrderStatusHistories.AddAsync(history);
-
-        // 4. Save changes atomically
         await _unitOfWork.SaveChangesAsync();
 
         return GeneralResult<Guid>.Ok(order.Id);
+    }
+
+    public async Task<GeneralResult<bool>> UpdateOrderAsync(Guid orderId, UpdateOrderDto dto, Guid tenantId, Guid userId)
+    {
+        var order = await _context.Orders
+            .Include(o => o.Customer)
+            .FirstOrDefaultAsync(o => o.Id == orderId && o.TenantId == tenantId);
+
+        if (order == null)
+            return GeneralResult<bool>.Fail(Errors.NotFound("Order not found.", "OrderNotFound"));
+
+        if (!string.IsNullOrWhiteSpace(dto.CustomerName) || !string.IsNullOrWhiteSpace(dto.CustomerPhone))
+        {
+            if (order.Customer != null)
+            {
+                if (!string.IsNullOrWhiteSpace(dto.CustomerName)) order.Customer.Name = dto.CustomerName;
+                if (!string.IsNullOrWhiteSpace(dto.CustomerPhone)) order.Customer.Phone = dto.CustomerPhone;
+                
+                _context.Customers.Update(order.Customer);
+            }
+        }
+
+        if (dto.ShippingAddress != null) order.ShippingAddress = dto.ShippingAddress;
+        if (dto.City != null) order.City = dto.City;
+        if (dto.SpecialInstructions != null) order.SpecialInstructions = dto.SpecialInstructions;
+        if (dto.TotalAmount.HasValue && dto.TotalAmount.Value > 0) order.TotalAmount = dto.TotalAmount.Value;
+
+        if (dto.Items != null)
+        {
+            _context.OrderItems.RemoveRange(order.OrderItems);
+            
+            var newItems = new List<OrderItem>();
+            decimal calculatedTotal = 0;
+            
+            foreach (var item in dto.Items)
+            {
+                var subTotal = item.UnitPrice * item.Quantity;
+                calculatedTotal += subTotal;
+
+                newItems.Add(new OrderItem
+                {
+                    Id = Guid.NewGuid(),
+                    TenantId = tenantId,
+                    ProductName = item.ProductName,
+                    VariantLabel = item.VariantLabel,
+                    SizeLabel = item.SizeLabel,
+                    UnitPrice = item.UnitPrice,
+                    Quantity = item.Quantity,
+                    Subtotal = subTotal,
+                    CreatedAt = DateTimeOffset.UtcNow,
+                    UpdatedAt = DateTimeOffset.UtcNow
+                });
+            }
+            order.OrderItems = newItems;
+            
+            // if explicit override is not passed, use calculated calculation
+            if (!dto.TotalAmount.HasValue) order.TotalAmount = calculatedTotal;
+        }
+
+        order.UpdatedAt = DateTimeOffset.UtcNow;
+        order.UpdatedBy = userId;
+
+        _context.Orders.Update(order);
+
+        await _context.SaveChangesAsync();
+        return GeneralResult<bool>.Ok(true);
+    }
+
+    public async Task<GeneralResult<bool>> DeleteOrderAsync(Guid orderId, Guid tenantId)
+    {
+        var order = await _context.Orders.FirstOrDefaultAsync(o => o.Id == orderId && o.TenantId == tenantId);
+        if (order == null)
+            return GeneralResult<bool>.Fail(Errors.NotFound("Order not found.", "OrderNotFound"));
+
+        _unitOfWork.Orders.Delete(order);
+        await _unitOfWork.SaveChangesAsync();
+        return GeneralResult<bool>.Ok(true);
     }
 }

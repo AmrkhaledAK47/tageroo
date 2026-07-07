@@ -33,6 +33,20 @@ namespace TagerAI.DAL.Repositories.InvitationRepository
 
             return await query.OrderByDescending(i => i.CreatedAt).ToListAsync();
         }
+        public async Task<Invitation?> GetPendingByEmailAsync(Guid tenantId, string email)
+        {
+            return await _context.Invitations.
+                FirstOrDefaultAsync(e => e.TenantId == tenantId &&
+                e.Email == email && 
+                e.Status == InvitationStatus.Pending);
+        }
+
+        public async Task<Invitation?> GetByTokenHashAsync(string tokenHash)
+        {
+            return await _context.Invitations.
+                Include(e => e.TenantId).
+                Include(e => e.Role).FirstOrDefaultAsync(e => e.TokenHash == tokenHash);
+        }
 
         public async Task<Invitation?> GetPendingInvitation(Guid tenantId, string email)
         {

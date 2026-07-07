@@ -60,7 +60,7 @@ public class ConversationService : IConversationService
             ChannelType = dto.ChannelType,
             InstagramThreadId = dto.ThreadId,
             CustomerName = customer.Name,
-            CustomerChannelHandle = dto.SenderUsername,
+            CustomerChannelHandle = dto.SenderExternalId,
             UnreadCount = 1,
             LastMessagePreview = preview,
             LastMessageAt = dto.Timestamp,

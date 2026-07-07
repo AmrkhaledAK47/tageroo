@@ -1,55 +1,27 @@
 using TagerAI.DAL.Data.Models;
+using TagerAI.DAL.Data.Models.Messaging.Enums;
 
 namespace TagerAI.DAL.Data.SeedData;
 
 public static class AttachmentSeed
 {
-    public static readonly List<Attachment> Data;
+    public static readonly Attachment[] Data =
+    [
+        Attachment("att-a-1", "tenant-a", "a-conv-1-msg-4", MessageContentTypes.Image, "https://cdn.tagerai.local/demo/black-dress.jpg", "image/jpeg", 248120, "{\"width\":1200,\"height\":1600}"),
+        Attachment("att-a-2", "tenant-a", "a-conv-4-msg-3", MessageContentTypes.Video, "https://cdn.tagerai.local/demo/review.mp4", "video/mp4", 1812000, "{\"duration_seconds\":12,\"width\":720,\"height\":1280}")
+    ];
 
-    static AttachmentSeed()
+    private static Attachment Attachment(string id, string tenant, string message, string type, string url, string mime, int fileSize, string metadata) => new()
     {
-        Data = new List<Attachment>();
-
-        var messages = MessageSeed.Data;
-
-        // Approximately 10% of messages have attachments
-        var attachmentIndex = 0;
-        var mimeTypes = new[] { "image/jpeg", "image/png", "application/pdf", "video/mp4" };
-        var attachmentTypes = new[] { "image", "image", "document", "video" };
-
-        for (int i = 0; i < messages.Count; i++)
-        {
-            var message = messages[i];
-
-            // Attach 10% of messages
-            if (i % 10 == 7)
-            {
-                var attachmentType = attachmentTypes[i % attachmentTypes.Length];
-                var mimeType = mimeTypes[i % mimeTypes.Length];
-                var fileSize = attachmentType switch
-                {
-                    "image" => 500000 + (i * 1000),
-                    "document" => 250000 + (i * 500),
-                    "video" => 2500000 + (i * 10000),
-                    _ => 100000
-                };
-
-                Data.Add(new Attachment
-                {
-                    Id = DeterministicGuid.Create($"attachment-{message.Id}-{attachmentIndex}"),
-                    TenantId = message.TenantId,
-                    MessageId = message.Id,
-                    Type = attachmentType,
-                    Url = $"https://cdn.example.com/{attachmentType}/{message.Id.ToString().Substring(0, 8)}/{attachmentIndex}",
-                    MimeType = mimeType,
-                    FileSize = fileSize,
-                    Metadata = null,
-                    CreatedAt = message.CreatedAt,
-                    UpdatedAt = message.CreatedAt
-                });
-
-                attachmentIndex++;
-            }
-        }
-    }
+        Id = SeedIds.Id(id),
+        TenantId = SeedIds.Id(tenant),
+        MessageId = SeedIds.Id(message),
+        Type = type,
+        Url = url,
+        MimeType = mime,
+        FileSize = fileSize,
+        Metadata = metadata,
+        CreatedAt = SeedIds.CreatedAt,
+        UpdatedAt = SeedIds.UpdatedAt
+    };
 }

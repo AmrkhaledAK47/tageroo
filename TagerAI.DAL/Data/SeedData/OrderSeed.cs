@@ -26,6 +26,8 @@ public static class OrderSeed
             OrderStates.Preparing,
             OrderStates.Ready,
             OrderStates.Shipped,
+            OrderStates.Delivered,
+            OrderStates.Complete,
             OrderStates.Cancelled
         };
 
@@ -228,6 +230,25 @@ public static class OrderSeed
             transitions.Add((OrderStates.Confirmed, OrderStates.Preparing, "Preparing items."));
             transitions.Add((OrderStates.Preparing, OrderStates.Ready, "Order is fully packed."));
             transitions.Add((OrderStates.Ready, OrderStates.Shipped, "Handed over to courier. Tracking number generated."));
+        }
+        else if (targetState == OrderStates.Delivered)
+        {
+            transitions.Add((null, OrderStates.Received, "Order received."));
+            transitions.Add((OrderStates.Received, OrderStates.Confirmed, "Order confirmed."));
+            transitions.Add((OrderStates.Confirmed, OrderStates.Preparing, "Preparing items."));
+            transitions.Add((OrderStates.Preparing, OrderStates.Ready, "Order is fully packed."));
+            transitions.Add((OrderStates.Ready, OrderStates.Shipped, "Handed over to courier."));
+            transitions.Add((OrderStates.Shipped, OrderStates.Delivered, "Package delivered to customer."));
+        }
+        else if (targetState == OrderStates.Complete)
+        {
+            transitions.Add((null, OrderStates.Received, "Order received."));
+            transitions.Add((OrderStates.Received, OrderStates.Confirmed, "Order confirmed."));
+            transitions.Add((OrderStates.Confirmed, OrderStates.Preparing, "Preparing items."));
+            transitions.Add((OrderStates.Preparing, OrderStates.Ready, "Order is fully packed."));
+            transitions.Add((OrderStates.Ready, OrderStates.Shipped, "Handed over to courier."));
+            transitions.Add((OrderStates.Shipped, OrderStates.Delivered, "Package delivered to customer."));
+            transitions.Add((OrderStates.Delivered, OrderStates.Complete, "Order finalized and completed."));
         }
         else if (targetState == OrderStates.Cancelled)
         {

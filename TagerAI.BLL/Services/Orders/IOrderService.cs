@@ -5,7 +5,7 @@ namespace TagerAI.BLL.Services.Orders;
 
 public interface IOrderService
 {
-    Task<GeneralResult<PaginatedList<OrderSummaryDto>>> GetOrdersAsync(Guid tenantId, string? status, string? dateFilter, int pageNumber, int pageSize);
+    Task<GeneralResult<PaginatedList<OrderSummaryDto>>> GetOrdersAsync(Guid tenantId, string? status, string? dateFilter, string? search, int pageNumber, int pageSize);
     Task<GeneralResult<OrderDetailsDto>> GetOrderDetailsAsync(Guid orderId, Guid tenantId);
     Task<GeneralResult<Guid>> CreateOrderAsync(CreateOrderDto dto, Guid tenantId, Guid userId);
     Task<GeneralResult<bool>> UpdateOrderAsync(Guid orderId, UpdateOrderDto dto, Guid tenantId, Guid userId);

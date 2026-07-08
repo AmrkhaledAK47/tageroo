@@ -21,11 +21,17 @@ public class OrderService : IOrderService
     }
 
     public async Task<GeneralResult<PaginatedList<OrderSummaryDto>>> GetOrdersAsync(
-        Guid tenantId, string? status, string? dateFilter, int pageNumber, int pageSize)
+        Guid tenantId, string? status, string? dateFilter, string? search, int pageNumber, int pageSize)
     {
         var query = _context.Orders
             .Include(o => o.Customer)
             .Where(o => o.TenantId == tenantId);
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var s = search.Trim().ToLower();
+            query = query.Where(o => o.OrderNumber.ToLower().Contains(s) || o.Customer.Name.ToLower().Contains(s));
+        }
 
         if (!string.IsNullOrWhiteSpace(status))
         {

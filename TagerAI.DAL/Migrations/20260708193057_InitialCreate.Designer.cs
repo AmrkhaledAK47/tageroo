@@ -12,7 +12,7 @@ using TagerAI.DAL.Data.Context;
 namespace TagerAI.DAL.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20260708183913_InitialCreate")]
+    [Migration("20260708193057_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />

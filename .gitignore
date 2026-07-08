@@ -47,9 +47,3 @@ Thumbs.db
 
 # Git
 *.orig
-
-#files
-TagerAI_Database_Schema.md
-TagerAI_Implementation_Plan.md
-
-*.md

@@ -174,30 +174,60 @@ public static class SeedDataProvider
             });
         }
 
-        var channelExists = await dbContext.Channels
-            .AnyAsync(channel => channel.Id == AdminTenantInstagramChannelId1);
+        await SeedInstagramChannelAsync(
+            dbContext,
+            AdminTenantInstagramChannelId1,
+            AdminTenantId,
+            "17841470838562353",
+            "IGAANKTEoHwTNBZAGEwZAkdpUUN2R2RnX0tpT1VaU3NzTjFiODgycDlLMjVMTnppcUZAjVEJnLXZAWdUowWnA3dmtUUlZAqd3hMclVSWXN4MEJRVG9JZADJxM3FfWm9OM2xoQTF2MFZA2LXdyTzFJWVE0ZAk9vMXQzaDR1dU81MkRBMzZAObwZDZD",
+            user.Id,
+            now);
 
-        if (!channelExists)
-        {
-            
-            dbContext.Channels.Add(new Channel
-            {
-                Id = AdminTenantInstagramChannelId2,
-                TenantId = AdminTenantId,
-                Type = ChannelTypes.Instagram,
-                ExternalAccountId = "17841470838562353",
-                AccessToken = "IGAANKTEoHwTNBZAGEwZAkdpUUN2R2RnX0tpT1VaU3NzTjFiODgycDlLMjVMTnppcUZAjVEJnLXZAWdUowWnA3dmtUUlZAqd3hMclVSWXN4MEJRVG9JZADJxM3FfWm9OM2xoQTF2MFZA2LXdyTzFJWVE0ZAk9vMXQzaDR1dU81MkRBMzZAObwZDZD",
-                RefreshToken = null,
-                TokenExpiresAt = null,
-                Status = ChannelStatuses.Connected,
-                CreatedAt = now,
-                UpdatedAt = now,
-                CreatedBy = user.Id,
-                UpdatedBy = user.Id
-            });
-        }
+        await SeedInstagramChannelAsync(
+            dbContext,
+            AdminTenantInstagramChannelId2,
+            AdminTenantId,
+            "INSTAGRAM_BUSINESS_ACCOUNT_ID_PLACEHOLDER_2",
+            "INSTAGRAM_CHANNEL_ACCESS_TOKEN_PLACEHOLDER_2",
+            user.Id,
+            now);
 
 
         await dbContext.SaveChangesAsync();
+    }
+
+    private static async Task SeedInstagramChannelAsync(
+        AppDbContext dbContext,
+        Guid channelId,
+        Guid tenantId,
+        string externalAccountId,
+        string accessToken,
+        Guid userId,
+        DateTimeOffset now)
+    {
+        var channelExists = await dbContext.Channels
+            .IgnoreQueryFilters()
+            .AnyAsync(channel => channel.Id == channelId);
+
+        if (channelExists)
+        {
+            return;
+        }
+
+        dbContext.Channels.Add(new Channel
+        {
+            Id = channelId,
+            TenantId = tenantId,
+            Type = ChannelTypes.Instagram,
+            ExternalAccountId = externalAccountId,
+            AccessToken = accessToken,
+            RefreshToken = null,
+            TokenExpiresAt = null,
+            Status = ChannelStatuses.Connected,
+            CreatedAt = now,
+            UpdatedAt = now,
+            CreatedBy = userId,
+            UpdatedBy = userId
+        });
     }
 }

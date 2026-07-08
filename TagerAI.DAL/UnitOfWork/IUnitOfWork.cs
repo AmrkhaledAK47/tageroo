@@ -27,5 +27,9 @@ public interface IUnitOfWork
 
     ICustomerChannelRepository CustomerChannels { get; }
 
+    IGenericRepository<Order> Orders { get; }
+
+    IGenericRepository<OrderStatusHistory> OrderStatusHistories { get; }
+
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

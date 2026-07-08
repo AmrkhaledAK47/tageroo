@@ -32,6 +32,10 @@ public static class ServiceExtension
         services.AddScoped<IOrderStatusService, OrderStatusService>();
         services.AddScoped<IOrderService, OrderService>();
         services.AddScoped<ITenantService, TenantService>();
+
+        services.AddScoped<IInvitationsService, InvitationsService>();
+
+
         services.AddValidatorsFromAssemblyContaining<RegisterDTOValidator>();
         return services;
     }

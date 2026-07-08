@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using TagerAI.DAL.Data.Models;
 using TagerAI.DAL.Data.Models.Messaging.Enums;
 
@@ -7,36 +5,28 @@ namespace TagerAI.DAL.Data.SeedData;
 
 public static class ChannelSeed
 {
-    public static readonly Guid T1InstagramChannelId = DeterministicGuid.Create("t1-instagram-channel");
-    public static readonly Guid T2InstagramChannelId = DeterministicGuid.Create("t2-instagram-channel");
+    public static readonly Channel[] Data =
+    [
+        Channel("a-channel", "tenant-a", "ig_hanout_el_banat", ChannelStatuses.Connected, SeedIds.UpdatedAt.AddDays(50), null),
+        Channel("b-channel", "tenant-b", "ig_cairo_street_lab", ChannelStatuses.Expired, SeedIds.UpdatedAt.AddDays(-2), null),
+        Channel("c-channel", "tenant-c", "ig_alex_accessories", ChannelStatuses.Disconnected, null, null),
+        Channel("a-error-channel", "tenant-a", "ig_hanout_backup_error", ChannelStatuses.Error, null, SeedIds.DeletedAt)
+    ];
 
-    public static readonly List<Channel> Data = new()
+    private static Channel Channel(string id, string tenant, string externalAccountId, string status, DateTimeOffset? expiresAt, DateTimeOffset? deletedAt) => new()
     {
-        new Channel
-        {
-            Id = T1InstagramChannelId,
-            TenantId = TenantSeed.Tenant1Id,
-            Type = ChannelTypes.Instagram,
-            ExternalAccountId = "ig_urbanwear_official",
-            AccessToken = "EAABw4g07314BAOKmHsdg87H23Jhskdjfhsdkjfhsiuyrefsdgfbsd7823gd8gf73qg",
-            RefreshToken = "REFRESH_ig_urbanwear_official",
-            TokenExpiresAt = new DateTimeOffset(2028, 1, 1, 0, 0, 0, TimeSpan.Zero),
-            Status = ChannelStatuses.Connected,
-            CreatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero),
-            UpdatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)
-        },
-        new Channel
-        {
-            Id = T2InstagramChannelId,
-            TenantId = TenantSeed.Tenant2Id,
-            Type = ChannelTypes.Instagram,
-            ExternalAccountId = "ig_elegance_accessories",
-            AccessToken = "EAABw4g07314BAOKmHsdg87H23Jhskdjfhsdkjfhsiuyrefsdgfbsd7823gd8gf73qp",
-            RefreshToken = "REFRESH_ig_elegance_accessories",
-            TokenExpiresAt = new DateTimeOffset(2028, 1, 1, 0, 0, 0, TimeSpan.Zero),
-            Status = ChannelStatuses.Connected,
-            CreatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero),
-            UpdatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)
-        }
+        Id = SeedIds.Id(id),
+        TenantId = SeedIds.Id(tenant),
+        Type = ChannelTypes.Instagram,
+        ExternalAccountId = externalAccountId,
+        AccessToken = "fake_enc_access_token_" + id,
+        RefreshToken = "fake_enc_refresh_token_" + id,
+        TokenExpiresAt = expiresAt,
+        Status = status,
+        DeletedAt = deletedAt,
+        CreatedAt = SeedIds.CreatedAt,
+        UpdatedAt = SeedIds.UpdatedAt,
+        CreatedBy = SeedIds.Id("platform-admin"),
+        UpdatedBy = SeedIds.Id("platform-admin")
     };
 }

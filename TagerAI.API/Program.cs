@@ -157,7 +157,7 @@ public class Program
             var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             dbContext.Database.Migrate();
         }
-
+        
         SeedDataProvider.SeedAsync(app.Services).GetAwaiter().GetResult();
 
         app.MapControllers();

@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using TagerAI.API.Validators;
@@ -9,6 +10,7 @@ using TagerAI.DAL.UnitOfWork;
 namespace TagerAI.API.Controllers;
 
 [ApiController]
+[AllowAnonymous]
 [Route("api/webhooks/instagram")]
 public class InstagramWebhookController : ControllerBase
 {

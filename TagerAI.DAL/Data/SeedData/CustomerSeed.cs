@@ -1,91 +1,37 @@
-using System;
-using System.Collections.Generic;
 using TagerAI.DAL.Data.Models;
 
 namespace TagerAI.DAL.Data.SeedData;
 
 public static class CustomerSeed
 {
-    public static readonly List<Customer> Data;
+    public static readonly Customer[] Data =
+    [
+        Customer("a-cust-1", "tenant-a", "Nourhan Ali", "+20 100 555 1122", "nourhan.ali@example.com", "12 Abbas El Akkad, Nasr City", "Cairo", "VIP customer, likes black dresses.", 3, null),
+        Customer("a-cust-2", "tenant-a", "Menna Samir", "+20 101 888 7744", null, "18 Syria St, Mohandessin", "Giza", "Price sensitive.", 1, null),
+        Customer("a-cust-3", "tenant-a", "Aya Gamal", null, null, null, null, null, 0, null),
+        Customer("a-cust-4", "tenant-a", "Dina Adel", "+20 122 444 8899", "dina@example.com", "Smouha", "Alexandria", null, 2, null),
+        Customer("a-cust-5", "tenant-a", "Heba Mostafa", "+20 155 123 4567", null, "Haram", "Giza", "Soft deleted customer.", 0, SeedIds.DeletedAt),
+        Customer("b-cust-1", "tenant-b", "Karim Salah", "+20 100 555 1122", "karim.s@example.com", "90 Road 9, Maadi", "Cairo", "Same phone as Tenant A customer by design.", 2, null),
+        Customer("b-cust-2", "tenant-b", "Youssef Hany", "+20 111 222 3399", null, "Stanley", "Alexandria", null, 1, null),
+        Customer("b-cust-3", "tenant-b", "Malak Omar", null, null, null, null, null, 0, null),
+        Customer("b-cust-4", "tenant-b", "Farida Nader", "+20 120 777 4455", "farida@example.com", "Dokki", "Giza", "Soft deleted customer.", 0, SeedIds.DeletedAt),
+        Customer("c-cust-1", "tenant-c", "Rana Fouad", "+20 102 444 1010", null, "Gleem", "Alexandria", null, 0, null)
+    ];
 
-    static CustomerSeed()
+    private static Customer Customer(string id, string tenant, string? name, string? phone, string? email, string? address, string? city, string? notes, int totalOrders, DateTimeOffset? deletedAt) => new()
     {
-        Data = new List<Customer>();
-
-        var fixedDate = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
-
-        var namesT1 = new[]
-        {
-            "Mohammad Al-Masri", "Sarah Davidson", "Tareq Al-Hassan", "Emily Watson", "Yazan Shaker",
-            "Jessica Miller", "Aya Jabri", "David Cooper", "Faisal Qudah", "Lina Kanaan",
-            "Alexander West", "Nour Haddad", "Sophia Jones", "Bashar Rihani", "Grace Kelly",
-            "Zane Malkawi", "Chloe Davis", "Hashem Naber", "Olivia Brown", "Rashed Tarawneh",
-            "Hannah Wilson", "Kareem Dajani", "Victoria Taylor", "Rania Abbadi", "Daniel Evans"
-        };
-
-        var citiesT1 = new[] { "Amman", "Salt", "Irbid", "Zarqa", "Aqaba", "Amman", "Salt", "Irbid", "Zarqa", "Aqaba" };
-
-        var namesT2 = new[]
-        {
-            "Laila Khoury", "Marcus Aurelius", "Hani Kaddoura", "Penelope Cruz", "Sami Tuqan",
-            "Isabella Rossi", "Rami Al-Hussein", "Charlotte Dubois", "Ziyad Obeidat", "Mona Arafat",
-            "Lucas Bernard", "Tala Halaby", "Emma Watson", "Wael Safadi", "Mia Martinez",
-            "Hussain Daghestani", "Lily Thomas", "Dina Kawar", "Sophia Smith", "Laith Shubeilat",
-            "Amelia Taylor", "Firas Obeidat", "Harper Lee", "Yousef Shawabkeh", "Evelyn Carter"
-        };
-
-        var citiesT2 = new[] { "Amman", "Aqaba", "Amman", "Zarqa", "Irbid", "Amman", "Aqaba", "Amman", "Zarqa", "Irbid" };
-
-        // Generate Tenant 1 Customers
-        for (int i = 0; i < 25; i++)
-        {
-            var name = namesT1[i];
-            var city = citiesT1[i % citiesT1.Length];
-            var phone = $"+96279{i:D7}";
-            var email = $"{name.ToLower().Replace(" ", ".").Replace("-", "")}@example.com";
-            var address = $"{city}, Street {10 + i}, Bldg {i * 2 + 1}";
-
-            Data.Add(new Customer
-            {
-                Id = DeterministicGuid.Create($"t1-customer-{i}"),
-                TenantId = TenantSeed.Tenant1Id,
-                Name = name,
-                Phone = phone,
-                Email = email,
-                Address = address,
-                City = city,
-                Notes = $"VVIP Customer of Urban Wear from {city}.",
-                TotalOrders = 0, // Will be matching the orders seeded later
-                LastActiveAt = fixedDate.AddDays(i),
-                CreatedAt = fixedDate,
-                UpdatedAt = fixedDate
-            });
-        }
-
-        // Generate Tenant 2 Customers
-        for (int i = 0; i < 25; i++)
-        {
-            var name = namesT2[i];
-            var city = citiesT2[i % citiesT2.Length];
-            var phone = $"+96278{i:D7}";
-            var email = $"{name.ToLower().Replace(" ", ".").Replace("-", "")}@example.com";
-            var address = $"{city}, Street {50 + i}, Bldg {i * 3 + 2}";
-
-            Data.Add(new Customer
-            {
-                Id = DeterministicGuid.Create($"t2-customer-{i}"),
-                TenantId = TenantSeed.Tenant2Id,
-                Name = name,
-                Phone = phone,
-                Email = email,
-                Address = address,
-                City = city,
-                Notes = $"Premium customer of Elegance Accessories from {city}.",
-                TotalOrders = 0, // Will match orders seeded later
-                LastActiveAt = fixedDate.AddDays(i),
-                CreatedAt = fixedDate,
-                UpdatedAt = fixedDate
-            });
-        }
-    }
+        Id = SeedIds.Id(id),
+        TenantId = SeedIds.Id(tenant),
+        Name = name,
+        Phone = phone,
+        Email = email,
+        Address = address,
+        City = city,
+        Notes = notes,
+        TotalOrders = totalOrders,
+        LastActiveAt = deletedAt is null ? SeedIds.UpdatedAt.AddHours(-2) : SeedIds.DeletedAt.AddDays(-1),
+        DeletedAt = deletedAt,
+        CreatedAt = SeedIds.CreatedAt,
+        UpdatedAt = SeedIds.UpdatedAt
+    };
 }

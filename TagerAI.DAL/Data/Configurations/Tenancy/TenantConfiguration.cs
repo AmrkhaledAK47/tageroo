@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using TagerAI.DAL.Data.Models;
 using TagerAI.DAL.Data.Models.Tenancy.Enums;
+using TagerAI.DAL.Data.SeedData;
 
 namespace TagerAI.DAL.Data.Configurations.Tenancy;
 
@@ -22,6 +23,6 @@ public class TenantConfiguration : IEntityTypeConfiguration<Tenant>
         builder.HasIndex(tenant => tenant.Slug).IsUnique().HasDatabaseName("IX_tenants_slug");
         builder.HasOne<ApplicationUser>().WithMany().HasForeignKey(tenant => tenant.CreatedBy).OnDelete(DeleteBehavior.SetNull);
         builder.HasOne<ApplicationUser>().WithMany().HasForeignKey(tenant => tenant.UpdatedBy).OnDelete(DeleteBehavior.SetNull);
-        //builder.HasQueryFilter(e => e.DeletedAt == null);
+        builder.HasData(TenantSeed.Data);
     }
 }

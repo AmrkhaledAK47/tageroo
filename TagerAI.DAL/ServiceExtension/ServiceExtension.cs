@@ -1,8 +1,12 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using TagerAI.Common.Tenancy;
 using TagerAI.DAL.Data.Context;
+using TagerAI.DAL.Data.Tenancy;
+using TagerAI.DAL.Repositories.Customers;
 using TagerAI.DAL.Repositories.GenericRepository;
+using TagerAI.DAL.Repositories.Messaging;
 using TagerAI.DAL.Repositories.RefreshTokenRepository;
 using TagerAI.DAL.Repositories.MembershipRepository;
 using TagerAI.DAL.UnitOfWork;
@@ -16,14 +20,23 @@ public static class ServiceExtension
         var connectionString = configuration.GetConnectionString("DefaultConnection")
             ?? throw new InvalidOperationException("Connection string 'DefaultConnection' was not found.");
 
-        services.AddDbContext<AppDbContext>(options =>
+        services.AddScoped<ICurrentTenantAccessor, CurrentTenantAccessor>();
+        services.AddScoped<TenantConnectionInterceptor>();
+
+        services.AddDbContext<AppDbContext>((serviceProvider, options) =>
             options.UseNpgsql(connectionString)
-            .UseSnakeCaseNamingConvention());//is used to convert table and column names to snake_case in PostgreSQL.
+                .UseSnakeCaseNamingConvention()
+                .AddInterceptors(serviceProvider.GetRequiredService<TenantConnectionInterceptor>()));
 
 
         services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         services.AddScoped<IMembershipRepository, MembershipRepository>();
+        services.AddScoped<IChannelRepository, ChannelRepository>();
+        services.AddScoped<IConversationRepository, ConversationRepository>();
+        services.AddScoped<IMessageRepository, MessageRepository>();
+        services.AddScoped<ICustomerRepository, CustomerRepository>();
+        services.AddScoped<ICustomerChannelRepository, CustomerChannelRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork.UnitOfWork>();
 
         return services;

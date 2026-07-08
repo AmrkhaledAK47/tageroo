@@ -1,12 +1,28 @@
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using TagerAI.Common.Constants;
+using TagerAI.Common.Tenancy;
+using TagerAI.DAL.Data.Context;
+using TagerAI.DAL.Data.Models;
+using TagerAI.DAL.Data.Models.Messaging.Enums;
+using TagerAI.DAL.Data.Models.Tenancy.Enums;
 
 
 namespace TagerAI.DAL.SeedDataProvider;
 
 public static class SeedDataProvider
 {
+    private static readonly Guid AdminTenantId = Guid.Parse("11111111-1111-1111-1111-111111111111");
+    private static readonly Guid AdminTenantUserId = Guid.Parse("22222222-2222-2222-2222-222222222222");
+    private static readonly Guid AdminTenantMembershipId = Guid.Parse("33333333-3333-3333-3333-333333333333");
+    private static readonly Guid AdminTenantInstagramChannelId = Guid.Parse("44444444-4444-4444-4444-444444444444");
+
+    private const string AdminTenantSlug = "admin-tenant";
+    private const string AdminTenantName = "admin-tenant";
+    private const string AdminTenantEmail = "admin-tenant@example.com";
+    private const string AdminTenantPassword = "Admin1234";
+
     public static async Task SeedRolesAsync(RoleManager<IdentityRole<Guid>> roleManager)
     {
         var roles = new[] { PlatformRoles.Admin, PlatformRoles.Merchant };
@@ -24,6 +40,11 @@ public static class SeedDataProvider
     {
         using var scope = serviceProvider.CreateScope();
         var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole<Guid>>>();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var currentTenantAccessor = scope.ServiceProvider.GetRequiredService<ICurrentTenantAccessor>();
+
+        using var tenantFilterSuppression = currentTenantAccessor.SuppressTenantFilter();
 
         // Seed Platform Roles
         var platformRoles = new[]
@@ -47,10 +68,12 @@ public static class SeedDataProvider
         // Seed Tenant Roles
         var tenantRoles = new[]
         {
-        TenantRoles.Owner,
-        TenantRoles.Agent,
-        TenantRoles.Viewer
-    };
+            PlatformRoles.Admin,
+            PlatformRoles.Merchant,
+            TenantRoles.Owner,
+            TenantRoles.Agent,
+            TenantRoles.Viewer
+        };
 
         foreach (var roleName in tenantRoles)
         {
@@ -63,5 +86,114 @@ public static class SeedDataProvider
                 });
             }
         }
+
+        await SeedAdminTenantAsync(dbContext, userManager, currentTenantAccessor);
+    }
+
+    private static async Task SeedAdminTenantAsync(
+        AppDbContext dbContext,
+        UserManager<ApplicationUser> userManager,
+        ICurrentTenantAccessor currentTenantAccessor)
+    {
+        var now = DateTimeOffset.UtcNow;
+
+        var user = await userManager.FindByEmailAsync(AdminTenantEmail);
+
+        if (user is null)
+        {
+            user = new ApplicationUser
+            {
+                Id = AdminTenantUserId,
+                Name = AdminTenantName,
+                UserName = AdminTenantEmail,
+                NormalizedUserName = AdminTenantEmail.ToUpperInvariant(),
+                Email = AdminTenantEmail,
+                NormalizedEmail = AdminTenantEmail.ToUpperInvariant(),
+                EmailConfirmed = true,  
+                CreatedAt = now,
+                UpdatedAt = now
+            };
+
+            var createUserResult = await userManager.CreateAsync(user, AdminTenantPassword);
+
+            if (!createUserResult.Succeeded)
+            {
+                var errors = string.Join(", ", createUserResult.Errors.Select(error => error.Description));
+                throw new InvalidOperationException($"Failed to seed admin-tenant user: {errors}");
+            }
+        }
+
+        using var adminTenantContext = currentTenantAccessor.UseTenant(AdminTenantId, user.Id, TenantRoles.Owner);
+
+        if (!await userManager.IsInRoleAsync(user, PlatformRoles.Merchant))
+        {
+            var addRoleResult = await userManager.AddToRoleAsync(user, PlatformRoles.Merchant);
+
+            if (!addRoleResult.Succeeded)
+            {
+                var errors = string.Join(", ", addRoleResult.Errors.Select(error => error.Description));
+                throw new InvalidOperationException($"Failed to assign admin-tenant user role: {errors}");
+            }
+        }
+
+        var tenantExists = await dbContext.Tenants.AnyAsync(tenant => tenant.Id == AdminTenantId);
+
+        if (!tenantExists)
+        {
+            dbContext.Tenants.Add(new Tenant
+            {
+                Id = AdminTenantId,
+                StoreName = AdminTenantName,
+                Slug = AdminTenantSlug,
+                Status = TenantStatuses.Active,
+                CreatedAt = now,
+                UpdatedAt = now,
+                CreatedBy = user.Id,
+                UpdatedBy = user.Id
+            });
+        }
+
+        var membershipExists = await dbContext.TenantMemberships
+            .AnyAsync(membership => membership.TenantId == AdminTenantId && membership.UserId == user.Id);
+
+        if (!membershipExists)
+        {
+            dbContext.TenantMemberships.Add(new TenantMembership
+            {
+                Id = AdminTenantMembershipId,
+                TenantId = AdminTenantId,
+                UserId = user.Id,
+                Role = TenantRoles.Owner,
+                Status = MembershipStatuses.Active,
+                CreatedAt = now,
+                UpdatedAt = now,
+                CreatedBy = user.Id,
+                UpdatedBy = user.Id
+            });
+        }
+
+        var channelExists = await dbContext.Channels
+            .AnyAsync(channel => channel.Id == AdminTenantInstagramChannelId);
+
+        if (!channelExists)
+        {
+            dbContext.Channels.Add(new Channel
+            {
+                Id = AdminTenantInstagramChannelId,
+                TenantId = AdminTenantId,
+                Type = ChannelTypes.Instagram,
+                ExternalAccountId = "17841439143002962",
+                AccessToken = "IGAANKTEoHwTNBZAGFZAa0gzUDdHWXB1RVRNemM5UE5FamhKeHBKaEdwV0l1OFZAWUXlibDllRWU4QTZAoWHVVQjllaUdkYkZA5YUxmOXhqcnB0RC1CM0tOSWtNRXh0TkZAKY3VOZAlNlM2NlVE1pWkVocE9LOE01dWFEOWQ4ckZA1c3h2bwZDZD",
+                RefreshToken = null,
+                TokenExpiresAt = null,
+                Status = ChannelStatuses.Connected,
+                CreatedAt = now,
+                UpdatedAt = now,
+                CreatedBy = user.Id,
+                UpdatedBy = user.Id
+            });
+        }
+
+        await dbContext.SaveChangesAsync();
     }
 }

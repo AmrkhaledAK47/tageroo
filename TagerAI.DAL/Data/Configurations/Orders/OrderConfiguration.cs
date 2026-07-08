@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using TagerAI.DAL.Data.Configurations.Shared;
 using TagerAI.DAL.Data.Models;
 using TagerAI.DAL.Data.Models.Orders.Enums;
+using TagerAI.DAL.Data.SeedData;
 
 namespace TagerAI.DAL.Data.Configurations.Orders;
 
@@ -38,6 +39,7 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.HasOne(order => order.Customer).WithMany(customer => customer.Orders).HasForeignKey(order => order.CustomerId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne(order => order.Conversation).WithMany(conversation => conversation.Orders).HasForeignKey(order => order.ConversationId).OnDelete(DeleteBehavior.SetNull);
         builder.HasOne(order => order.AssignedToUser).WithMany(user => user.AssignedOrders).HasForeignKey(order => order.AssignedTo).OnDelete(DeleteBehavior.SetNull);
-        builder.HasQueryFilter(order => order.Customer.DeletedAt == null);
+        builder.HasQueryFilter("SoftDelete", order => order.Customer.DeletedAt == null);
+        builder.HasData(OrderSeed.Data);
     }
 }

@@ -5,7 +5,9 @@ using TagerAI.BLL.Services;
 using TagerAI.BLL.Services.Tenants;
 using TagerAI.Common.Constants;
 using TagerAI.Common.GeneralResult;
+using TagerAI.Common.Tenancy;
 using TagerAI.DAL.Data.Models;
+using TagerAI.DAL.Data.Models.Tenancy.Enums;
 using TagerAI.DAL.Repositories.MembershipRepository;
 using TagerAI.DAL.UnitOfWork;
 
@@ -17,17 +19,20 @@ public class TenantService : ITenantService
     private readonly IMembershipRepository _membershipRepository;
     private readonly ITokenService _tokenService;
     private readonly UserManager<ApplicationUser> _userManager;
+    private readonly ICurrentTenantAccessor _currentTenantAccessor;
 
     public TenantService(
         IUnitOfWork unitOfWork,
         IMembershipRepository membershipRepository,
         ITokenService tokenService,
-        UserManager<ApplicationUser> userManager)
+        UserManager<ApplicationUser> userManager,
+        ICurrentTenantAccessor currentTenantAccessor)
     {
         _unitOfWork = unitOfWork;
         _membershipRepository = membershipRepository;
         _tokenService = tokenService;
         _userManager = userManager;
+        _currentTenantAccessor = currentTenantAccessor;
     }
 
     public async Task<GeneralResult<List<TenantSummaryDto>>> GetUserTenantsAsync(Guid userId)
@@ -69,7 +74,7 @@ public class TenantService : ITenantService
             Id = Guid.NewGuid(),
             StoreName = dto.StoreName,
             Slug = slug,
-            Status = "active",
+            Status = TenantStatuses.Active,
             CreatedAt = now,
             UpdatedAt = now
         };
@@ -82,7 +87,7 @@ public class TenantService : ITenantService
             TenantId = tenant.Id,
             UserId = userId,
             Role = TenantRoles.Owner,
-            Status = "active",
+            Status = MembershipStatuses.Active,
             CreatedAt = now,
             UpdatedAt = now
         };
@@ -90,7 +95,16 @@ public class TenantService : ITenantService
         await _unitOfWork.TenantMemberships.AddAsync(membership);
 
         // Seed default features for new tenant
-        var defaultFeatures = new[] { "ai_reply_suggestions", "ai_order_extraction", "kanban_board", "csv_export" };
+        var defaultFeatures = new[]
+        {
+            FeatureKeys.AiReplySuggestions,
+            FeatureKeys.AiOrderExtraction,
+            FeatureKeys.AiAutoSend,
+            FeatureKeys.AiProfileBuilding,
+            FeatureKeys.AiAutoTagging,
+            FeatureKeys.KanbanBoard,
+            FeatureKeys.CsvExport
+        };
         foreach (var featureKey in defaultFeatures)
         {
             await _unitOfWork.TenantFeatures.AddAsync(new TenantFeature
@@ -103,7 +117,10 @@ public class TenantService : ITenantService
             });
         }
 
-        await _unitOfWork.SaveChangesAsync();
+        using (_currentTenantAccessor.UseTenant(tenant.Id, userId, TenantRoles.Owner))
+        {
+            await _unitOfWork.SaveChangesAsync();
+        }
 
         // Generate new tokens scoped to the new tenant
         var accessToken = await _tokenService.GenerateAccessTokenAsync(user, tenant.Id);

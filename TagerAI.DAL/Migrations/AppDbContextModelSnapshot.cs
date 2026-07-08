@@ -12146,7 +12146,7 @@ namespace TagerAI.DAL.Migrations
                             ConfirmedByAi = true,
                             ConversationId = new Guid("f7203f7b-c639-89bf-58a1-3976cf09ef0a"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 5, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            CurrentState = "cancelled",
+                            CurrentState = "delivered",
                             CustomerId = new Guid("0c962e85-b92e-46d9-68ce-60c72a8811dd"),
                             OrderNumber = "ORD-UW-1005",
                             Phone = "+962790000005",
@@ -12162,11 +12162,12 @@ namespace TagerAI.DAL.Migrations
                             Id = new Guid("d9a5deca-dee9-29c6-f970-47d8e33a31be"),
                             AssignedTo = new Guid("863208bf-9801-e337-f3ff-0dadc657b2cc"),
                             City = "Salt",
-                            ConfirmationSent = false,
+                            ConfirmationSent = true,
+                            ConfirmationSentAt = new DateTimeOffset(new DateTime(2026, 1, 1, 1, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             ConfirmedByAi = false,
                             ConversationId = new Guid("20344b81-c1d4-3bfe-8eda-34d40cd944d8"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 6, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            CurrentState = "received",
+                            CurrentState = "complete",
                             CustomerId = new Guid("6dcefc39-6d05-52b1-a1d8-1531392dff45"),
                             OrderNumber = "ORD-UW-1006",
                             Phone = "+962790000006",
@@ -12186,7 +12187,7 @@ namespace TagerAI.DAL.Migrations
                             ConfirmedByAi = true,
                             ConversationId = new Guid("87d7b852-3b19-8848-ea89-73d937f685d6"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 7, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            CurrentState = "confirmed",
+                            CurrentState = "cancelled",
                             CustomerId = new Guid("0e70c61e-ae0a-a75e-69f2-351c6add70db"),
                             OrderNumber = "ORD-UW-1007",
                             Phone = "+962790000007",
@@ -12201,12 +12202,11 @@ namespace TagerAI.DAL.Migrations
                             Id = new Guid("eff7dfc8-8493-0ad1-cb09-1e9afc09b22f"),
                             AssignedTo = new Guid("863208bf-9801-e337-f3ff-0dadc657b2cc"),
                             City = "Zarqa",
-                            ConfirmationSent = true,
-                            ConfirmationSentAt = new DateTimeOffset(new DateTime(2026, 1, 1, 1, 20, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            ConfirmationSent = false,
                             ConfirmedByAi = false,
                             ConversationId = new Guid("677e6f5f-93a2-b23b-def1-40234e5fc48a"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 8, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            CurrentState = "preparing",
+                            CurrentState = "received",
                             CustomerId = new Guid("fc625fd6-d9c8-260b-c239-9327fe9e9c66"),
                             OrderNumber = "ORD-UW-1008",
                             Phone = "+962790000008",
@@ -12226,7 +12226,7 @@ namespace TagerAI.DAL.Migrations
                             ConfirmedByAi = true,
                             ConversationId = new Guid("63e6469b-6c08-e7a2-acfb-abbb8ac9ba02"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            CurrentState = "ready",
+                            CurrentState = "confirmed",
                             CustomerId = new Guid("36981f30-9b6a-eb5c-5b07-700eaf66f2e0"),
                             OrderNumber = "ORD-UW-1009",
                             Phone = "+962790000009",
@@ -12246,7 +12246,7 @@ namespace TagerAI.DAL.Migrations
                             ConfirmedByAi = false,
                             ConversationId = new Guid("6adb75f7-2766-c772-c9d5-1f4304a4db98"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 10, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            CurrentState = "shipped",
+                            CurrentState = "preparing",
                             CustomerId = new Guid("f7b0a26b-a7d5-0dca-2a3b-4941d7e25a92"),
                             OrderNumber = "ORD-UW-1010",
                             Phone = "+962790000010",
@@ -12267,7 +12267,7 @@ namespace TagerAI.DAL.Migrations
                             ConfirmedByAi = true,
                             ConversationId = new Guid("b84b6a84-83a5-7ea0-f9f6-188f4f7f73ea"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 11, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            CurrentState = "cancelled",
+                            CurrentState = "ready",
                             CustomerId = new Guid("c0484ef3-9376-a3c6-1779-930f590ba11d"),
                             OrderNumber = "ORD-UW-1011",
                             Phone = "+962790000011",
@@ -12282,11 +12282,12 @@ namespace TagerAI.DAL.Migrations
                             Id = new Guid("001d5e55-ceb8-017a-9ddd-9789e6d19dd4"),
                             AssignedTo = new Guid("863208bf-9801-e337-f3ff-0dadc657b2cc"),
                             City = "Irbid",
-                            ConfirmationSent = false,
+                            ConfirmationSent = true,
+                            ConfirmationSentAt = new DateTimeOffset(new DateTime(2026, 1, 1, 2, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             ConfirmedByAi = false,
                             ConversationId = new Guid("778d46a7-4013-67ec-35e0-18cf25e9359f"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 12, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            CurrentState = "received",
+                            CurrentState = "shipped",
                             CustomerId = new Guid("d55cf270-8812-b2a3-ea54-48d0c3fc403a"),
                             OrderNumber = "ORD-UW-1012",
                             Phone = "+962790000012",
@@ -12306,7 +12307,7 @@ namespace TagerAI.DAL.Migrations
                             ConfirmedByAi = true,
                             ConversationId = new Guid("e11f5040-3b25-f19e-833a-0143b8dc1f3c"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 13, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            CurrentState = "confirmed",
+                            CurrentState = "delivered",
                             CustomerId = new Guid("feaa4b95-b34f-4c85-48b7-802e519396aa"),
                             OrderNumber = "ORD-UW-1013",
                             Phone = "+962790000013",
@@ -12326,7 +12327,7 @@ namespace TagerAI.DAL.Migrations
                             ConfirmedByAi = false,
                             ConversationId = new Guid("b671913d-42f0-1ab3-af84-22ce4da92edb"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 14, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            CurrentState = "preparing",
+                            CurrentState = "complete",
                             CustomerId = new Guid("b9da2a4c-1492-94f9-5b5d-df490beea382"),
                             OrderNumber = "ORD-UW-1014",
                             Phone = "+962790000014",
@@ -12346,7 +12347,7 @@ namespace TagerAI.DAL.Migrations
                             ConfirmedByAi = true,
                             ConversationId = new Guid("092696e9-ee34-6bc0-0cd6-2307be061b0d"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 15, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            CurrentState = "ready",
+                            CurrentState = "cancelled",
                             CustomerId = new Guid("b59181aa-7a32-2fba-2bc1-968136f36bd2"),
                             OrderNumber = "ORD-UW-1015",
                             Phone = "+962790000015",
@@ -12362,12 +12363,11 @@ namespace TagerAI.DAL.Migrations
                             Id = new Guid("000a759e-3018-b0a6-bbab-4332b2348651"),
                             AssignedTo = new Guid("863208bf-9801-e337-f3ff-0dadc657b2cc"),
                             City = "Salt",
-                            ConfirmationSent = true,
-                            ConfirmationSentAt = new DateTimeOffset(new DateTime(2026, 1, 1, 2, 40, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            ConfirmationSent = false,
                             ConfirmedByAi = false,
                             ConversationId = new Guid("30e4fa63-4282-7968-720b-26f06bf84480"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 16, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            CurrentState = "shipped",
+                            CurrentState = "received",
                             CustomerId = new Guid("0ff13cac-d104-e7ba-46da-0dd1fb989648"),
                             OrderNumber = "ORD-UW-1016",
                             Phone = "+962790000016",
@@ -12387,7 +12387,7 @@ namespace TagerAI.DAL.Migrations
                             ConfirmedByAi = true,
                             ConversationId = new Guid("f5b138d9-c7aa-4f29-05e2-55c93f01329a"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 17, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            CurrentState = "cancelled",
+                            CurrentState = "confirmed",
                             CustomerId = new Guid("e0545565-8307-64eb-1467-19812c23b81d"),
                             OrderNumber = "ORD-UW-1017",
                             Phone = "+962790000017",
@@ -12402,11 +12402,12 @@ namespace TagerAI.DAL.Migrations
                             Id = new Guid("ccd40b4a-a7d7-35f4-92fd-6c38fb5fc8b6"),
                             AssignedTo = new Guid("863208bf-9801-e337-f3ff-0dadc657b2cc"),
                             City = "Zarqa",
-                            ConfirmationSent = false,
+                            ConfirmationSent = true,
+                            ConfirmationSentAt = new DateTimeOffset(new DateTime(2026, 1, 1, 3, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             ConfirmedByAi = false,
                             ConversationId = new Guid("c56102f1-e39b-368d-0a22-85afcbbdde3b"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 18, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            CurrentState = "received",
+                            CurrentState = "preparing",
                             CustomerId = new Guid("5d16c051-14a5-6570-70e5-2a785964b8bf"),
                             OrderNumber = "ORD-UW-1018",
                             Phone = "+962790000018",
@@ -12426,7 +12427,7 @@ namespace TagerAI.DAL.Migrations
                             ConfirmedByAi = true,
                             ConversationId = new Guid("9985a297-9312-c752-bcf5-46901967aa1f"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 19, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            CurrentState = "confirmed",
+                            CurrentState = "ready",
                             CustomerId = new Guid("bd44fe85-2fc1-74d0-82e7-374ede268f45"),
                             OrderNumber = "ORD-UW-1019",
                             Phone = "+962790000019",
@@ -12446,7 +12447,7 @@ namespace TagerAI.DAL.Migrations
                             ConfirmedByAi = false,
                             ConversationId = new Guid("24316328-e66b-53fe-cba1-02edb9c6da4d"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 20, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            CurrentState = "preparing",
+                            CurrentState = "shipped",
                             CustomerId = new Guid("791a9099-d9c0-683f-39a8-ec355f7a4d4d"),
                             OrderNumber = "ORD-UW-1020",
                             Phone = "+962790000020",
@@ -12467,7 +12468,7 @@ namespace TagerAI.DAL.Migrations
                             ConfirmedByAi = true,
                             ConversationId = new Guid("8061d83d-a379-7700-34f7-41f8747ae2ca"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 21, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            CurrentState = "ready",
+                            CurrentState = "delivered",
                             CustomerId = new Guid("9232eee2-3001-4836-3737-dd0c52d415fe"),
                             OrderNumber = "ORD-UW-1021",
                             Phone = "+962790000021",
@@ -12487,7 +12488,7 @@ namespace TagerAI.DAL.Migrations
                             ConfirmedByAi = false,
                             ConversationId = new Guid("fd3a646d-907b-7e71-d5dd-438ed002e5f6"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 22, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            CurrentState = "shipped",
+                            CurrentState = "complete",
                             CustomerId = new Guid("228ae14e-ff6e-8d59-6162-a212a779718a"),
                             OrderNumber = "ORD-UW-1022",
                             Phone = "+962790000022",
@@ -12627,7 +12628,7 @@ namespace TagerAI.DAL.Migrations
                             ConfirmedByAi = true,
                             ConversationId = new Guid("56f069d2-af68-2190-08e0-0ce5fc91dbb2"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 5, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            CurrentState = "cancelled",
+                            CurrentState = "delivered",
                             CustomerId = new Guid("b2a8b119-cebf-a023-4f53-a8dcbb5c63be"),
                             OrderNumber = "ORD-UW-1029",
                             Phone = "+962790000004",
@@ -12642,11 +12643,12 @@ namespace TagerAI.DAL.Migrations
                             Id = new Guid("06ebff82-6b6e-7eff-06e3-72e697cef7a3"),
                             AssignedTo = new Guid("863208bf-9801-e337-f3ff-0dadc657b2cc"),
                             City = "Amman",
-                            ConfirmationSent = false,
+                            ConfirmationSent = true,
+                            ConfirmationSentAt = new DateTimeOffset(new DateTime(2026, 1, 1, 5, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             ConfirmedByAi = false,
                             ConversationId = new Guid("f7203f7b-c639-89bf-58a1-3976cf09ef0a"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 6, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            CurrentState = "received",
+                            CurrentState = "complete",
                             CustomerId = new Guid("0c962e85-b92e-46d9-68ce-60c72a8811dd"),
                             OrderNumber = "ORD-UW-1030",
                             Phone = "+962790000005",
@@ -12667,7 +12669,7 @@ namespace TagerAI.DAL.Migrations
                             ConfirmedByAi = true,
                             ConversationId = new Guid("20344b81-c1d4-3bfe-8eda-34d40cd944d8"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 7, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            CurrentState = "confirmed",
+                            CurrentState = "cancelled",
                             CustomerId = new Guid("6dcefc39-6d05-52b1-a1d8-1531392dff45"),
                             OrderNumber = "ORD-UW-1031",
                             Phone = "+962790000006",
@@ -12682,12 +12684,11 @@ namespace TagerAI.DAL.Migrations
                             Id = new Guid("caa25865-a20f-ec46-7c37-01701192191c"),
                             AssignedTo = new Guid("863208bf-9801-e337-f3ff-0dadc657b2cc"),
                             City = "Irbid",
-                            ConfirmationSent = true,
-                            ConfirmationSentAt = new DateTimeOffset(new DateTime(2026, 1, 1, 5, 20, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            ConfirmationSent = false,
                             ConfirmedByAi = false,
                             ConversationId = new Guid("87d7b852-3b19-8848-ea89-73d937f685d6"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 8, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            CurrentState = "preparing",
+                            CurrentState = "received",
                             CustomerId = new Guid("0e70c61e-ae0a-a75e-69f2-351c6add70db"),
                             OrderNumber = "ORD-UW-1032",
                             Phone = "+962790000007",
@@ -12707,7 +12708,7 @@ namespace TagerAI.DAL.Migrations
                             ConfirmedByAi = true,
                             ConversationId = new Guid("677e6f5f-93a2-b23b-def1-40234e5fc48a"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            CurrentState = "ready",
+                            CurrentState = "confirmed",
                             CustomerId = new Guid("fc625fd6-d9c8-260b-c239-9327fe9e9c66"),
                             OrderNumber = "ORD-UW-1033",
                             Phone = "+962790000008",
@@ -12727,7 +12728,7 @@ namespace TagerAI.DAL.Migrations
                             ConfirmedByAi = false,
                             ConversationId = new Guid("63e6469b-6c08-e7a2-acfb-abbb8ac9ba02"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 10, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            CurrentState = "shipped",
+                            CurrentState = "preparing",
                             CustomerId = new Guid("36981f30-9b6a-eb5c-5b07-700eaf66f2e0"),
                             OrderNumber = "ORD-UW-1034",
                             Phone = "+962790000009",
@@ -12747,7 +12748,7 @@ namespace TagerAI.DAL.Migrations
                             ConfirmedByAi = true,
                             ConversationId = new Guid("6adb75f7-2766-c772-c9d5-1f4304a4db98"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 11, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            CurrentState = "cancelled",
+                            CurrentState = "ready",
                             CustomerId = new Guid("f7b0a26b-a7d5-0dca-2a3b-4941d7e25a92"),
                             OrderNumber = "ORD-UW-1035",
                             Phone = "+962790000010",
@@ -12763,11 +12764,12 @@ namespace TagerAI.DAL.Migrations
                             Id = new Guid("afa62152-eaa1-da9e-975e-aab354782776"),
                             AssignedTo = new Guid("863208bf-9801-e337-f3ff-0dadc657b2cc"),
                             City = "Salt",
-                            ConfirmationSent = false,
+                            ConfirmationSent = true,
+                            ConfirmationSentAt = new DateTimeOffset(new DateTime(2026, 1, 1, 6, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             ConfirmedByAi = false,
                             ConversationId = new Guid("b84b6a84-83a5-7ea0-f9f6-188f4f7f73ea"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 12, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            CurrentState = "received",
+                            CurrentState = "shipped",
                             CustomerId = new Guid("c0484ef3-9376-a3c6-1779-930f590ba11d"),
                             OrderNumber = "ORD-UW-1036",
                             Phone = "+962790000011",
@@ -12787,7 +12789,7 @@ namespace TagerAI.DAL.Migrations
                             ConfirmedByAi = true,
                             ConversationId = new Guid("778d46a7-4013-67ec-35e0-18cf25e9359f"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 13, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            CurrentState = "confirmed",
+                            CurrentState = "delivered",
                             CustomerId = new Guid("d55cf270-8812-b2a3-ea54-48d0c3fc403a"),
                             OrderNumber = "ORD-UW-1037",
                             Phone = "+962790000012",
@@ -12807,7 +12809,7 @@ namespace TagerAI.DAL.Migrations
                             ConfirmedByAi = false,
                             ConversationId = new Guid("e11f5040-3b25-f19e-833a-0143b8dc1f3c"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 14, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            CurrentState = "preparing",
+                            CurrentState = "complete",
                             CustomerId = new Guid("feaa4b95-b34f-4c85-48b7-802e519396aa"),
                             OrderNumber = "ORD-UW-1038",
                             Phone = "+962790000013",
@@ -12827,7 +12829,7 @@ namespace TagerAI.DAL.Migrations
                             ConfirmedByAi = true,
                             ConversationId = new Guid("b671913d-42f0-1ab3-af84-22ce4da92edb"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 15, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            CurrentState = "ready",
+                            CurrentState = "cancelled",
                             CustomerId = new Guid("b9da2a4c-1492-94f9-5b5d-df490beea382"),
                             OrderNumber = "ORD-UW-1039",
                             Phone = "+962790000014",
@@ -12948,7 +12950,7 @@ namespace TagerAI.DAL.Migrations
                             ConfirmedByAi = false,
                             ConversationId = new Guid("a44eb6d5-027b-5ce4-aa5d-ab1369f4350a"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 5, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            CurrentState = "cancelled",
+                            CurrentState = "delivered",
                             CustomerId = new Guid("a31506ca-8ddf-1c12-9140-ad192d48cc47"),
                             OrderNumber = "ORD-EA-1005",
                             Phone = "+962780000005",
@@ -12963,11 +12965,12 @@ namespace TagerAI.DAL.Migrations
                             Id = new Guid("f37e8822-019a-4689-f118-c817e147e4c6"),
                             AssignedTo = new Guid("4bafb812-64aa-4d68-013e-0170493d5cd9"),
                             City = "Aqaba",
-                            ConfirmationSent = false,
+                            ConfirmationSent = true,
+                            ConfirmationSentAt = new DateTimeOffset(new DateTime(2026, 1, 1, 1, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             ConfirmedByAi = false,
                             ConversationId = new Guid("9c66dfb3-e61c-f59d-d4b6-88c2390346a6"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 6, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            CurrentState = "received",
+                            CurrentState = "complete",
                             CustomerId = new Guid("8abc019d-b95f-dec0-2916-8cd2ecf5634f"),
                             OrderNumber = "ORD-EA-1006",
                             Phone = "+962780000006",
@@ -12987,7 +12990,7 @@ namespace TagerAI.DAL.Migrations
                             ConfirmedByAi = false,
                             ConversationId = new Guid("b4499eff-907e-ec19-d7bc-951542f431d4"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 7, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            CurrentState = "confirmed",
+                            CurrentState = "cancelled",
                             CustomerId = new Guid("735dc9a1-8d2d-c02d-c8ea-7bc486683358"),
                             OrderNumber = "ORD-EA-1007",
                             Phone = "+962780000007",
@@ -13002,12 +13005,11 @@ namespace TagerAI.DAL.Migrations
                             Id = new Guid("52fec703-a30d-a8f1-0102-3fbfed21a877"),
                             AssignedTo = new Guid("4bafb812-64aa-4d68-013e-0170493d5cd9"),
                             City = "Zarqa",
-                            ConfirmationSent = true,
-                            ConfirmationSentAt = new DateTimeOffset(new DateTime(2026, 1, 1, 1, 20, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            ConfirmationSent = false,
                             ConfirmedByAi = false,
                             ConversationId = new Guid("a9f8a6b9-3edd-0350-db1a-f5d0e244b028"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 8, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            CurrentState = "preparing",
+                            CurrentState = "received",
                             CustomerId = new Guid("e1f999df-0088-91b8-769f-9c10ceebc199"),
                             OrderNumber = "ORD-EA-1008",
                             Phone = "+962780000008",
@@ -13028,7 +13030,7 @@ namespace TagerAI.DAL.Migrations
                             ConfirmedByAi = false,
                             ConversationId = new Guid("65e8eba0-18f2-65f5-5587-3bf1543f1855"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            CurrentState = "ready",
+                            CurrentState = "confirmed",
                             CustomerId = new Guid("c28e566b-83fb-3a6d-5c7e-08a1e23166c7"),
                             OrderNumber = "ORD-EA-1009",
                             Phone = "+962780000009",
@@ -13048,7 +13050,7 @@ namespace TagerAI.DAL.Migrations
                             ConfirmedByAi = false,
                             ConversationId = new Guid("cb7d42a5-6e11-de9b-a8c7-4420ed7d48bd"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 10, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            CurrentState = "shipped",
+                            CurrentState = "preparing",
                             CustomerId = new Guid("2e894a66-50fb-db07-fbae-7c9d93dee365"),
                             OrderNumber = "ORD-EA-1010",
                             Phone = "+962780000010",
@@ -13068,7 +13070,7 @@ namespace TagerAI.DAL.Migrations
                             ConfirmedByAi = false,
                             ConversationId = new Guid("51ce34f4-b7ea-d979-5c9f-127bc35683fa"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 11, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            CurrentState = "cancelled",
+                            CurrentState = "ready",
                             CustomerId = new Guid("11519e6d-c87f-f47e-e519-d0691eb25f52"),
                             OrderNumber = "ORD-EA-1011",
                             Phone = "+962780000011",
@@ -13083,11 +13085,12 @@ namespace TagerAI.DAL.Migrations
                             Id = new Guid("78a291cf-cb51-92c7-7f03-5353a24bf8de"),
                             AssignedTo = new Guid("4bafb812-64aa-4d68-013e-0170493d5cd9"),
                             City = "Amman",
-                            ConfirmationSent = false,
+                            ConfirmationSent = true,
+                            ConfirmationSentAt = new DateTimeOffset(new DateTime(2026, 1, 1, 2, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             ConfirmedByAi = false,
                             ConversationId = new Guid("05080f6d-390e-2514-6c62-a5ccfb1f4636"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 12, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            CurrentState = "received",
+                            CurrentState = "shipped",
                             CustomerId = new Guid("fe675269-91b6-043a-c75e-c5001e91b593"),
                             OrderNumber = "ORD-EA-1012",
                             Phone = "+962780000012",
@@ -13108,7 +13111,7 @@ namespace TagerAI.DAL.Migrations
                             ConfirmedByAi = false,
                             ConversationId = new Guid("98288d4f-3e27-3ed3-e52f-c7a768a62835"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 13, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            CurrentState = "confirmed",
+                            CurrentState = "delivered",
                             CustomerId = new Guid("a41be320-e897-3b8a-eed4-847c8b5add5c"),
                             OrderNumber = "ORD-EA-1013",
                             Phone = "+962780000013",
@@ -13128,7 +13131,7 @@ namespace TagerAI.DAL.Migrations
                             ConfirmedByAi = false,
                             ConversationId = new Guid("8e75ce95-9674-7376-7c1b-edb5b3d48cd0"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 14, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            CurrentState = "preparing",
+                            CurrentState = "complete",
                             CustomerId = new Guid("7451a6e3-4654-133d-c619-a3c0899f9b14"),
                             OrderNumber = "ORD-EA-1014",
                             Phone = "+962780000014",
@@ -13148,7 +13151,7 @@ namespace TagerAI.DAL.Migrations
                             ConfirmedByAi = false,
                             ConversationId = new Guid("a2eb0c9a-995a-3934-6e69-c719945b5835"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 15, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            CurrentState = "ready",
+                            CurrentState = "cancelled",
                             CustomerId = new Guid("82ae19f2-2b6c-0b61-df3a-c7cec1a8a86c"),
                             OrderNumber = "ORD-EA-1015",
                             Phone = "+962780000015",
@@ -13163,12 +13166,11 @@ namespace TagerAI.DAL.Migrations
                             Id = new Guid("57e22560-3d67-030d-3d56-6429438452fc"),
                             AssignedTo = new Guid("4bafb812-64aa-4d68-013e-0170493d5cd9"),
                             City = "Aqaba",
-                            ConfirmationSent = true,
-                            ConfirmationSentAt = new DateTimeOffset(new DateTime(2026, 1, 1, 2, 40, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            ConfirmationSent = false,
                             ConfirmedByAi = false,
                             ConversationId = new Guid("af10f55f-e790-b015-701a-392122b015fb"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 16, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            CurrentState = "shipped",
+                            CurrentState = "received",
                             CustomerId = new Guid("4722eb4e-5e34-0c91-f3e0-75a84ff04da5"),
                             OrderNumber = "ORD-EA-1016",
                             Phone = "+962780000016",
@@ -13189,7 +13191,7 @@ namespace TagerAI.DAL.Migrations
                             ConfirmedByAi = false,
                             ConversationId = new Guid("375dc9f4-30f6-438f-abc4-f9a049af4664"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 17, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            CurrentState = "cancelled",
+                            CurrentState = "confirmed",
                             CustomerId = new Guid("69ae50c3-3801-dd0f-67a5-80263b1bc9fe"),
                             OrderNumber = "ORD-EA-1017",
                             Phone = "+962780000017",
@@ -13204,11 +13206,12 @@ namespace TagerAI.DAL.Migrations
                             Id = new Guid("6e31136c-3cbc-f4f0-726e-faf16cd0735c"),
                             AssignedTo = new Guid("4bafb812-64aa-4d68-013e-0170493d5cd9"),
                             City = "Zarqa",
-                            ConfirmationSent = false,
+                            ConfirmationSent = true,
+                            ConfirmationSentAt = new DateTimeOffset(new DateTime(2026, 1, 1, 3, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             ConfirmedByAi = false,
                             ConversationId = new Guid("b9ca5498-f95e-a31a-8c40-286523760cc1"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 18, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            CurrentState = "received",
+                            CurrentState = "preparing",
                             CustomerId = new Guid("d8136e7b-6b46-428a-1f38-8ebf207c8b02"),
                             OrderNumber = "ORD-EA-1018",
                             Phone = "+962780000018",
@@ -13228,7 +13231,7 @@ namespace TagerAI.DAL.Migrations
                             ConfirmedByAi = false,
                             ConversationId = new Guid("71fe0b1a-de72-ff6c-bcca-59f29b594c31"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 19, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            CurrentState = "confirmed",
+                            CurrentState = "ready",
                             CustomerId = new Guid("702734ce-0eaa-68d8-645c-a3edc3f6f4e7"),
                             OrderNumber = "ORD-EA-1019",
                             Phone = "+962780000019",
@@ -13248,7 +13251,7 @@ namespace TagerAI.DAL.Migrations
                             ConfirmedByAi = false,
                             ConversationId = new Guid("baeebf14-2e3e-46dc-f898-fd7ebe235589"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 20, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            CurrentState = "preparing",
+                            CurrentState = "shipped",
                             CustomerId = new Guid("d5e48769-1883-5585-ddde-d73012e50da7"),
                             OrderNumber = "ORD-EA-1020",
                             Phone = "+962780000020",
@@ -13269,7 +13272,7 @@ namespace TagerAI.DAL.Migrations
                             ConfirmedByAi = false,
                             ConversationId = new Guid("78e69767-dfab-dcac-1fe4-3b2ed1b9f343"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 21, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            CurrentState = "ready",
+                            CurrentState = "delivered",
                             CustomerId = new Guid("a5560930-ed2b-eed5-c246-5530e292388c"),
                             OrderNumber = "ORD-EA-1021",
                             Phone = "+962780000021",
@@ -13289,7 +13292,7 @@ namespace TagerAI.DAL.Migrations
                             ConfirmedByAi = false,
                             ConversationId = new Guid("6ce31133-5c76-3def-20cc-14995c15b48d"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 22, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            CurrentState = "shipped",
+                            CurrentState = "complete",
                             CustomerId = new Guid("08c7d7b7-4d25-2533-516f-a7420e2defe6"),
                             OrderNumber = "ORD-EA-1022",
                             Phone = "+962780000022",
@@ -13430,7 +13433,7 @@ namespace TagerAI.DAL.Migrations
                             ConfirmedByAi = false,
                             ConversationId = new Guid("50c3639f-a671-fb4a-18d8-612e3c48f677"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 5, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            CurrentState = "cancelled",
+                            CurrentState = "delivered",
                             CustomerId = new Guid("224c8b20-2d43-ae2a-4948-30207cb20295"),
                             OrderNumber = "ORD-EA-1029",
                             Phone = "+962780000004",
@@ -13445,11 +13448,12 @@ namespace TagerAI.DAL.Migrations
                             Id = new Guid("15ec2b9a-0c91-b9bf-a460-1b90e200b494"),
                             AssignedTo = new Guid("4bafb812-64aa-4d68-013e-0170493d5cd9"),
                             City = "Amman",
-                            ConfirmationSent = false,
+                            ConfirmationSent = true,
+                            ConfirmationSentAt = new DateTimeOffset(new DateTime(2026, 1, 1, 5, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             ConfirmedByAi = false,
                             ConversationId = new Guid("a44eb6d5-027b-5ce4-aa5d-ab1369f4350a"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 6, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            CurrentState = "received",
+                            CurrentState = "complete",
                             CustomerId = new Guid("a31506ca-8ddf-1c12-9140-ad192d48cc47"),
                             OrderNumber = "ORD-EA-1030",
                             Phone = "+962780000005",
@@ -13469,7 +13473,7 @@ namespace TagerAI.DAL.Migrations
                             ConfirmedByAi = false,
                             ConversationId = new Guid("9c66dfb3-e61c-f59d-d4b6-88c2390346a6"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 7, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            CurrentState = "confirmed",
+                            CurrentState = "cancelled",
                             CustomerId = new Guid("8abc019d-b95f-dec0-2916-8cd2ecf5634f"),
                             OrderNumber = "ORD-EA-1031",
                             Phone = "+962780000006",
@@ -13484,12 +13488,11 @@ namespace TagerAI.DAL.Migrations
                             Id = new Guid("476caf48-854c-a494-a65a-3a73223b1d67"),
                             AssignedTo = new Guid("4bafb812-64aa-4d68-013e-0170493d5cd9"),
                             City = "Amman",
-                            ConfirmationSent = true,
-                            ConfirmationSentAt = new DateTimeOffset(new DateTime(2026, 1, 1, 5, 20, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            ConfirmationSent = false,
                             ConfirmedByAi = false,
                             ConversationId = new Guid("b4499eff-907e-ec19-d7bc-951542f431d4"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 8, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            CurrentState = "preparing",
+                            CurrentState = "received",
                             CustomerId = new Guid("735dc9a1-8d2d-c02d-c8ea-7bc486683358"),
                             OrderNumber = "ORD-EA-1032",
                             Phone = "+962780000007",
@@ -13510,7 +13513,7 @@ namespace TagerAI.DAL.Migrations
                             ConfirmedByAi = false,
                             ConversationId = new Guid("a9f8a6b9-3edd-0350-db1a-f5d0e244b028"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            CurrentState = "ready",
+                            CurrentState = "confirmed",
                             CustomerId = new Guid("e1f999df-0088-91b8-769f-9c10ceebc199"),
                             OrderNumber = "ORD-EA-1033",
                             Phone = "+962780000008",
@@ -13530,7 +13533,7 @@ namespace TagerAI.DAL.Migrations
                             ConfirmedByAi = false,
                             ConversationId = new Guid("65e8eba0-18f2-65f5-5587-3bf1543f1855"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 10, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            CurrentState = "shipped",
+                            CurrentState = "preparing",
                             CustomerId = new Guid("c28e566b-83fb-3a6d-5c7e-08a1e23166c7"),
                             OrderNumber = "ORD-EA-1034",
                             Phone = "+962780000009",
@@ -13550,7 +13553,7 @@ namespace TagerAI.DAL.Migrations
                             ConfirmedByAi = false,
                             ConversationId = new Guid("cb7d42a5-6e11-de9b-a8c7-4420ed7d48bd"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 11, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            CurrentState = "cancelled",
+                            CurrentState = "ready",
                             CustomerId = new Guid("2e894a66-50fb-db07-fbae-7c9d93dee365"),
                             OrderNumber = "ORD-EA-1035",
                             Phone = "+962780000010",
@@ -13565,11 +13568,12 @@ namespace TagerAI.DAL.Migrations
                             Id = new Guid("63167d09-770d-20e0-9ebf-48050dab2406"),
                             AssignedTo = new Guid("4bafb812-64aa-4d68-013e-0170493d5cd9"),
                             City = "Aqaba",
-                            ConfirmationSent = false,
+                            ConfirmationSent = true,
+                            ConfirmationSentAt = new DateTimeOffset(new DateTime(2026, 1, 1, 6, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             ConfirmedByAi = false,
                             ConversationId = new Guid("51ce34f4-b7ea-d979-5c9f-127bc35683fa"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 12, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            CurrentState = "received",
+                            CurrentState = "shipped",
                             CustomerId = new Guid("11519e6d-c87f-f47e-e519-d0691eb25f52"),
                             OrderNumber = "ORD-EA-1036",
                             Phone = "+962780000011",
@@ -13590,7 +13594,7 @@ namespace TagerAI.DAL.Migrations
                             ConfirmedByAi = false,
                             ConversationId = new Guid("05080f6d-390e-2514-6c62-a5ccfb1f4636"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 13, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            CurrentState = "confirmed",
+                            CurrentState = "delivered",
                             CustomerId = new Guid("fe675269-91b6-043a-c75e-c5001e91b593"),
                             OrderNumber = "ORD-EA-1037",
                             Phone = "+962780000012",
@@ -13610,7 +13614,7 @@ namespace TagerAI.DAL.Migrations
                             ConfirmedByAi = false,
                             ConversationId = new Guid("98288d4f-3e27-3ed3-e52f-c7a768a62835"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 14, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            CurrentState = "preparing",
+                            CurrentState = "complete",
                             CustomerId = new Guid("a41be320-e897-3b8a-eed4-847c8b5add5c"),
                             OrderNumber = "ORD-EA-1038",
                             Phone = "+962780000013",
@@ -13630,7 +13634,7 @@ namespace TagerAI.DAL.Migrations
                             ConfirmedByAi = false,
                             ConversationId = new Guid("8e75ce95-9674-7376-7c1b-edb5b3d48cd0"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 15, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            CurrentState = "ready",
+                            CurrentState = "cancelled",
                             CustomerId = new Guid("7451a6e3-4654-133d-c619-a3c0899f9b14"),
                             OrderNumber = "ORD-EA-1039",
                             Phone = "+962780000014",
@@ -17544,10 +17548,58 @@ namespace TagerAI.DAL.Migrations
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 5, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FromStatus = "received",
-                            Note = "Order cancelled as requested by customer.",
+                            Note = "Order confirmed.",
                             OrderId = new Guid("3491f8fc-04a6-b662-2c53-79f99b9ced5f"),
                             TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
-                            ToStatus = "cancelled"
+                            ToStatus = "confirmed"
+                        },
+                        new
+                        {
+                            Id = new Guid("31b45bc7-a707-f78e-a55a-46acaaf49889"),
+                            ChangedBy = new Guid("9355da34-06da-3d2f-c941-e3a91c8078db"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 5, 30, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "confirmed",
+                            Note = "Preparing items.",
+                            OrderId = new Guid("3491f8fc-04a6-b662-2c53-79f99b9ced5f"),
+                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
+                            ToStatus = "preparing"
+                        },
+                        new
+                        {
+                            Id = new Guid("66c0c25d-a011-dd9a-63ea-7f68a9a0ed90"),
+                            ChangedBy = new Guid("9355da34-06da-3d2f-c941-e3a91c8078db"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 5, 45, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "preparing",
+                            Note = "Order is fully packed.",
+                            OrderId = new Guid("3491f8fc-04a6-b662-2c53-79f99b9ced5f"),
+                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
+                            ToStatus = "ready"
+                        },
+                        new
+                        {
+                            Id = new Guid("c951a8e2-8ee9-be1a-eddf-6bef81659927"),
+                            ChangedBy = new Guid("9355da34-06da-3d2f-c941-e3a91c8078db"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 6, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "ready",
+                            Note = "Handed over to courier.",
+                            OrderId = new Guid("3491f8fc-04a6-b662-2c53-79f99b9ced5f"),
+                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
+                            ToStatus = "shipped"
+                        },
+                        new
+                        {
+                            Id = new Guid("9308b8f7-645d-72f0-3714-e0991f724519"),
+                            ChangedBy = new Guid("9355da34-06da-3d2f-c941-e3a91c8078db"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 6, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "shipped",
+                            Note = "Package delivered to customer.",
+                            OrderId = new Guid("3491f8fc-04a6-b662-2c53-79f99b9ced5f"),
+                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
+                            ToStatus = "delivered"
                         },
                         new
                         {
@@ -17555,10 +17607,82 @@ namespace TagerAI.DAL.Migrations
                             ChangedBy = new Guid("863208bf-9801-e337-f3ff-0dadc657b2cc"),
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 6, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            Note = "Order received in system.",
+                            Note = "Order received.",
                             OrderId = new Guid("d9a5deca-dee9-29c6-f970-47d8e33a31be"),
                             TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
                             ToStatus = "received"
+                        },
+                        new
+                        {
+                            Id = new Guid("ea38a341-aa57-175d-5da9-73db7e7cab36"),
+                            ChangedBy = new Guid("863208bf-9801-e337-f3ff-0dadc657b2cc"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 6, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "received",
+                            Note = "Order confirmed.",
+                            OrderId = new Guid("d9a5deca-dee9-29c6-f970-47d8e33a31be"),
+                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
+                            ToStatus = "confirmed"
+                        },
+                        new
+                        {
+                            Id = new Guid("cc58d812-f034-f910-f844-e40fef5838e6"),
+                            ChangedBy = new Guid("863208bf-9801-e337-f3ff-0dadc657b2cc"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 6, 30, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "confirmed",
+                            Note = "Preparing items.",
+                            OrderId = new Guid("d9a5deca-dee9-29c6-f970-47d8e33a31be"),
+                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
+                            ToStatus = "preparing"
+                        },
+                        new
+                        {
+                            Id = new Guid("c623fd80-6fe6-8d1d-9d32-e79a48d81718"),
+                            ChangedBy = new Guid("863208bf-9801-e337-f3ff-0dadc657b2cc"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 6, 45, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "preparing",
+                            Note = "Order is fully packed.",
+                            OrderId = new Guid("d9a5deca-dee9-29c6-f970-47d8e33a31be"),
+                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
+                            ToStatus = "ready"
+                        },
+                        new
+                        {
+                            Id = new Guid("93ae2c23-a52e-8da0-7fd1-06f749ac4e51"),
+                            ChangedBy = new Guid("863208bf-9801-e337-f3ff-0dadc657b2cc"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 7, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "ready",
+                            Note = "Handed over to courier.",
+                            OrderId = new Guid("d9a5deca-dee9-29c6-f970-47d8e33a31be"),
+                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
+                            ToStatus = "shipped"
+                        },
+                        new
+                        {
+                            Id = new Guid("86f557ff-47d3-2da3-89fc-af09b24b2383"),
+                            ChangedBy = new Guid("863208bf-9801-e337-f3ff-0dadc657b2cc"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 7, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "shipped",
+                            Note = "Package delivered to customer.",
+                            OrderId = new Guid("d9a5deca-dee9-29c6-f970-47d8e33a31be"),
+                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
+                            ToStatus = "delivered"
+                        },
+                        new
+                        {
+                            Id = new Guid("cebff154-92e5-ace3-3957-66cbcef822ec"),
+                            ChangedBy = new Guid("863208bf-9801-e337-f3ff-0dadc657b2cc"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 7, 30, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "delivered",
+                            Note = "Order finalized and completed.",
+                            OrderId = new Guid("d9a5deca-dee9-29c6-f970-47d8e33a31be"),
+                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
+                            ToStatus = "complete"
                         },
                         new
                         {
@@ -17566,7 +17690,7 @@ namespace TagerAI.DAL.Migrations
                             ChangedBy = new Guid("9355da34-06da-3d2f-c941-e3a91c8078db"),
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 7, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            Note = "Order received in system.",
+                            Note = "Order received.",
                             OrderId = new Guid("e6e811a7-219f-6d5d-18f2-b37137ef9d62"),
                             TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
                             ToStatus = "received"
@@ -17578,10 +17702,10 @@ namespace TagerAI.DAL.Migrations
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 7, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FromStatus = "received",
-                            Note = "Order confirmed by agent.",
+                            Note = "Order cancelled as requested by customer.",
                             OrderId = new Guid("e6e811a7-219f-6d5d-18f2-b37137ef9d62"),
                             TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
-                            ToStatus = "confirmed"
+                            ToStatus = "cancelled"
                         },
                         new
                         {
@@ -17589,34 +17713,10 @@ namespace TagerAI.DAL.Migrations
                             ChangedBy = new Guid("863208bf-9801-e337-f3ff-0dadc657b2cc"),
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 8, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            Note = "Order received.",
+                            Note = "Order received in system.",
                             OrderId = new Guid("eff7dfc8-8493-0ad1-cb09-1e9afc09b22f"),
                             TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
                             ToStatus = "received"
-                        },
-                        new
-                        {
-                            Id = new Guid("ca6c5b83-08a6-d202-74c0-ba05f6c92f97"),
-                            ChangedBy = new Guid("863208bf-9801-e337-f3ff-0dadc657b2cc"),
-                            ChangedByAi = false,
-                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 8, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            FromStatus = "received",
-                            Note = "Order verified and confirmed.",
-                            OrderId = new Guid("eff7dfc8-8493-0ad1-cb09-1e9afc09b22f"),
-                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
-                            ToStatus = "confirmed"
-                        },
-                        new
-                        {
-                            Id = new Guid("69a34eae-fec4-bb13-b4b0-7dc037944a61"),
-                            ChangedBy = new Guid("863208bf-9801-e337-f3ff-0dadc657b2cc"),
-                            ChangedByAi = false,
-                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 8, 30, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            FromStatus = "confirmed",
-                            Note = "Order sent to warehouse for preparation.",
-                            OrderId = new Guid("eff7dfc8-8493-0ad1-cb09-1e9afc09b22f"),
-                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
-                            ToStatus = "preparing"
                         },
                         new
                         {
@@ -17624,7 +17724,7 @@ namespace TagerAI.DAL.Migrations
                             ChangedBy = new Guid("9355da34-06da-3d2f-c941-e3a91c8078db"),
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            Note = "Order received.",
+                            Note = "Order received in system.",
                             OrderId = new Guid("2e9691f1-6cf9-0511-3468-173c59533f58"),
                             TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
                             ToStatus = "received"
@@ -17636,34 +17736,10 @@ namespace TagerAI.DAL.Migrations
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 9, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FromStatus = "received",
-                            Note = "Order confirmed.",
+                            Note = "Order confirmed by agent.",
                             OrderId = new Guid("2e9691f1-6cf9-0511-3468-173c59533f58"),
                             TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
                             ToStatus = "confirmed"
-                        },
-                        new
-                        {
-                            Id = new Guid("23ee1937-92a6-014e-7656-d4fdcb23bb4a"),
-                            ChangedBy = new Guid("9355da34-06da-3d2f-c941-e3a91c8078db"),
-                            ChangedByAi = false,
-                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 9, 30, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            FromStatus = "confirmed",
-                            Note = "Preparing items.",
-                            OrderId = new Guid("2e9691f1-6cf9-0511-3468-173c59533f58"),
-                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
-                            ToStatus = "preparing"
-                        },
-                        new
-                        {
-                            Id = new Guid("d93feb80-754f-e948-8175-0048a0e572f7"),
-                            ChangedBy = new Guid("9355da34-06da-3d2f-c941-e3a91c8078db"),
-                            ChangedByAi = false,
-                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 9, 45, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            FromStatus = "preparing",
-                            Note = "Order packed and ready for carrier.",
-                            OrderId = new Guid("2e9691f1-6cf9-0511-3468-173c59533f58"),
-                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
-                            ToStatus = "ready"
                         },
                         new
                         {
@@ -17683,7 +17759,7 @@ namespace TagerAI.DAL.Migrations
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 10, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FromStatus = "received",
-                            Note = "Order confirmed.",
+                            Note = "Order verified and confirmed.",
                             OrderId = new Guid("3dd92046-6053-d23f-3da1-db4f1729697f"),
                             TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
                             ToStatus = "confirmed"
@@ -17695,34 +17771,10 @@ namespace TagerAI.DAL.Migrations
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 10, 30, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FromStatus = "confirmed",
-                            Note = "Preparing items.",
+                            Note = "Order sent to warehouse for preparation.",
                             OrderId = new Guid("3dd92046-6053-d23f-3da1-db4f1729697f"),
                             TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
                             ToStatus = "preparing"
-                        },
-                        new
-                        {
-                            Id = new Guid("2ed7f90b-119c-26f2-f5c9-af24069e95ad"),
-                            ChangedBy = new Guid("863208bf-9801-e337-f3ff-0dadc657b2cc"),
-                            ChangedByAi = false,
-                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 10, 45, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            FromStatus = "preparing",
-                            Note = "Order is fully packed.",
-                            OrderId = new Guid("3dd92046-6053-d23f-3da1-db4f1729697f"),
-                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
-                            ToStatus = "ready"
-                        },
-                        new
-                        {
-                            Id = new Guid("be3e66ae-8deb-035b-a845-5cf5aa4956a8"),
-                            ChangedBy = new Guid("863208bf-9801-e337-f3ff-0dadc657b2cc"),
-                            ChangedByAi = false,
-                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 11, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            FromStatus = "ready",
-                            Note = "Handed over to courier. Tracking number generated.",
-                            OrderId = new Guid("3dd92046-6053-d23f-3da1-db4f1729697f"),
-                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
-                            ToStatus = "shipped"
                         },
                         new
                         {
@@ -17742,10 +17794,34 @@ namespace TagerAI.DAL.Migrations
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 11, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FromStatus = "received",
-                            Note = "Order cancelled as requested by customer.",
+                            Note = "Order confirmed.",
                             OrderId = new Guid("a85e5145-8315-5786-7e16-06ab2e46ea6d"),
                             TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
-                            ToStatus = "cancelled"
+                            ToStatus = "confirmed"
+                        },
+                        new
+                        {
+                            Id = new Guid("b8742aa0-908e-6634-67b5-b7b8b1dacc8f"),
+                            ChangedBy = new Guid("9355da34-06da-3d2f-c941-e3a91c8078db"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 11, 30, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "confirmed",
+                            Note = "Preparing items.",
+                            OrderId = new Guid("a85e5145-8315-5786-7e16-06ab2e46ea6d"),
+                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
+                            ToStatus = "preparing"
+                        },
+                        new
+                        {
+                            Id = new Guid("4f679ec2-8e31-eb5c-c2da-f0c92bc771d0"),
+                            ChangedBy = new Guid("9355da34-06da-3d2f-c941-e3a91c8078db"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 11, 45, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "preparing",
+                            Note = "Order packed and ready for carrier.",
+                            OrderId = new Guid("a85e5145-8315-5786-7e16-06ab2e46ea6d"),
+                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
+                            ToStatus = "ready"
                         },
                         new
                         {
@@ -17753,10 +17829,58 @@ namespace TagerAI.DAL.Migrations
                             ChangedBy = new Guid("863208bf-9801-e337-f3ff-0dadc657b2cc"),
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 12, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            Note = "Order received in system.",
+                            Note = "Order received.",
                             OrderId = new Guid("001d5e55-ceb8-017a-9ddd-9789e6d19dd4"),
                             TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
                             ToStatus = "received"
+                        },
+                        new
+                        {
+                            Id = new Guid("8c17fc09-1f05-ee5c-1ee6-5e5f0a47530e"),
+                            ChangedBy = new Guid("863208bf-9801-e337-f3ff-0dadc657b2cc"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 12, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "received",
+                            Note = "Order confirmed.",
+                            OrderId = new Guid("001d5e55-ceb8-017a-9ddd-9789e6d19dd4"),
+                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
+                            ToStatus = "confirmed"
+                        },
+                        new
+                        {
+                            Id = new Guid("41a4dea9-6cba-8339-2e06-fc8620297f60"),
+                            ChangedBy = new Guid("863208bf-9801-e337-f3ff-0dadc657b2cc"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 12, 30, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "confirmed",
+                            Note = "Preparing items.",
+                            OrderId = new Guid("001d5e55-ceb8-017a-9ddd-9789e6d19dd4"),
+                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
+                            ToStatus = "preparing"
+                        },
+                        new
+                        {
+                            Id = new Guid("bcfe4f59-a4aa-312a-f3b1-77bb8f2a6d04"),
+                            ChangedBy = new Guid("863208bf-9801-e337-f3ff-0dadc657b2cc"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 12, 45, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "preparing",
+                            Note = "Order is fully packed.",
+                            OrderId = new Guid("001d5e55-ceb8-017a-9ddd-9789e6d19dd4"),
+                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
+                            ToStatus = "ready"
+                        },
+                        new
+                        {
+                            Id = new Guid("7289971d-32fd-d971-227f-d285d2b005e0"),
+                            ChangedBy = new Guid("863208bf-9801-e337-f3ff-0dadc657b2cc"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 13, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "ready",
+                            Note = "Handed over to courier. Tracking number generated.",
+                            OrderId = new Guid("001d5e55-ceb8-017a-9ddd-9789e6d19dd4"),
+                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
+                            ToStatus = "shipped"
                         },
                         new
                         {
@@ -17764,7 +17888,7 @@ namespace TagerAI.DAL.Migrations
                             ChangedBy = new Guid("9355da34-06da-3d2f-c941-e3a91c8078db"),
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 13, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            Note = "Order received in system.",
+                            Note = "Order received.",
                             OrderId = new Guid("09d55878-6c67-fc8f-099f-40f75c8b8ca0"),
                             TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
                             ToStatus = "received"
@@ -17776,10 +17900,58 @@ namespace TagerAI.DAL.Migrations
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 13, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FromStatus = "received",
-                            Note = "Order confirmed by agent.",
+                            Note = "Order confirmed.",
                             OrderId = new Guid("09d55878-6c67-fc8f-099f-40f75c8b8ca0"),
                             TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
                             ToStatus = "confirmed"
+                        },
+                        new
+                        {
+                            Id = new Guid("dea35a2d-1dff-bc10-14f3-417ed282b966"),
+                            ChangedBy = new Guid("9355da34-06da-3d2f-c941-e3a91c8078db"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 13, 30, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "confirmed",
+                            Note = "Preparing items.",
+                            OrderId = new Guid("09d55878-6c67-fc8f-099f-40f75c8b8ca0"),
+                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
+                            ToStatus = "preparing"
+                        },
+                        new
+                        {
+                            Id = new Guid("7ac4d807-75aa-06fe-0d38-4586b8fb2714"),
+                            ChangedBy = new Guid("9355da34-06da-3d2f-c941-e3a91c8078db"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 13, 45, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "preparing",
+                            Note = "Order is fully packed.",
+                            OrderId = new Guid("09d55878-6c67-fc8f-099f-40f75c8b8ca0"),
+                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
+                            ToStatus = "ready"
+                        },
+                        new
+                        {
+                            Id = new Guid("de6756dc-2a52-26c1-6d8f-135d92ab6bef"),
+                            ChangedBy = new Guid("9355da34-06da-3d2f-c941-e3a91c8078db"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 14, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "ready",
+                            Note = "Handed over to courier.",
+                            OrderId = new Guid("09d55878-6c67-fc8f-099f-40f75c8b8ca0"),
+                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
+                            ToStatus = "shipped"
+                        },
+                        new
+                        {
+                            Id = new Guid("e9c53d16-02ac-b85e-53ad-b9f146fbf83a"),
+                            ChangedBy = new Guid("9355da34-06da-3d2f-c941-e3a91c8078db"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 14, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "shipped",
+                            Note = "Package delivered to customer.",
+                            OrderId = new Guid("09d55878-6c67-fc8f-099f-40f75c8b8ca0"),
+                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
+                            ToStatus = "delivered"
                         },
                         new
                         {
@@ -17799,7 +17971,7 @@ namespace TagerAI.DAL.Migrations
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 14, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FromStatus = "received",
-                            Note = "Order verified and confirmed.",
+                            Note = "Order confirmed.",
                             OrderId = new Guid("2446fc80-e953-07c4-fed5-fdbe177d3fa9"),
                             TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
                             ToStatus = "confirmed"
@@ -17811,10 +17983,58 @@ namespace TagerAI.DAL.Migrations
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 14, 30, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FromStatus = "confirmed",
-                            Note = "Order sent to warehouse for preparation.",
+                            Note = "Preparing items.",
                             OrderId = new Guid("2446fc80-e953-07c4-fed5-fdbe177d3fa9"),
                             TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
                             ToStatus = "preparing"
+                        },
+                        new
+                        {
+                            Id = new Guid("3cb7feb2-3030-e89a-b693-d947ff48d9f4"),
+                            ChangedBy = new Guid("863208bf-9801-e337-f3ff-0dadc657b2cc"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 14, 45, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "preparing",
+                            Note = "Order is fully packed.",
+                            OrderId = new Guid("2446fc80-e953-07c4-fed5-fdbe177d3fa9"),
+                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
+                            ToStatus = "ready"
+                        },
+                        new
+                        {
+                            Id = new Guid("bd0a5abd-6ec6-b13b-df99-3c7d27efced5"),
+                            ChangedBy = new Guid("863208bf-9801-e337-f3ff-0dadc657b2cc"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 15, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "ready",
+                            Note = "Handed over to courier.",
+                            OrderId = new Guid("2446fc80-e953-07c4-fed5-fdbe177d3fa9"),
+                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
+                            ToStatus = "shipped"
+                        },
+                        new
+                        {
+                            Id = new Guid("9573f6e7-257f-713b-fa5a-2756ef48e32e"),
+                            ChangedBy = new Guid("863208bf-9801-e337-f3ff-0dadc657b2cc"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 15, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "shipped",
+                            Note = "Package delivered to customer.",
+                            OrderId = new Guid("2446fc80-e953-07c4-fed5-fdbe177d3fa9"),
+                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
+                            ToStatus = "delivered"
+                        },
+                        new
+                        {
+                            Id = new Guid("e3263a84-9bfb-5373-5a71-e998f8f2d88c"),
+                            ChangedBy = new Guid("863208bf-9801-e337-f3ff-0dadc657b2cc"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 15, 30, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "delivered",
+                            Note = "Order finalized and completed.",
+                            OrderId = new Guid("2446fc80-e953-07c4-fed5-fdbe177d3fa9"),
+                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
+                            ToStatus = "complete"
                         },
                         new
                         {
@@ -17834,34 +18054,10 @@ namespace TagerAI.DAL.Migrations
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 15, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FromStatus = "received",
-                            Note = "Order confirmed.",
+                            Note = "Order cancelled as requested by customer.",
                             OrderId = new Guid("dba252c2-da41-9c90-e663-8db32f07b52d"),
                             TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
-                            ToStatus = "confirmed"
-                        },
-                        new
-                        {
-                            Id = new Guid("1ba4dec1-415a-9f82-f4e2-f10e8a9b40ba"),
-                            ChangedBy = new Guid("9355da34-06da-3d2f-c941-e3a91c8078db"),
-                            ChangedByAi = false,
-                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 15, 30, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            FromStatus = "confirmed",
-                            Note = "Preparing items.",
-                            OrderId = new Guid("dba252c2-da41-9c90-e663-8db32f07b52d"),
-                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
-                            ToStatus = "preparing"
-                        },
-                        new
-                        {
-                            Id = new Guid("15d3c25a-ee56-ef02-6223-58291889a88f"),
-                            ChangedBy = new Guid("9355da34-06da-3d2f-c941-e3a91c8078db"),
-                            ChangedByAi = false,
-                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 15, 45, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            FromStatus = "preparing",
-                            Note = "Order packed and ready for carrier.",
-                            OrderId = new Guid("dba252c2-da41-9c90-e663-8db32f07b52d"),
-                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
-                            ToStatus = "ready"
+                            ToStatus = "cancelled"
                         },
                         new
                         {
@@ -17869,58 +18065,10 @@ namespace TagerAI.DAL.Migrations
                             ChangedBy = new Guid("863208bf-9801-e337-f3ff-0dadc657b2cc"),
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 16, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            Note = "Order received.",
+                            Note = "Order received in system.",
                             OrderId = new Guid("000a759e-3018-b0a6-bbab-4332b2348651"),
                             TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
                             ToStatus = "received"
-                        },
-                        new
-                        {
-                            Id = new Guid("85e38785-bb21-92b5-80be-a000e61d4371"),
-                            ChangedBy = new Guid("863208bf-9801-e337-f3ff-0dadc657b2cc"),
-                            ChangedByAi = false,
-                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 16, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            FromStatus = "received",
-                            Note = "Order confirmed.",
-                            OrderId = new Guid("000a759e-3018-b0a6-bbab-4332b2348651"),
-                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
-                            ToStatus = "confirmed"
-                        },
-                        new
-                        {
-                            Id = new Guid("04ad55cd-11e3-5b9f-9a5d-a1808d3f42e4"),
-                            ChangedBy = new Guid("863208bf-9801-e337-f3ff-0dadc657b2cc"),
-                            ChangedByAi = false,
-                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 16, 30, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            FromStatus = "confirmed",
-                            Note = "Preparing items.",
-                            OrderId = new Guid("000a759e-3018-b0a6-bbab-4332b2348651"),
-                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
-                            ToStatus = "preparing"
-                        },
-                        new
-                        {
-                            Id = new Guid("671dd84e-70b3-6333-96f5-fa722a236690"),
-                            ChangedBy = new Guid("863208bf-9801-e337-f3ff-0dadc657b2cc"),
-                            ChangedByAi = false,
-                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 16, 45, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            FromStatus = "preparing",
-                            Note = "Order is fully packed.",
-                            OrderId = new Guid("000a759e-3018-b0a6-bbab-4332b2348651"),
-                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
-                            ToStatus = "ready"
-                        },
-                        new
-                        {
-                            Id = new Guid("77ae025d-66dc-96d0-ad5d-3e8e11140371"),
-                            ChangedBy = new Guid("863208bf-9801-e337-f3ff-0dadc657b2cc"),
-                            ChangedByAi = false,
-                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 17, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            FromStatus = "ready",
-                            Note = "Handed over to courier. Tracking number generated.",
-                            OrderId = new Guid("000a759e-3018-b0a6-bbab-4332b2348651"),
-                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
-                            ToStatus = "shipped"
                         },
                         new
                         {
@@ -17928,7 +18076,7 @@ namespace TagerAI.DAL.Migrations
                             ChangedBy = new Guid("9355da34-06da-3d2f-c941-e3a91c8078db"),
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 17, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            Note = "Order received.",
+                            Note = "Order received in system.",
                             OrderId = new Guid("7048e843-ecb5-e2fb-b620-7b483f78eca8"),
                             TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
                             ToStatus = "received"
@@ -17940,10 +18088,10 @@ namespace TagerAI.DAL.Migrations
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 17, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FromStatus = "received",
-                            Note = "Order cancelled as requested by customer.",
+                            Note = "Order confirmed by agent.",
                             OrderId = new Guid("7048e843-ecb5-e2fb-b620-7b483f78eca8"),
                             TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
-                            ToStatus = "cancelled"
+                            ToStatus = "confirmed"
                         },
                         new
                         {
@@ -17951,10 +18099,34 @@ namespace TagerAI.DAL.Migrations
                             ChangedBy = new Guid("863208bf-9801-e337-f3ff-0dadc657b2cc"),
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 18, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            Note = "Order received in system.",
+                            Note = "Order received.",
                             OrderId = new Guid("ccd40b4a-a7d7-35f4-92fd-6c38fb5fc8b6"),
                             TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
                             ToStatus = "received"
+                        },
+                        new
+                        {
+                            Id = new Guid("a4f89704-adee-2933-46a6-dea89276fb8e"),
+                            ChangedBy = new Guid("863208bf-9801-e337-f3ff-0dadc657b2cc"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 18, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "received",
+                            Note = "Order verified and confirmed.",
+                            OrderId = new Guid("ccd40b4a-a7d7-35f4-92fd-6c38fb5fc8b6"),
+                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
+                            ToStatus = "confirmed"
+                        },
+                        new
+                        {
+                            Id = new Guid("6f3a4d05-46a5-8533-10d5-6976d5adb699"),
+                            ChangedBy = new Guid("863208bf-9801-e337-f3ff-0dadc657b2cc"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 18, 30, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "confirmed",
+                            Note = "Order sent to warehouse for preparation.",
+                            OrderId = new Guid("ccd40b4a-a7d7-35f4-92fd-6c38fb5fc8b6"),
+                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
+                            ToStatus = "preparing"
                         },
                         new
                         {
@@ -17962,7 +18134,7 @@ namespace TagerAI.DAL.Migrations
                             ChangedBy = new Guid("9355da34-06da-3d2f-c941-e3a91c8078db"),
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 19, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            Note = "Order received in system.",
+                            Note = "Order received.",
                             OrderId = new Guid("ef8d889e-eee1-bd39-53ac-e51560a26a95"),
                             TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
                             ToStatus = "received"
@@ -17974,10 +18146,34 @@ namespace TagerAI.DAL.Migrations
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 19, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FromStatus = "received",
-                            Note = "Order confirmed by agent.",
+                            Note = "Order confirmed.",
                             OrderId = new Guid("ef8d889e-eee1-bd39-53ac-e51560a26a95"),
                             TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
                             ToStatus = "confirmed"
+                        },
+                        new
+                        {
+                            Id = new Guid("5d79e2bd-d44c-acdb-b6e7-ac7d84afd38f"),
+                            ChangedBy = new Guid("9355da34-06da-3d2f-c941-e3a91c8078db"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 19, 30, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "confirmed",
+                            Note = "Preparing items.",
+                            OrderId = new Guid("ef8d889e-eee1-bd39-53ac-e51560a26a95"),
+                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
+                            ToStatus = "preparing"
+                        },
+                        new
+                        {
+                            Id = new Guid("cba34107-90e7-4a10-433d-a0046ab00672"),
+                            ChangedBy = new Guid("9355da34-06da-3d2f-c941-e3a91c8078db"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 19, 45, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "preparing",
+                            Note = "Order packed and ready for carrier.",
+                            OrderId = new Guid("ef8d889e-eee1-bd39-53ac-e51560a26a95"),
+                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
+                            ToStatus = "ready"
                         },
                         new
                         {
@@ -17997,7 +18193,7 @@ namespace TagerAI.DAL.Migrations
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 20, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FromStatus = "received",
-                            Note = "Order verified and confirmed.",
+                            Note = "Order confirmed.",
                             OrderId = new Guid("c0901983-607e-97a5-2430-318cec49344e"),
                             TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
                             ToStatus = "confirmed"
@@ -18009,10 +18205,34 @@ namespace TagerAI.DAL.Migrations
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 20, 30, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FromStatus = "confirmed",
-                            Note = "Order sent to warehouse for preparation.",
+                            Note = "Preparing items.",
                             OrderId = new Guid("c0901983-607e-97a5-2430-318cec49344e"),
                             TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
                             ToStatus = "preparing"
+                        },
+                        new
+                        {
+                            Id = new Guid("575bd234-f822-1a88-068d-a7ff981b1a9c"),
+                            ChangedBy = new Guid("863208bf-9801-e337-f3ff-0dadc657b2cc"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 20, 45, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "preparing",
+                            Note = "Order is fully packed.",
+                            OrderId = new Guid("c0901983-607e-97a5-2430-318cec49344e"),
+                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
+                            ToStatus = "ready"
+                        },
+                        new
+                        {
+                            Id = new Guid("06b35c5a-ff7f-5444-e122-a9708be6d995"),
+                            ChangedBy = new Guid("863208bf-9801-e337-f3ff-0dadc657b2cc"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 21, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "ready",
+                            Note = "Handed over to courier. Tracking number generated.",
+                            OrderId = new Guid("c0901983-607e-97a5-2430-318cec49344e"),
+                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
+                            ToStatus = "shipped"
                         },
                         new
                         {
@@ -18056,10 +18276,34 @@ namespace TagerAI.DAL.Migrations
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 21, 45, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FromStatus = "preparing",
-                            Note = "Order packed and ready for carrier.",
+                            Note = "Order is fully packed.",
                             OrderId = new Guid("d674eeb2-ada7-ca5b-2c3b-120f1f971972"),
                             TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
                             ToStatus = "ready"
+                        },
+                        new
+                        {
+                            Id = new Guid("49e360c6-f25f-3264-4566-32ff2b162001"),
+                            ChangedBy = new Guid("9355da34-06da-3d2f-c941-e3a91c8078db"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 22, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "ready",
+                            Note = "Handed over to courier.",
+                            OrderId = new Guid("d674eeb2-ada7-ca5b-2c3b-120f1f971972"),
+                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
+                            ToStatus = "shipped"
+                        },
+                        new
+                        {
+                            Id = new Guid("1196c138-6c21-242b-6907-4c35d1e3900e"),
+                            ChangedBy = new Guid("9355da34-06da-3d2f-c941-e3a91c8078db"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 22, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "shipped",
+                            Note = "Package delivered to customer.",
+                            OrderId = new Guid("d674eeb2-ada7-ca5b-2c3b-120f1f971972"),
+                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
+                            ToStatus = "delivered"
                         },
                         new
                         {
@@ -18115,10 +18359,34 @@ namespace TagerAI.DAL.Migrations
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 23, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FromStatus = "ready",
-                            Note = "Handed over to courier. Tracking number generated.",
+                            Note = "Handed over to courier.",
                             OrderId = new Guid("d1f52bb6-93e7-4652-81e7-cbd6aa6244df"),
                             TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
                             ToStatus = "shipped"
+                        },
+                        new
+                        {
+                            Id = new Guid("9f9062c3-d8ce-a7db-2fc6-8a1dab3de4d0"),
+                            ChangedBy = new Guid("863208bf-9801-e337-f3ff-0dadc657b2cc"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 23, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "shipped",
+                            Note = "Package delivered to customer.",
+                            OrderId = new Guid("d1f52bb6-93e7-4652-81e7-cbd6aa6244df"),
+                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
+                            ToStatus = "delivered"
+                        },
+                        new
+                        {
+                            Id = new Guid("07626542-70cf-9703-03e0-43bc2acbe425"),
+                            ChangedBy = new Guid("863208bf-9801-e337-f3ff-0dadc657b2cc"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 23, 30, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "delivered",
+                            Note = "Order finalized and completed.",
+                            OrderId = new Guid("d1f52bb6-93e7-4652-81e7-cbd6aa6244df"),
+                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
+                            ToStatus = "complete"
                         },
                         new
                         {
@@ -18336,10 +18604,58 @@ namespace TagerAI.DAL.Migrations
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 5, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FromStatus = "received",
-                            Note = "Order cancelled as requested by customer.",
+                            Note = "Order confirmed.",
                             OrderId = new Guid("f93d29d0-fd04-a236-02e1-82e5f8e2d5f3"),
                             TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
-                            ToStatus = "cancelled"
+                            ToStatus = "confirmed"
+                        },
+                        new
+                        {
+                            Id = new Guid("40d1b963-0f2c-81d7-70f2-383e331697a5"),
+                            ChangedBy = new Guid("9355da34-06da-3d2f-c941-e3a91c8078db"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 5, 30, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "confirmed",
+                            Note = "Preparing items.",
+                            OrderId = new Guid("f93d29d0-fd04-a236-02e1-82e5f8e2d5f3"),
+                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
+                            ToStatus = "preparing"
+                        },
+                        new
+                        {
+                            Id = new Guid("8211f434-6fa0-2c25-712d-1b1f264c092f"),
+                            ChangedBy = new Guid("9355da34-06da-3d2f-c941-e3a91c8078db"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 5, 45, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "preparing",
+                            Note = "Order is fully packed.",
+                            OrderId = new Guid("f93d29d0-fd04-a236-02e1-82e5f8e2d5f3"),
+                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
+                            ToStatus = "ready"
+                        },
+                        new
+                        {
+                            Id = new Guid("ee1ffffd-0ee3-0e83-8295-292df040d6e3"),
+                            ChangedBy = new Guid("9355da34-06da-3d2f-c941-e3a91c8078db"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 6, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "ready",
+                            Note = "Handed over to courier.",
+                            OrderId = new Guid("f93d29d0-fd04-a236-02e1-82e5f8e2d5f3"),
+                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
+                            ToStatus = "shipped"
+                        },
+                        new
+                        {
+                            Id = new Guid("1842eaa3-9037-312a-d004-439839e99165"),
+                            ChangedBy = new Guid("9355da34-06da-3d2f-c941-e3a91c8078db"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 6, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "shipped",
+                            Note = "Package delivered to customer.",
+                            OrderId = new Guid("f93d29d0-fd04-a236-02e1-82e5f8e2d5f3"),
+                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
+                            ToStatus = "delivered"
                         },
                         new
                         {
@@ -18347,10 +18663,82 @@ namespace TagerAI.DAL.Migrations
                             ChangedBy = new Guid("863208bf-9801-e337-f3ff-0dadc657b2cc"),
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 6, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            Note = "Order received in system.",
+                            Note = "Order received.",
                             OrderId = new Guid("06ebff82-6b6e-7eff-06e3-72e697cef7a3"),
                             TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
                             ToStatus = "received"
+                        },
+                        new
+                        {
+                            Id = new Guid("341babf6-7dbf-77aa-15d3-5b5661e90a78"),
+                            ChangedBy = new Guid("863208bf-9801-e337-f3ff-0dadc657b2cc"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 6, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "received",
+                            Note = "Order confirmed.",
+                            OrderId = new Guid("06ebff82-6b6e-7eff-06e3-72e697cef7a3"),
+                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
+                            ToStatus = "confirmed"
+                        },
+                        new
+                        {
+                            Id = new Guid("b654e416-96c6-d40d-3a5f-5594fd576264"),
+                            ChangedBy = new Guid("863208bf-9801-e337-f3ff-0dadc657b2cc"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 6, 30, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "confirmed",
+                            Note = "Preparing items.",
+                            OrderId = new Guid("06ebff82-6b6e-7eff-06e3-72e697cef7a3"),
+                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
+                            ToStatus = "preparing"
+                        },
+                        new
+                        {
+                            Id = new Guid("a3352132-8f8f-3571-5c2f-ba011894ad2c"),
+                            ChangedBy = new Guid("863208bf-9801-e337-f3ff-0dadc657b2cc"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 6, 45, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "preparing",
+                            Note = "Order is fully packed.",
+                            OrderId = new Guid("06ebff82-6b6e-7eff-06e3-72e697cef7a3"),
+                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
+                            ToStatus = "ready"
+                        },
+                        new
+                        {
+                            Id = new Guid("5b0a8979-11e7-aa1f-0704-7f850f027566"),
+                            ChangedBy = new Guid("863208bf-9801-e337-f3ff-0dadc657b2cc"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 7, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "ready",
+                            Note = "Handed over to courier.",
+                            OrderId = new Guid("06ebff82-6b6e-7eff-06e3-72e697cef7a3"),
+                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
+                            ToStatus = "shipped"
+                        },
+                        new
+                        {
+                            Id = new Guid("b5f6aa91-8361-12ab-0dde-f808018a8108"),
+                            ChangedBy = new Guid("863208bf-9801-e337-f3ff-0dadc657b2cc"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 7, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "shipped",
+                            Note = "Package delivered to customer.",
+                            OrderId = new Guid("06ebff82-6b6e-7eff-06e3-72e697cef7a3"),
+                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
+                            ToStatus = "delivered"
+                        },
+                        new
+                        {
+                            Id = new Guid("578eff64-1397-e72d-b4c0-6a9c1a7819b5"),
+                            ChangedBy = new Guid("863208bf-9801-e337-f3ff-0dadc657b2cc"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 7, 30, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "delivered",
+                            Note = "Order finalized and completed.",
+                            OrderId = new Guid("06ebff82-6b6e-7eff-06e3-72e697cef7a3"),
+                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
+                            ToStatus = "complete"
                         },
                         new
                         {
@@ -18358,7 +18746,7 @@ namespace TagerAI.DAL.Migrations
                             ChangedBy = new Guid("9355da34-06da-3d2f-c941-e3a91c8078db"),
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 7, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            Note = "Order received in system.",
+                            Note = "Order received.",
                             OrderId = new Guid("65fbc893-1d32-593d-4ffd-26eb13a08c62"),
                             TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
                             ToStatus = "received"
@@ -18370,10 +18758,10 @@ namespace TagerAI.DAL.Migrations
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 7, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FromStatus = "received",
-                            Note = "Order confirmed by agent.",
+                            Note = "Order cancelled as requested by customer.",
                             OrderId = new Guid("65fbc893-1d32-593d-4ffd-26eb13a08c62"),
                             TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
-                            ToStatus = "confirmed"
+                            ToStatus = "cancelled"
                         },
                         new
                         {
@@ -18381,34 +18769,10 @@ namespace TagerAI.DAL.Migrations
                             ChangedBy = new Guid("863208bf-9801-e337-f3ff-0dadc657b2cc"),
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 8, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            Note = "Order received.",
+                            Note = "Order received in system.",
                             OrderId = new Guid("caa25865-a20f-ec46-7c37-01701192191c"),
                             TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
                             ToStatus = "received"
-                        },
-                        new
-                        {
-                            Id = new Guid("ee18896c-ed06-9b05-fc75-5e84cfb47ba0"),
-                            ChangedBy = new Guid("863208bf-9801-e337-f3ff-0dadc657b2cc"),
-                            ChangedByAi = false,
-                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 8, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            FromStatus = "received",
-                            Note = "Order verified and confirmed.",
-                            OrderId = new Guid("caa25865-a20f-ec46-7c37-01701192191c"),
-                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
-                            ToStatus = "confirmed"
-                        },
-                        new
-                        {
-                            Id = new Guid("80b65f33-6210-9d41-7558-9fdc71b721ce"),
-                            ChangedBy = new Guid("863208bf-9801-e337-f3ff-0dadc657b2cc"),
-                            ChangedByAi = false,
-                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 8, 30, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            FromStatus = "confirmed",
-                            Note = "Order sent to warehouse for preparation.",
-                            OrderId = new Guid("caa25865-a20f-ec46-7c37-01701192191c"),
-                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
-                            ToStatus = "preparing"
                         },
                         new
                         {
@@ -18416,7 +18780,7 @@ namespace TagerAI.DAL.Migrations
                             ChangedBy = new Guid("9355da34-06da-3d2f-c941-e3a91c8078db"),
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            Note = "Order received.",
+                            Note = "Order received in system.",
                             OrderId = new Guid("aa98f507-e403-ddf8-6d95-cb01baa3c2f9"),
                             TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
                             ToStatus = "received"
@@ -18428,34 +18792,10 @@ namespace TagerAI.DAL.Migrations
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 9, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FromStatus = "received",
-                            Note = "Order confirmed.",
+                            Note = "Order confirmed by agent.",
                             OrderId = new Guid("aa98f507-e403-ddf8-6d95-cb01baa3c2f9"),
                             TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
                             ToStatus = "confirmed"
-                        },
-                        new
-                        {
-                            Id = new Guid("a6d7cc0d-cce1-f0aa-511e-83dd1825ebbc"),
-                            ChangedBy = new Guid("9355da34-06da-3d2f-c941-e3a91c8078db"),
-                            ChangedByAi = false,
-                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 9, 30, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            FromStatus = "confirmed",
-                            Note = "Preparing items.",
-                            OrderId = new Guid("aa98f507-e403-ddf8-6d95-cb01baa3c2f9"),
-                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
-                            ToStatus = "preparing"
-                        },
-                        new
-                        {
-                            Id = new Guid("8680f4e8-90ce-3554-2283-20a7fe58be65"),
-                            ChangedBy = new Guid("9355da34-06da-3d2f-c941-e3a91c8078db"),
-                            ChangedByAi = false,
-                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 9, 45, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            FromStatus = "preparing",
-                            Note = "Order packed and ready for carrier.",
-                            OrderId = new Guid("aa98f507-e403-ddf8-6d95-cb01baa3c2f9"),
-                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
-                            ToStatus = "ready"
                         },
                         new
                         {
@@ -18475,7 +18815,7 @@ namespace TagerAI.DAL.Migrations
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 10, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FromStatus = "received",
-                            Note = "Order confirmed.",
+                            Note = "Order verified and confirmed.",
                             OrderId = new Guid("1ef17f50-f519-5f2b-e856-043b42343e13"),
                             TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
                             ToStatus = "confirmed"
@@ -18487,34 +18827,10 @@ namespace TagerAI.DAL.Migrations
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 10, 30, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FromStatus = "confirmed",
-                            Note = "Preparing items.",
+                            Note = "Order sent to warehouse for preparation.",
                             OrderId = new Guid("1ef17f50-f519-5f2b-e856-043b42343e13"),
                             TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
                             ToStatus = "preparing"
-                        },
-                        new
-                        {
-                            Id = new Guid("b2daac66-3b9e-506e-027c-9516c3f76a47"),
-                            ChangedBy = new Guid("863208bf-9801-e337-f3ff-0dadc657b2cc"),
-                            ChangedByAi = false,
-                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 10, 45, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            FromStatus = "preparing",
-                            Note = "Order is fully packed.",
-                            OrderId = new Guid("1ef17f50-f519-5f2b-e856-043b42343e13"),
-                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
-                            ToStatus = "ready"
-                        },
-                        new
-                        {
-                            Id = new Guid("b6096a2d-cf2b-49de-b5b9-6cc796ccb237"),
-                            ChangedBy = new Guid("863208bf-9801-e337-f3ff-0dadc657b2cc"),
-                            ChangedByAi = false,
-                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 11, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            FromStatus = "ready",
-                            Note = "Handed over to courier. Tracking number generated.",
-                            OrderId = new Guid("1ef17f50-f519-5f2b-e856-043b42343e13"),
-                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
-                            ToStatus = "shipped"
                         },
                         new
                         {
@@ -18534,10 +18850,34 @@ namespace TagerAI.DAL.Migrations
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 11, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FromStatus = "received",
-                            Note = "Order cancelled as requested by customer.",
+                            Note = "Order confirmed.",
                             OrderId = new Guid("b931f1e9-42ab-afbb-d48f-eb03ee196450"),
                             TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
-                            ToStatus = "cancelled"
+                            ToStatus = "confirmed"
+                        },
+                        new
+                        {
+                            Id = new Guid("fc5f6625-6f49-795f-51e1-cb28d84c763e"),
+                            ChangedBy = new Guid("9355da34-06da-3d2f-c941-e3a91c8078db"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 11, 30, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "confirmed",
+                            Note = "Preparing items.",
+                            OrderId = new Guid("b931f1e9-42ab-afbb-d48f-eb03ee196450"),
+                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
+                            ToStatus = "preparing"
+                        },
+                        new
+                        {
+                            Id = new Guid("e9216296-7017-e21b-ac61-0394f844c29d"),
+                            ChangedBy = new Guid("9355da34-06da-3d2f-c941-e3a91c8078db"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 11, 45, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "preparing",
+                            Note = "Order packed and ready for carrier.",
+                            OrderId = new Guid("b931f1e9-42ab-afbb-d48f-eb03ee196450"),
+                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
+                            ToStatus = "ready"
                         },
                         new
                         {
@@ -18545,10 +18885,58 @@ namespace TagerAI.DAL.Migrations
                             ChangedBy = new Guid("863208bf-9801-e337-f3ff-0dadc657b2cc"),
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 12, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            Note = "Order received in system.",
+                            Note = "Order received.",
                             OrderId = new Guid("afa62152-eaa1-da9e-975e-aab354782776"),
                             TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
                             ToStatus = "received"
+                        },
+                        new
+                        {
+                            Id = new Guid("456a40a3-1e7c-497b-3921-52ade0f7c24a"),
+                            ChangedBy = new Guid("863208bf-9801-e337-f3ff-0dadc657b2cc"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 12, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "received",
+                            Note = "Order confirmed.",
+                            OrderId = new Guid("afa62152-eaa1-da9e-975e-aab354782776"),
+                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
+                            ToStatus = "confirmed"
+                        },
+                        new
+                        {
+                            Id = new Guid("c13ab6cd-35ee-2ddc-b913-263b87993ac1"),
+                            ChangedBy = new Guid("863208bf-9801-e337-f3ff-0dadc657b2cc"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 12, 30, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "confirmed",
+                            Note = "Preparing items.",
+                            OrderId = new Guid("afa62152-eaa1-da9e-975e-aab354782776"),
+                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
+                            ToStatus = "preparing"
+                        },
+                        new
+                        {
+                            Id = new Guid("f665a4db-6ef5-2611-5f70-9c9e317291ac"),
+                            ChangedBy = new Guid("863208bf-9801-e337-f3ff-0dadc657b2cc"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 12, 45, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "preparing",
+                            Note = "Order is fully packed.",
+                            OrderId = new Guid("afa62152-eaa1-da9e-975e-aab354782776"),
+                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
+                            ToStatus = "ready"
+                        },
+                        new
+                        {
+                            Id = new Guid("b28b92f7-7111-e4a3-2c4c-5e44ce3ba8b0"),
+                            ChangedBy = new Guid("863208bf-9801-e337-f3ff-0dadc657b2cc"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 13, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "ready",
+                            Note = "Handed over to courier. Tracking number generated.",
+                            OrderId = new Guid("afa62152-eaa1-da9e-975e-aab354782776"),
+                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
+                            ToStatus = "shipped"
                         },
                         new
                         {
@@ -18556,7 +18944,7 @@ namespace TagerAI.DAL.Migrations
                             ChangedBy = new Guid("9355da34-06da-3d2f-c941-e3a91c8078db"),
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 13, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            Note = "Order received in system.",
+                            Note = "Order received.",
                             OrderId = new Guid("ffed9870-0a24-abd7-5a1a-edecfae9d5a9"),
                             TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
                             ToStatus = "received"
@@ -18568,10 +18956,58 @@ namespace TagerAI.DAL.Migrations
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 13, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FromStatus = "received",
-                            Note = "Order confirmed by agent.",
+                            Note = "Order confirmed.",
                             OrderId = new Guid("ffed9870-0a24-abd7-5a1a-edecfae9d5a9"),
                             TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
                             ToStatus = "confirmed"
+                        },
+                        new
+                        {
+                            Id = new Guid("d7e763c3-c418-cc75-fa5c-f3fe047fe094"),
+                            ChangedBy = new Guid("9355da34-06da-3d2f-c941-e3a91c8078db"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 13, 30, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "confirmed",
+                            Note = "Preparing items.",
+                            OrderId = new Guid("ffed9870-0a24-abd7-5a1a-edecfae9d5a9"),
+                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
+                            ToStatus = "preparing"
+                        },
+                        new
+                        {
+                            Id = new Guid("d97d9e6c-0d17-506f-3b78-75ee4583ed87"),
+                            ChangedBy = new Guid("9355da34-06da-3d2f-c941-e3a91c8078db"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 13, 45, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "preparing",
+                            Note = "Order is fully packed.",
+                            OrderId = new Guid("ffed9870-0a24-abd7-5a1a-edecfae9d5a9"),
+                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
+                            ToStatus = "ready"
+                        },
+                        new
+                        {
+                            Id = new Guid("8f79fe42-f76c-8db3-1810-75e7175857dd"),
+                            ChangedBy = new Guid("9355da34-06da-3d2f-c941-e3a91c8078db"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 14, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "ready",
+                            Note = "Handed over to courier.",
+                            OrderId = new Guid("ffed9870-0a24-abd7-5a1a-edecfae9d5a9"),
+                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
+                            ToStatus = "shipped"
+                        },
+                        new
+                        {
+                            Id = new Guid("d6586fbe-28a5-219c-7797-cecc4d7e6cdd"),
+                            ChangedBy = new Guid("9355da34-06da-3d2f-c941-e3a91c8078db"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 14, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "shipped",
+                            Note = "Package delivered to customer.",
+                            OrderId = new Guid("ffed9870-0a24-abd7-5a1a-edecfae9d5a9"),
+                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
+                            ToStatus = "delivered"
                         },
                         new
                         {
@@ -18591,7 +19027,7 @@ namespace TagerAI.DAL.Migrations
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 14, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FromStatus = "received",
-                            Note = "Order verified and confirmed.",
+                            Note = "Order confirmed.",
                             OrderId = new Guid("5b0679f8-e1de-938a-5b5c-01efe0303198"),
                             TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
                             ToStatus = "confirmed"
@@ -18603,10 +19039,58 @@ namespace TagerAI.DAL.Migrations
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 14, 30, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FromStatus = "confirmed",
-                            Note = "Order sent to warehouse for preparation.",
+                            Note = "Preparing items.",
                             OrderId = new Guid("5b0679f8-e1de-938a-5b5c-01efe0303198"),
                             TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
                             ToStatus = "preparing"
+                        },
+                        new
+                        {
+                            Id = new Guid("a789c5df-8224-58cb-5df5-c99aeb06a9b0"),
+                            ChangedBy = new Guid("863208bf-9801-e337-f3ff-0dadc657b2cc"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 14, 45, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "preparing",
+                            Note = "Order is fully packed.",
+                            OrderId = new Guid("5b0679f8-e1de-938a-5b5c-01efe0303198"),
+                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
+                            ToStatus = "ready"
+                        },
+                        new
+                        {
+                            Id = new Guid("6f6e8d02-6db7-732b-9338-18db7838e9b6"),
+                            ChangedBy = new Guid("863208bf-9801-e337-f3ff-0dadc657b2cc"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 15, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "ready",
+                            Note = "Handed over to courier.",
+                            OrderId = new Guid("5b0679f8-e1de-938a-5b5c-01efe0303198"),
+                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
+                            ToStatus = "shipped"
+                        },
+                        new
+                        {
+                            Id = new Guid("1e369ef4-f339-5190-04bd-c86a727e9dba"),
+                            ChangedBy = new Guid("863208bf-9801-e337-f3ff-0dadc657b2cc"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 15, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "shipped",
+                            Note = "Package delivered to customer.",
+                            OrderId = new Guid("5b0679f8-e1de-938a-5b5c-01efe0303198"),
+                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
+                            ToStatus = "delivered"
+                        },
+                        new
+                        {
+                            Id = new Guid("1b5413d9-bc69-835b-3acf-4584a3a80c92"),
+                            ChangedBy = new Guid("863208bf-9801-e337-f3ff-0dadc657b2cc"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 15, 30, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "delivered",
+                            Note = "Order finalized and completed.",
+                            OrderId = new Guid("5b0679f8-e1de-938a-5b5c-01efe0303198"),
+                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
+                            ToStatus = "complete"
                         },
                         new
                         {
@@ -18626,34 +19110,10 @@ namespace TagerAI.DAL.Migrations
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 15, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FromStatus = "received",
-                            Note = "Order confirmed.",
+                            Note = "Order cancelled as requested by customer.",
                             OrderId = new Guid("a2603a98-46e9-6ac6-9356-4ed9c8673ecc"),
                             TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
-                            ToStatus = "confirmed"
-                        },
-                        new
-                        {
-                            Id = new Guid("bde3351d-e238-3580-54a8-e6cc5cdd736d"),
-                            ChangedBy = new Guid("9355da34-06da-3d2f-c941-e3a91c8078db"),
-                            ChangedByAi = false,
-                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 15, 30, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            FromStatus = "confirmed",
-                            Note = "Preparing items.",
-                            OrderId = new Guid("a2603a98-46e9-6ac6-9356-4ed9c8673ecc"),
-                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
-                            ToStatus = "preparing"
-                        },
-                        new
-                        {
-                            Id = new Guid("a19712c9-46e4-ed16-2f3d-24f65cf24cc9"),
-                            ChangedBy = new Guid("9355da34-06da-3d2f-c941-e3a91c8078db"),
-                            ChangedByAi = false,
-                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 15, 45, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            FromStatus = "preparing",
-                            Note = "Order packed and ready for carrier.",
-                            OrderId = new Guid("a2603a98-46e9-6ac6-9356-4ed9c8673ecc"),
-                            TenantId = new Guid("2e3400e0-c222-25b5-5299-b35c4d538065"),
-                            ToStatus = "ready"
+                            ToStatus = "cancelled"
                         },
                         new
                         {
@@ -18848,10 +19308,58 @@ namespace TagerAI.DAL.Migrations
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 5, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FromStatus = "received",
-                            Note = "Order cancelled as requested by customer.",
+                            Note = "Order confirmed.",
                             OrderId = new Guid("918cce4a-b2f1-dd54-040a-720f739c15b5"),
                             TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
-                            ToStatus = "cancelled"
+                            ToStatus = "confirmed"
+                        },
+                        new
+                        {
+                            Id = new Guid("d2066ace-8f89-ca9c-bb00-d2b422593d08"),
+                            ChangedBy = new Guid("ec341e2f-ba2c-dce7-26d3-33aa3d8e5c71"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 5, 30, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "confirmed",
+                            Note = "Preparing items.",
+                            OrderId = new Guid("918cce4a-b2f1-dd54-040a-720f739c15b5"),
+                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
+                            ToStatus = "preparing"
+                        },
+                        new
+                        {
+                            Id = new Guid("c4a79682-1dd4-f680-db82-9f1e3e220ab3"),
+                            ChangedBy = new Guid("ec341e2f-ba2c-dce7-26d3-33aa3d8e5c71"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 5, 45, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "preparing",
+                            Note = "Order is fully packed.",
+                            OrderId = new Guid("918cce4a-b2f1-dd54-040a-720f739c15b5"),
+                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
+                            ToStatus = "ready"
+                        },
+                        new
+                        {
+                            Id = new Guid("10899915-04b5-24d7-7946-cdd488e7935a"),
+                            ChangedBy = new Guid("ec341e2f-ba2c-dce7-26d3-33aa3d8e5c71"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 6, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "ready",
+                            Note = "Handed over to courier.",
+                            OrderId = new Guid("918cce4a-b2f1-dd54-040a-720f739c15b5"),
+                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
+                            ToStatus = "shipped"
+                        },
+                        new
+                        {
+                            Id = new Guid("e79a59c9-8fa9-66af-daf7-23693a84ac5e"),
+                            ChangedBy = new Guid("ec341e2f-ba2c-dce7-26d3-33aa3d8e5c71"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 6, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "shipped",
+                            Note = "Package delivered to customer.",
+                            OrderId = new Guid("918cce4a-b2f1-dd54-040a-720f739c15b5"),
+                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
+                            ToStatus = "delivered"
                         },
                         new
                         {
@@ -18859,10 +19367,82 @@ namespace TagerAI.DAL.Migrations
                             ChangedBy = new Guid("4bafb812-64aa-4d68-013e-0170493d5cd9"),
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 6, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            Note = "Order received in system.",
+                            Note = "Order received.",
                             OrderId = new Guid("f37e8822-019a-4689-f118-c817e147e4c6"),
                             TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
                             ToStatus = "received"
+                        },
+                        new
+                        {
+                            Id = new Guid("184c0b4b-02e2-bcde-d34b-252a062f2b44"),
+                            ChangedBy = new Guid("4bafb812-64aa-4d68-013e-0170493d5cd9"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 6, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "received",
+                            Note = "Order confirmed.",
+                            OrderId = new Guid("f37e8822-019a-4689-f118-c817e147e4c6"),
+                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
+                            ToStatus = "confirmed"
+                        },
+                        new
+                        {
+                            Id = new Guid("ccebac55-47c9-dbf3-2cc6-d40aedd8c3ba"),
+                            ChangedBy = new Guid("4bafb812-64aa-4d68-013e-0170493d5cd9"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 6, 30, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "confirmed",
+                            Note = "Preparing items.",
+                            OrderId = new Guid("f37e8822-019a-4689-f118-c817e147e4c6"),
+                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
+                            ToStatus = "preparing"
+                        },
+                        new
+                        {
+                            Id = new Guid("4f067f23-23ce-9973-847e-5b804ec366d8"),
+                            ChangedBy = new Guid("4bafb812-64aa-4d68-013e-0170493d5cd9"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 6, 45, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "preparing",
+                            Note = "Order is fully packed.",
+                            OrderId = new Guid("f37e8822-019a-4689-f118-c817e147e4c6"),
+                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
+                            ToStatus = "ready"
+                        },
+                        new
+                        {
+                            Id = new Guid("712e0028-7aa5-2fcd-83e2-6dd6a814e1de"),
+                            ChangedBy = new Guid("4bafb812-64aa-4d68-013e-0170493d5cd9"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 7, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "ready",
+                            Note = "Handed over to courier.",
+                            OrderId = new Guid("f37e8822-019a-4689-f118-c817e147e4c6"),
+                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
+                            ToStatus = "shipped"
+                        },
+                        new
+                        {
+                            Id = new Guid("a2699fdc-d494-8ac6-f816-06cc06bc1ec4"),
+                            ChangedBy = new Guid("4bafb812-64aa-4d68-013e-0170493d5cd9"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 7, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "shipped",
+                            Note = "Package delivered to customer.",
+                            OrderId = new Guid("f37e8822-019a-4689-f118-c817e147e4c6"),
+                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
+                            ToStatus = "delivered"
+                        },
+                        new
+                        {
+                            Id = new Guid("7f019bfd-a714-8a72-83c3-04eb2e670e8a"),
+                            ChangedBy = new Guid("4bafb812-64aa-4d68-013e-0170493d5cd9"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 7, 30, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "delivered",
+                            Note = "Order finalized and completed.",
+                            OrderId = new Guid("f37e8822-019a-4689-f118-c817e147e4c6"),
+                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
+                            ToStatus = "complete"
                         },
                         new
                         {
@@ -18870,7 +19450,7 @@ namespace TagerAI.DAL.Migrations
                             ChangedBy = new Guid("ec341e2f-ba2c-dce7-26d3-33aa3d8e5c71"),
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 7, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            Note = "Order received in system.",
+                            Note = "Order received.",
                             OrderId = new Guid("0fc5812d-da53-d8c4-6213-60da49757726"),
                             TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
                             ToStatus = "received"
@@ -18882,10 +19462,10 @@ namespace TagerAI.DAL.Migrations
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 7, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FromStatus = "received",
-                            Note = "Order confirmed by agent.",
+                            Note = "Order cancelled as requested by customer.",
                             OrderId = new Guid("0fc5812d-da53-d8c4-6213-60da49757726"),
                             TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
-                            ToStatus = "confirmed"
+                            ToStatus = "cancelled"
                         },
                         new
                         {
@@ -18893,34 +19473,10 @@ namespace TagerAI.DAL.Migrations
                             ChangedBy = new Guid("4bafb812-64aa-4d68-013e-0170493d5cd9"),
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 8, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            Note = "Order received.",
+                            Note = "Order received in system.",
                             OrderId = new Guid("52fec703-a30d-a8f1-0102-3fbfed21a877"),
                             TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
                             ToStatus = "received"
-                        },
-                        new
-                        {
-                            Id = new Guid("a75c8d2a-153f-1b44-e9b6-56c2b64d8982"),
-                            ChangedBy = new Guid("4bafb812-64aa-4d68-013e-0170493d5cd9"),
-                            ChangedByAi = false,
-                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 8, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            FromStatus = "received",
-                            Note = "Order verified and confirmed.",
-                            OrderId = new Guid("52fec703-a30d-a8f1-0102-3fbfed21a877"),
-                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
-                            ToStatus = "confirmed"
-                        },
-                        new
-                        {
-                            Id = new Guid("0c00526f-8946-f9d8-7075-7eceb37a46aa"),
-                            ChangedBy = new Guid("4bafb812-64aa-4d68-013e-0170493d5cd9"),
-                            ChangedByAi = false,
-                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 8, 30, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            FromStatus = "confirmed",
-                            Note = "Order sent to warehouse for preparation.",
-                            OrderId = new Guid("52fec703-a30d-a8f1-0102-3fbfed21a877"),
-                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
-                            ToStatus = "preparing"
                         },
                         new
                         {
@@ -18928,7 +19484,7 @@ namespace TagerAI.DAL.Migrations
                             ChangedBy = new Guid("ec341e2f-ba2c-dce7-26d3-33aa3d8e5c71"),
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            Note = "Order received.",
+                            Note = "Order received in system.",
                             OrderId = new Guid("05b9169a-bf19-a0d4-2744-ff652b7ff641"),
                             TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
                             ToStatus = "received"
@@ -18940,34 +19496,10 @@ namespace TagerAI.DAL.Migrations
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 9, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FromStatus = "received",
-                            Note = "Order confirmed.",
+                            Note = "Order confirmed by agent.",
                             OrderId = new Guid("05b9169a-bf19-a0d4-2744-ff652b7ff641"),
                             TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
                             ToStatus = "confirmed"
-                        },
-                        new
-                        {
-                            Id = new Guid("12a1542c-cbc2-c8b7-12ec-66100a1968ed"),
-                            ChangedBy = new Guid("ec341e2f-ba2c-dce7-26d3-33aa3d8e5c71"),
-                            ChangedByAi = false,
-                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 9, 30, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            FromStatus = "confirmed",
-                            Note = "Preparing items.",
-                            OrderId = new Guid("05b9169a-bf19-a0d4-2744-ff652b7ff641"),
-                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
-                            ToStatus = "preparing"
-                        },
-                        new
-                        {
-                            Id = new Guid("46b0a0f6-eec1-aba6-500b-be0b508adf02"),
-                            ChangedBy = new Guid("ec341e2f-ba2c-dce7-26d3-33aa3d8e5c71"),
-                            ChangedByAi = false,
-                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 9, 45, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            FromStatus = "preparing",
-                            Note = "Order packed and ready for carrier.",
-                            OrderId = new Guid("05b9169a-bf19-a0d4-2744-ff652b7ff641"),
-                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
-                            ToStatus = "ready"
                         },
                         new
                         {
@@ -18987,7 +19519,7 @@ namespace TagerAI.DAL.Migrations
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 10, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FromStatus = "received",
-                            Note = "Order confirmed.",
+                            Note = "Order verified and confirmed.",
                             OrderId = new Guid("4dbca382-812d-bdf4-4b4e-a7da709cd875"),
                             TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
                             ToStatus = "confirmed"
@@ -18999,34 +19531,10 @@ namespace TagerAI.DAL.Migrations
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 10, 30, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FromStatus = "confirmed",
-                            Note = "Preparing items.",
+                            Note = "Order sent to warehouse for preparation.",
                             OrderId = new Guid("4dbca382-812d-bdf4-4b4e-a7da709cd875"),
                             TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
                             ToStatus = "preparing"
-                        },
-                        new
-                        {
-                            Id = new Guid("4b8f111b-5e05-3c01-8bde-94f03e40c428"),
-                            ChangedBy = new Guid("4bafb812-64aa-4d68-013e-0170493d5cd9"),
-                            ChangedByAi = false,
-                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 10, 45, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            FromStatus = "preparing",
-                            Note = "Order is fully packed.",
-                            OrderId = new Guid("4dbca382-812d-bdf4-4b4e-a7da709cd875"),
-                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
-                            ToStatus = "ready"
-                        },
-                        new
-                        {
-                            Id = new Guid("2521a905-2117-224c-fe06-f34d7fc23433"),
-                            ChangedBy = new Guid("4bafb812-64aa-4d68-013e-0170493d5cd9"),
-                            ChangedByAi = false,
-                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 11, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            FromStatus = "ready",
-                            Note = "Handed over to courier. Tracking number generated.",
-                            OrderId = new Guid("4dbca382-812d-bdf4-4b4e-a7da709cd875"),
-                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
-                            ToStatus = "shipped"
                         },
                         new
                         {
@@ -19046,10 +19554,34 @@ namespace TagerAI.DAL.Migrations
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 11, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FromStatus = "received",
-                            Note = "Order cancelled as requested by customer.",
+                            Note = "Order confirmed.",
                             OrderId = new Guid("af7415f7-52f2-433e-241b-179c1722e191"),
                             TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
-                            ToStatus = "cancelled"
+                            ToStatus = "confirmed"
+                        },
+                        new
+                        {
+                            Id = new Guid("193662c5-a1c2-8add-13a4-782f77a9bc4b"),
+                            ChangedBy = new Guid("ec341e2f-ba2c-dce7-26d3-33aa3d8e5c71"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 11, 30, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "confirmed",
+                            Note = "Preparing items.",
+                            OrderId = new Guid("af7415f7-52f2-433e-241b-179c1722e191"),
+                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
+                            ToStatus = "preparing"
+                        },
+                        new
+                        {
+                            Id = new Guid("5db419df-2995-b03c-74fb-94237c0222ac"),
+                            ChangedBy = new Guid("ec341e2f-ba2c-dce7-26d3-33aa3d8e5c71"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 11, 45, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "preparing",
+                            Note = "Order packed and ready for carrier.",
+                            OrderId = new Guid("af7415f7-52f2-433e-241b-179c1722e191"),
+                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
+                            ToStatus = "ready"
                         },
                         new
                         {
@@ -19057,10 +19589,58 @@ namespace TagerAI.DAL.Migrations
                             ChangedBy = new Guid("4bafb812-64aa-4d68-013e-0170493d5cd9"),
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 12, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            Note = "Order received in system.",
+                            Note = "Order received.",
                             OrderId = new Guid("78a291cf-cb51-92c7-7f03-5353a24bf8de"),
                             TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
                             ToStatus = "received"
+                        },
+                        new
+                        {
+                            Id = new Guid("4b731905-f1e1-036b-7999-e43303fdb7dc"),
+                            ChangedBy = new Guid("4bafb812-64aa-4d68-013e-0170493d5cd9"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 12, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "received",
+                            Note = "Order confirmed.",
+                            OrderId = new Guid("78a291cf-cb51-92c7-7f03-5353a24bf8de"),
+                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
+                            ToStatus = "confirmed"
+                        },
+                        new
+                        {
+                            Id = new Guid("61ddd036-0ea4-cfbf-6cdd-089e40864916"),
+                            ChangedBy = new Guid("4bafb812-64aa-4d68-013e-0170493d5cd9"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 12, 30, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "confirmed",
+                            Note = "Preparing items.",
+                            OrderId = new Guid("78a291cf-cb51-92c7-7f03-5353a24bf8de"),
+                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
+                            ToStatus = "preparing"
+                        },
+                        new
+                        {
+                            Id = new Guid("3640a19f-ba7a-f30e-c1ce-b27b506352e5"),
+                            ChangedBy = new Guid("4bafb812-64aa-4d68-013e-0170493d5cd9"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 12, 45, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "preparing",
+                            Note = "Order is fully packed.",
+                            OrderId = new Guid("78a291cf-cb51-92c7-7f03-5353a24bf8de"),
+                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
+                            ToStatus = "ready"
+                        },
+                        new
+                        {
+                            Id = new Guid("a6844950-796a-8e72-d586-56f710bade45"),
+                            ChangedBy = new Guid("4bafb812-64aa-4d68-013e-0170493d5cd9"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 13, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "ready",
+                            Note = "Handed over to courier. Tracking number generated.",
+                            OrderId = new Guid("78a291cf-cb51-92c7-7f03-5353a24bf8de"),
+                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
+                            ToStatus = "shipped"
                         },
                         new
                         {
@@ -19068,7 +19648,7 @@ namespace TagerAI.DAL.Migrations
                             ChangedBy = new Guid("ec341e2f-ba2c-dce7-26d3-33aa3d8e5c71"),
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 13, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            Note = "Order received in system.",
+                            Note = "Order received.",
                             OrderId = new Guid("bf3205d2-5076-2ef5-a997-210805c2a1d7"),
                             TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
                             ToStatus = "received"
@@ -19080,10 +19660,58 @@ namespace TagerAI.DAL.Migrations
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 13, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FromStatus = "received",
-                            Note = "Order confirmed by agent.",
+                            Note = "Order confirmed.",
                             OrderId = new Guid("bf3205d2-5076-2ef5-a997-210805c2a1d7"),
                             TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
                             ToStatus = "confirmed"
+                        },
+                        new
+                        {
+                            Id = new Guid("a2d74b2a-815c-367f-c868-3a8f563a819a"),
+                            ChangedBy = new Guid("ec341e2f-ba2c-dce7-26d3-33aa3d8e5c71"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 13, 30, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "confirmed",
+                            Note = "Preparing items.",
+                            OrderId = new Guid("bf3205d2-5076-2ef5-a997-210805c2a1d7"),
+                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
+                            ToStatus = "preparing"
+                        },
+                        new
+                        {
+                            Id = new Guid("bf1c43a6-9afa-cd6d-fb81-87b524f0d840"),
+                            ChangedBy = new Guid("ec341e2f-ba2c-dce7-26d3-33aa3d8e5c71"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 13, 45, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "preparing",
+                            Note = "Order is fully packed.",
+                            OrderId = new Guid("bf3205d2-5076-2ef5-a997-210805c2a1d7"),
+                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
+                            ToStatus = "ready"
+                        },
+                        new
+                        {
+                            Id = new Guid("bc8066b6-e42f-f4cf-7e45-5c4ddf56b42c"),
+                            ChangedBy = new Guid("ec341e2f-ba2c-dce7-26d3-33aa3d8e5c71"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 14, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "ready",
+                            Note = "Handed over to courier.",
+                            OrderId = new Guid("bf3205d2-5076-2ef5-a997-210805c2a1d7"),
+                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
+                            ToStatus = "shipped"
+                        },
+                        new
+                        {
+                            Id = new Guid("18af01f1-d202-19c6-e588-ad4e26073cb8"),
+                            ChangedBy = new Guid("ec341e2f-ba2c-dce7-26d3-33aa3d8e5c71"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 14, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "shipped",
+                            Note = "Package delivered to customer.",
+                            OrderId = new Guid("bf3205d2-5076-2ef5-a997-210805c2a1d7"),
+                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
+                            ToStatus = "delivered"
                         },
                         new
                         {
@@ -19103,7 +19731,7 @@ namespace TagerAI.DAL.Migrations
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 14, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FromStatus = "received",
-                            Note = "Order verified and confirmed.",
+                            Note = "Order confirmed.",
                             OrderId = new Guid("14e80452-991e-c866-3866-4c3490ad8946"),
                             TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
                             ToStatus = "confirmed"
@@ -19115,10 +19743,58 @@ namespace TagerAI.DAL.Migrations
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 14, 30, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FromStatus = "confirmed",
-                            Note = "Order sent to warehouse for preparation.",
+                            Note = "Preparing items.",
                             OrderId = new Guid("14e80452-991e-c866-3866-4c3490ad8946"),
                             TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
                             ToStatus = "preparing"
+                        },
+                        new
+                        {
+                            Id = new Guid("8cc19922-6110-fdc1-17b1-b05d54c89f04"),
+                            ChangedBy = new Guid("4bafb812-64aa-4d68-013e-0170493d5cd9"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 14, 45, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "preparing",
+                            Note = "Order is fully packed.",
+                            OrderId = new Guid("14e80452-991e-c866-3866-4c3490ad8946"),
+                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
+                            ToStatus = "ready"
+                        },
+                        new
+                        {
+                            Id = new Guid("ec1076fa-5a1e-4a64-3ced-a514e3c79faf"),
+                            ChangedBy = new Guid("4bafb812-64aa-4d68-013e-0170493d5cd9"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 15, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "ready",
+                            Note = "Handed over to courier.",
+                            OrderId = new Guid("14e80452-991e-c866-3866-4c3490ad8946"),
+                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
+                            ToStatus = "shipped"
+                        },
+                        new
+                        {
+                            Id = new Guid("ab3bd772-f9e0-6745-3ace-3226b4e1c7d4"),
+                            ChangedBy = new Guid("4bafb812-64aa-4d68-013e-0170493d5cd9"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 15, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "shipped",
+                            Note = "Package delivered to customer.",
+                            OrderId = new Guid("14e80452-991e-c866-3866-4c3490ad8946"),
+                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
+                            ToStatus = "delivered"
+                        },
+                        new
+                        {
+                            Id = new Guid("1c9d09c6-2795-1aff-fe65-c5d25246636e"),
+                            ChangedBy = new Guid("4bafb812-64aa-4d68-013e-0170493d5cd9"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 15, 30, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "delivered",
+                            Note = "Order finalized and completed.",
+                            OrderId = new Guid("14e80452-991e-c866-3866-4c3490ad8946"),
+                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
+                            ToStatus = "complete"
                         },
                         new
                         {
@@ -19138,34 +19814,10 @@ namespace TagerAI.DAL.Migrations
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 15, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FromStatus = "received",
-                            Note = "Order confirmed.",
+                            Note = "Order cancelled as requested by customer.",
                             OrderId = new Guid("0ab55d22-4299-11e9-0817-c022097ca7ad"),
                             TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
-                            ToStatus = "confirmed"
-                        },
-                        new
-                        {
-                            Id = new Guid("51e4a343-6307-b400-627c-7d27c3942039"),
-                            ChangedBy = new Guid("ec341e2f-ba2c-dce7-26d3-33aa3d8e5c71"),
-                            ChangedByAi = false,
-                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 15, 30, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            FromStatus = "confirmed",
-                            Note = "Preparing items.",
-                            OrderId = new Guid("0ab55d22-4299-11e9-0817-c022097ca7ad"),
-                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
-                            ToStatus = "preparing"
-                        },
-                        new
-                        {
-                            Id = new Guid("47a82717-5cf9-bea7-52dd-fab20cbce6f3"),
-                            ChangedBy = new Guid("ec341e2f-ba2c-dce7-26d3-33aa3d8e5c71"),
-                            ChangedByAi = false,
-                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 15, 45, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            FromStatus = "preparing",
-                            Note = "Order packed and ready for carrier.",
-                            OrderId = new Guid("0ab55d22-4299-11e9-0817-c022097ca7ad"),
-                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
-                            ToStatus = "ready"
+                            ToStatus = "cancelled"
                         },
                         new
                         {
@@ -19173,58 +19825,10 @@ namespace TagerAI.DAL.Migrations
                             ChangedBy = new Guid("4bafb812-64aa-4d68-013e-0170493d5cd9"),
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 16, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            Note = "Order received.",
+                            Note = "Order received in system.",
                             OrderId = new Guid("57e22560-3d67-030d-3d56-6429438452fc"),
                             TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
                             ToStatus = "received"
-                        },
-                        new
-                        {
-                            Id = new Guid("d5eaaeba-076d-a84c-cea5-8bb0315b48b0"),
-                            ChangedBy = new Guid("4bafb812-64aa-4d68-013e-0170493d5cd9"),
-                            ChangedByAi = false,
-                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 16, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            FromStatus = "received",
-                            Note = "Order confirmed.",
-                            OrderId = new Guid("57e22560-3d67-030d-3d56-6429438452fc"),
-                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
-                            ToStatus = "confirmed"
-                        },
-                        new
-                        {
-                            Id = new Guid("c278c6b9-e17b-8e4c-32d0-52e18b760a13"),
-                            ChangedBy = new Guid("4bafb812-64aa-4d68-013e-0170493d5cd9"),
-                            ChangedByAi = false,
-                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 16, 30, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            FromStatus = "confirmed",
-                            Note = "Preparing items.",
-                            OrderId = new Guid("57e22560-3d67-030d-3d56-6429438452fc"),
-                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
-                            ToStatus = "preparing"
-                        },
-                        new
-                        {
-                            Id = new Guid("d661a7b6-f98a-5e37-ee10-eba50d44ec42"),
-                            ChangedBy = new Guid("4bafb812-64aa-4d68-013e-0170493d5cd9"),
-                            ChangedByAi = false,
-                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 16, 45, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            FromStatus = "preparing",
-                            Note = "Order is fully packed.",
-                            OrderId = new Guid("57e22560-3d67-030d-3d56-6429438452fc"),
-                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
-                            ToStatus = "ready"
-                        },
-                        new
-                        {
-                            Id = new Guid("76b5d479-7534-dfed-4a39-4fb8f0296b55"),
-                            ChangedBy = new Guid("4bafb812-64aa-4d68-013e-0170493d5cd9"),
-                            ChangedByAi = false,
-                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 17, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            FromStatus = "ready",
-                            Note = "Handed over to courier. Tracking number generated.",
-                            OrderId = new Guid("57e22560-3d67-030d-3d56-6429438452fc"),
-                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
-                            ToStatus = "shipped"
                         },
                         new
                         {
@@ -19232,7 +19836,7 @@ namespace TagerAI.DAL.Migrations
                             ChangedBy = new Guid("ec341e2f-ba2c-dce7-26d3-33aa3d8e5c71"),
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 17, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            Note = "Order received.",
+                            Note = "Order received in system.",
                             OrderId = new Guid("04864a26-40a3-dc69-f7b8-6b83ac89b9d7"),
                             TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
                             ToStatus = "received"
@@ -19244,10 +19848,10 @@ namespace TagerAI.DAL.Migrations
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 17, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FromStatus = "received",
-                            Note = "Order cancelled as requested by customer.",
+                            Note = "Order confirmed by agent.",
                             OrderId = new Guid("04864a26-40a3-dc69-f7b8-6b83ac89b9d7"),
                             TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
-                            ToStatus = "cancelled"
+                            ToStatus = "confirmed"
                         },
                         new
                         {
@@ -19255,10 +19859,34 @@ namespace TagerAI.DAL.Migrations
                             ChangedBy = new Guid("4bafb812-64aa-4d68-013e-0170493d5cd9"),
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 18, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            Note = "Order received in system.",
+                            Note = "Order received.",
                             OrderId = new Guid("6e31136c-3cbc-f4f0-726e-faf16cd0735c"),
                             TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
                             ToStatus = "received"
+                        },
+                        new
+                        {
+                            Id = new Guid("dffde6c1-b6e7-b893-e080-a3db8253fdb5"),
+                            ChangedBy = new Guid("4bafb812-64aa-4d68-013e-0170493d5cd9"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 18, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "received",
+                            Note = "Order verified and confirmed.",
+                            OrderId = new Guid("6e31136c-3cbc-f4f0-726e-faf16cd0735c"),
+                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
+                            ToStatus = "confirmed"
+                        },
+                        new
+                        {
+                            Id = new Guid("9847d784-05f9-6eca-b845-cff25dee3d39"),
+                            ChangedBy = new Guid("4bafb812-64aa-4d68-013e-0170493d5cd9"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 18, 30, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "confirmed",
+                            Note = "Order sent to warehouse for preparation.",
+                            OrderId = new Guid("6e31136c-3cbc-f4f0-726e-faf16cd0735c"),
+                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
+                            ToStatus = "preparing"
                         },
                         new
                         {
@@ -19266,7 +19894,7 @@ namespace TagerAI.DAL.Migrations
                             ChangedBy = new Guid("ec341e2f-ba2c-dce7-26d3-33aa3d8e5c71"),
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 19, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            Note = "Order received in system.",
+                            Note = "Order received.",
                             OrderId = new Guid("0a624a1c-4258-9d02-2b08-150c59a498a3"),
                             TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
                             ToStatus = "received"
@@ -19278,10 +19906,34 @@ namespace TagerAI.DAL.Migrations
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 19, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FromStatus = "received",
-                            Note = "Order confirmed by agent.",
+                            Note = "Order confirmed.",
                             OrderId = new Guid("0a624a1c-4258-9d02-2b08-150c59a498a3"),
                             TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
                             ToStatus = "confirmed"
+                        },
+                        new
+                        {
+                            Id = new Guid("0c4f4f91-7769-27d3-d8f6-0e2a92700bda"),
+                            ChangedBy = new Guid("ec341e2f-ba2c-dce7-26d3-33aa3d8e5c71"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 19, 30, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "confirmed",
+                            Note = "Preparing items.",
+                            OrderId = new Guid("0a624a1c-4258-9d02-2b08-150c59a498a3"),
+                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
+                            ToStatus = "preparing"
+                        },
+                        new
+                        {
+                            Id = new Guid("86a82844-4f0d-9910-c97b-1a73a8062062"),
+                            ChangedBy = new Guid("ec341e2f-ba2c-dce7-26d3-33aa3d8e5c71"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 19, 45, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "preparing",
+                            Note = "Order packed and ready for carrier.",
+                            OrderId = new Guid("0a624a1c-4258-9d02-2b08-150c59a498a3"),
+                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
+                            ToStatus = "ready"
                         },
                         new
                         {
@@ -19301,7 +19953,7 @@ namespace TagerAI.DAL.Migrations
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 20, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FromStatus = "received",
-                            Note = "Order verified and confirmed.",
+                            Note = "Order confirmed.",
                             OrderId = new Guid("9945de1b-da56-2e2c-b1ba-5bd2a824e91c"),
                             TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
                             ToStatus = "confirmed"
@@ -19313,10 +19965,34 @@ namespace TagerAI.DAL.Migrations
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 20, 30, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FromStatus = "confirmed",
-                            Note = "Order sent to warehouse for preparation.",
+                            Note = "Preparing items.",
                             OrderId = new Guid("9945de1b-da56-2e2c-b1ba-5bd2a824e91c"),
                             TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
                             ToStatus = "preparing"
+                        },
+                        new
+                        {
+                            Id = new Guid("954bdc3f-d53b-3ede-8f25-960aa3258fef"),
+                            ChangedBy = new Guid("4bafb812-64aa-4d68-013e-0170493d5cd9"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 20, 45, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "preparing",
+                            Note = "Order is fully packed.",
+                            OrderId = new Guid("9945de1b-da56-2e2c-b1ba-5bd2a824e91c"),
+                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
+                            ToStatus = "ready"
+                        },
+                        new
+                        {
+                            Id = new Guid("32325cf3-8b6f-0ac6-1b5b-27fe2a0fed5d"),
+                            ChangedBy = new Guid("4bafb812-64aa-4d68-013e-0170493d5cd9"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 21, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "ready",
+                            Note = "Handed over to courier. Tracking number generated.",
+                            OrderId = new Guid("9945de1b-da56-2e2c-b1ba-5bd2a824e91c"),
+                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
+                            ToStatus = "shipped"
                         },
                         new
                         {
@@ -19360,10 +20036,34 @@ namespace TagerAI.DAL.Migrations
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 21, 45, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FromStatus = "preparing",
-                            Note = "Order packed and ready for carrier.",
+                            Note = "Order is fully packed.",
                             OrderId = new Guid("99e439d2-ecb2-a9b6-6699-11af7fe3ca09"),
                             TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
                             ToStatus = "ready"
+                        },
+                        new
+                        {
+                            Id = new Guid("55e5066f-5813-0c18-1b2b-e107f66cc04e"),
+                            ChangedBy = new Guid("ec341e2f-ba2c-dce7-26d3-33aa3d8e5c71"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 22, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "ready",
+                            Note = "Handed over to courier.",
+                            OrderId = new Guid("99e439d2-ecb2-a9b6-6699-11af7fe3ca09"),
+                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
+                            ToStatus = "shipped"
+                        },
+                        new
+                        {
+                            Id = new Guid("d673847b-3cac-38f9-df76-5f302878b07c"),
+                            ChangedBy = new Guid("ec341e2f-ba2c-dce7-26d3-33aa3d8e5c71"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 22, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "shipped",
+                            Note = "Package delivered to customer.",
+                            OrderId = new Guid("99e439d2-ecb2-a9b6-6699-11af7fe3ca09"),
+                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
+                            ToStatus = "delivered"
                         },
                         new
                         {
@@ -19419,10 +20119,34 @@ namespace TagerAI.DAL.Migrations
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 23, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FromStatus = "ready",
-                            Note = "Handed over to courier. Tracking number generated.",
+                            Note = "Handed over to courier.",
                             OrderId = new Guid("d2ed173c-ed91-1b57-6b3a-afe2d57ab9a0"),
                             TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
                             ToStatus = "shipped"
+                        },
+                        new
+                        {
+                            Id = new Guid("13fccc4c-8aa6-809a-3c4d-8fd6f2b13d41"),
+                            ChangedBy = new Guid("4bafb812-64aa-4d68-013e-0170493d5cd9"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 23, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "shipped",
+                            Note = "Package delivered to customer.",
+                            OrderId = new Guid("d2ed173c-ed91-1b57-6b3a-afe2d57ab9a0"),
+                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
+                            ToStatus = "delivered"
+                        },
+                        new
+                        {
+                            Id = new Guid("5239f922-20d3-9356-23d7-d5a5043b4c10"),
+                            ChangedBy = new Guid("4bafb812-64aa-4d68-013e-0170493d5cd9"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 23, 30, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "delivered",
+                            Note = "Order finalized and completed.",
+                            OrderId = new Guid("d2ed173c-ed91-1b57-6b3a-afe2d57ab9a0"),
+                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
+                            ToStatus = "complete"
                         },
                         new
                         {
@@ -19640,10 +20364,58 @@ namespace TagerAI.DAL.Migrations
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 5, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FromStatus = "received",
-                            Note = "Order cancelled as requested by customer.",
+                            Note = "Order confirmed.",
                             OrderId = new Guid("5e543d3a-ea2a-a2d8-161d-4f55887e4cfa"),
                             TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
-                            ToStatus = "cancelled"
+                            ToStatus = "confirmed"
+                        },
+                        new
+                        {
+                            Id = new Guid("b8f68a6f-91f1-9432-69bc-f2ea14669e5e"),
+                            ChangedBy = new Guid("ec341e2f-ba2c-dce7-26d3-33aa3d8e5c71"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 5, 30, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "confirmed",
+                            Note = "Preparing items.",
+                            OrderId = new Guid("5e543d3a-ea2a-a2d8-161d-4f55887e4cfa"),
+                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
+                            ToStatus = "preparing"
+                        },
+                        new
+                        {
+                            Id = new Guid("7fc6c0dd-d1cc-1d45-7771-c85fa6849b99"),
+                            ChangedBy = new Guid("ec341e2f-ba2c-dce7-26d3-33aa3d8e5c71"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 5, 45, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "preparing",
+                            Note = "Order is fully packed.",
+                            OrderId = new Guid("5e543d3a-ea2a-a2d8-161d-4f55887e4cfa"),
+                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
+                            ToStatus = "ready"
+                        },
+                        new
+                        {
+                            Id = new Guid("e14b6e2a-e33a-fb7a-7fd4-972658059d43"),
+                            ChangedBy = new Guid("ec341e2f-ba2c-dce7-26d3-33aa3d8e5c71"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 6, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "ready",
+                            Note = "Handed over to courier.",
+                            OrderId = new Guid("5e543d3a-ea2a-a2d8-161d-4f55887e4cfa"),
+                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
+                            ToStatus = "shipped"
+                        },
+                        new
+                        {
+                            Id = new Guid("5aaf841e-b112-dd39-52e0-b98982196a44"),
+                            ChangedBy = new Guid("ec341e2f-ba2c-dce7-26d3-33aa3d8e5c71"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 6, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "shipped",
+                            Note = "Package delivered to customer.",
+                            OrderId = new Guid("5e543d3a-ea2a-a2d8-161d-4f55887e4cfa"),
+                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
+                            ToStatus = "delivered"
                         },
                         new
                         {
@@ -19651,10 +20423,82 @@ namespace TagerAI.DAL.Migrations
                             ChangedBy = new Guid("4bafb812-64aa-4d68-013e-0170493d5cd9"),
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 6, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            Note = "Order received in system.",
+                            Note = "Order received.",
                             OrderId = new Guid("15ec2b9a-0c91-b9bf-a460-1b90e200b494"),
                             TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
                             ToStatus = "received"
+                        },
+                        new
+                        {
+                            Id = new Guid("fcf32839-4dda-9fde-3667-197cdd1896fd"),
+                            ChangedBy = new Guid("4bafb812-64aa-4d68-013e-0170493d5cd9"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 6, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "received",
+                            Note = "Order confirmed.",
+                            OrderId = new Guid("15ec2b9a-0c91-b9bf-a460-1b90e200b494"),
+                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
+                            ToStatus = "confirmed"
+                        },
+                        new
+                        {
+                            Id = new Guid("3b0f66ca-e720-ecc4-4e9a-8b72b7d6bcb8"),
+                            ChangedBy = new Guid("4bafb812-64aa-4d68-013e-0170493d5cd9"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 6, 30, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "confirmed",
+                            Note = "Preparing items.",
+                            OrderId = new Guid("15ec2b9a-0c91-b9bf-a460-1b90e200b494"),
+                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
+                            ToStatus = "preparing"
+                        },
+                        new
+                        {
+                            Id = new Guid("9bf83e13-475b-4c42-62fa-5994910484e9"),
+                            ChangedBy = new Guid("4bafb812-64aa-4d68-013e-0170493d5cd9"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 6, 45, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "preparing",
+                            Note = "Order is fully packed.",
+                            OrderId = new Guid("15ec2b9a-0c91-b9bf-a460-1b90e200b494"),
+                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
+                            ToStatus = "ready"
+                        },
+                        new
+                        {
+                            Id = new Guid("f1c2e738-a61f-b408-5783-cd828eb4a83d"),
+                            ChangedBy = new Guid("4bafb812-64aa-4d68-013e-0170493d5cd9"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 7, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "ready",
+                            Note = "Handed over to courier.",
+                            OrderId = new Guid("15ec2b9a-0c91-b9bf-a460-1b90e200b494"),
+                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
+                            ToStatus = "shipped"
+                        },
+                        new
+                        {
+                            Id = new Guid("74d5133a-c028-6ad6-993e-fc296b7e4772"),
+                            ChangedBy = new Guid("4bafb812-64aa-4d68-013e-0170493d5cd9"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 7, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "shipped",
+                            Note = "Package delivered to customer.",
+                            OrderId = new Guid("15ec2b9a-0c91-b9bf-a460-1b90e200b494"),
+                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
+                            ToStatus = "delivered"
+                        },
+                        new
+                        {
+                            Id = new Guid("7af04662-67f5-7c40-4ef2-3763dfed9b45"),
+                            ChangedBy = new Guid("4bafb812-64aa-4d68-013e-0170493d5cd9"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 7, 30, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "delivered",
+                            Note = "Order finalized and completed.",
+                            OrderId = new Guid("15ec2b9a-0c91-b9bf-a460-1b90e200b494"),
+                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
+                            ToStatus = "complete"
                         },
                         new
                         {
@@ -19662,7 +20506,7 @@ namespace TagerAI.DAL.Migrations
                             ChangedBy = new Guid("ec341e2f-ba2c-dce7-26d3-33aa3d8e5c71"),
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 7, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            Note = "Order received in system.",
+                            Note = "Order received.",
                             OrderId = new Guid("91f44e97-528a-440a-dc70-6124c75bf9a9"),
                             TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
                             ToStatus = "received"
@@ -19674,10 +20518,10 @@ namespace TagerAI.DAL.Migrations
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 7, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FromStatus = "received",
-                            Note = "Order confirmed by agent.",
+                            Note = "Order cancelled as requested by customer.",
                             OrderId = new Guid("91f44e97-528a-440a-dc70-6124c75bf9a9"),
                             TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
-                            ToStatus = "confirmed"
+                            ToStatus = "cancelled"
                         },
                         new
                         {
@@ -19685,34 +20529,10 @@ namespace TagerAI.DAL.Migrations
                             ChangedBy = new Guid("4bafb812-64aa-4d68-013e-0170493d5cd9"),
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 8, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            Note = "Order received.",
+                            Note = "Order received in system.",
                             OrderId = new Guid("476caf48-854c-a494-a65a-3a73223b1d67"),
                             TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
                             ToStatus = "received"
-                        },
-                        new
-                        {
-                            Id = new Guid("018e9726-b334-03af-b727-6a823ab48d44"),
-                            ChangedBy = new Guid("4bafb812-64aa-4d68-013e-0170493d5cd9"),
-                            ChangedByAi = false,
-                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 8, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            FromStatus = "received",
-                            Note = "Order verified and confirmed.",
-                            OrderId = new Guid("476caf48-854c-a494-a65a-3a73223b1d67"),
-                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
-                            ToStatus = "confirmed"
-                        },
-                        new
-                        {
-                            Id = new Guid("b5266577-e51f-a47a-bb28-557c1ec22225"),
-                            ChangedBy = new Guid("4bafb812-64aa-4d68-013e-0170493d5cd9"),
-                            ChangedByAi = false,
-                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 8, 30, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            FromStatus = "confirmed",
-                            Note = "Order sent to warehouse for preparation.",
-                            OrderId = new Guid("476caf48-854c-a494-a65a-3a73223b1d67"),
-                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
-                            ToStatus = "preparing"
                         },
                         new
                         {
@@ -19720,7 +20540,7 @@ namespace TagerAI.DAL.Migrations
                             ChangedBy = new Guid("ec341e2f-ba2c-dce7-26d3-33aa3d8e5c71"),
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            Note = "Order received.",
+                            Note = "Order received in system.",
                             OrderId = new Guid("71758dd7-ceb5-4475-031f-08da8f00cc8c"),
                             TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
                             ToStatus = "received"
@@ -19732,34 +20552,10 @@ namespace TagerAI.DAL.Migrations
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 9, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FromStatus = "received",
-                            Note = "Order confirmed.",
+                            Note = "Order confirmed by agent.",
                             OrderId = new Guid("71758dd7-ceb5-4475-031f-08da8f00cc8c"),
                             TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
                             ToStatus = "confirmed"
-                        },
-                        new
-                        {
-                            Id = new Guid("7212280d-15cc-f633-3e9c-b582213e8d7b"),
-                            ChangedBy = new Guid("ec341e2f-ba2c-dce7-26d3-33aa3d8e5c71"),
-                            ChangedByAi = false,
-                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 9, 30, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            FromStatus = "confirmed",
-                            Note = "Preparing items.",
-                            OrderId = new Guid("71758dd7-ceb5-4475-031f-08da8f00cc8c"),
-                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
-                            ToStatus = "preparing"
-                        },
-                        new
-                        {
-                            Id = new Guid("d460cdca-c377-fad6-67d7-0f643983b251"),
-                            ChangedBy = new Guid("ec341e2f-ba2c-dce7-26d3-33aa3d8e5c71"),
-                            ChangedByAi = false,
-                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 9, 45, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            FromStatus = "preparing",
-                            Note = "Order packed and ready for carrier.",
-                            OrderId = new Guid("71758dd7-ceb5-4475-031f-08da8f00cc8c"),
-                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
-                            ToStatus = "ready"
                         },
                         new
                         {
@@ -19779,7 +20575,7 @@ namespace TagerAI.DAL.Migrations
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 10, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FromStatus = "received",
-                            Note = "Order confirmed.",
+                            Note = "Order verified and confirmed.",
                             OrderId = new Guid("8fefdd70-577a-26f6-c65a-f23c9aa59150"),
                             TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
                             ToStatus = "confirmed"
@@ -19791,34 +20587,10 @@ namespace TagerAI.DAL.Migrations
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 10, 30, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FromStatus = "confirmed",
-                            Note = "Preparing items.",
+                            Note = "Order sent to warehouse for preparation.",
                             OrderId = new Guid("8fefdd70-577a-26f6-c65a-f23c9aa59150"),
                             TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
                             ToStatus = "preparing"
-                        },
-                        new
-                        {
-                            Id = new Guid("33bc98cb-88eb-41d2-45d8-b7679f8b0c8e"),
-                            ChangedBy = new Guid("4bafb812-64aa-4d68-013e-0170493d5cd9"),
-                            ChangedByAi = false,
-                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 10, 45, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            FromStatus = "preparing",
-                            Note = "Order is fully packed.",
-                            OrderId = new Guid("8fefdd70-577a-26f6-c65a-f23c9aa59150"),
-                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
-                            ToStatus = "ready"
-                        },
-                        new
-                        {
-                            Id = new Guid("58749a0f-9bee-5a59-34c8-690efec225fc"),
-                            ChangedBy = new Guid("4bafb812-64aa-4d68-013e-0170493d5cd9"),
-                            ChangedByAi = false,
-                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 11, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            FromStatus = "ready",
-                            Note = "Handed over to courier. Tracking number generated.",
-                            OrderId = new Guid("8fefdd70-577a-26f6-c65a-f23c9aa59150"),
-                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
-                            ToStatus = "shipped"
                         },
                         new
                         {
@@ -19838,10 +20610,34 @@ namespace TagerAI.DAL.Migrations
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 11, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FromStatus = "received",
-                            Note = "Order cancelled as requested by customer.",
+                            Note = "Order confirmed.",
                             OrderId = new Guid("6d987aea-2fe3-16a7-fed3-c8af2791b4fa"),
                             TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
-                            ToStatus = "cancelled"
+                            ToStatus = "confirmed"
+                        },
+                        new
+                        {
+                            Id = new Guid("637126f1-b88c-bc7b-72ed-949796538a1a"),
+                            ChangedBy = new Guid("ec341e2f-ba2c-dce7-26d3-33aa3d8e5c71"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 11, 30, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "confirmed",
+                            Note = "Preparing items.",
+                            OrderId = new Guid("6d987aea-2fe3-16a7-fed3-c8af2791b4fa"),
+                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
+                            ToStatus = "preparing"
+                        },
+                        new
+                        {
+                            Id = new Guid("fc85c7cb-766e-7cef-b35f-3c03855c81ec"),
+                            ChangedBy = new Guid("ec341e2f-ba2c-dce7-26d3-33aa3d8e5c71"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 11, 45, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "preparing",
+                            Note = "Order packed and ready for carrier.",
+                            OrderId = new Guid("6d987aea-2fe3-16a7-fed3-c8af2791b4fa"),
+                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
+                            ToStatus = "ready"
                         },
                         new
                         {
@@ -19849,10 +20645,58 @@ namespace TagerAI.DAL.Migrations
                             ChangedBy = new Guid("4bafb812-64aa-4d68-013e-0170493d5cd9"),
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 12, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            Note = "Order received in system.",
+                            Note = "Order received.",
                             OrderId = new Guid("63167d09-770d-20e0-9ebf-48050dab2406"),
                             TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
                             ToStatus = "received"
+                        },
+                        new
+                        {
+                            Id = new Guid("4e537a32-74c3-08f9-f738-10a1641c608e"),
+                            ChangedBy = new Guid("4bafb812-64aa-4d68-013e-0170493d5cd9"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 12, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "received",
+                            Note = "Order confirmed.",
+                            OrderId = new Guid("63167d09-770d-20e0-9ebf-48050dab2406"),
+                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
+                            ToStatus = "confirmed"
+                        },
+                        new
+                        {
+                            Id = new Guid("5e01eccb-194b-6e16-92d7-dbcf4996bcb6"),
+                            ChangedBy = new Guid("4bafb812-64aa-4d68-013e-0170493d5cd9"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 12, 30, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "confirmed",
+                            Note = "Preparing items.",
+                            OrderId = new Guid("63167d09-770d-20e0-9ebf-48050dab2406"),
+                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
+                            ToStatus = "preparing"
+                        },
+                        new
+                        {
+                            Id = new Guid("5ad27a8a-41ee-a648-c1d0-8fc3f8aecdbd"),
+                            ChangedBy = new Guid("4bafb812-64aa-4d68-013e-0170493d5cd9"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 12, 45, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "preparing",
+                            Note = "Order is fully packed.",
+                            OrderId = new Guid("63167d09-770d-20e0-9ebf-48050dab2406"),
+                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
+                            ToStatus = "ready"
+                        },
+                        new
+                        {
+                            Id = new Guid("ca98cf19-7106-085c-0d7b-14caa1c372b3"),
+                            ChangedBy = new Guid("4bafb812-64aa-4d68-013e-0170493d5cd9"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 13, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "ready",
+                            Note = "Handed over to courier. Tracking number generated.",
+                            OrderId = new Guid("63167d09-770d-20e0-9ebf-48050dab2406"),
+                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
+                            ToStatus = "shipped"
                         },
                         new
                         {
@@ -19860,7 +20704,7 @@ namespace TagerAI.DAL.Migrations
                             ChangedBy = new Guid("ec341e2f-ba2c-dce7-26d3-33aa3d8e5c71"),
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 13, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            Note = "Order received in system.",
+                            Note = "Order received.",
                             OrderId = new Guid("dcbece3f-621b-0538-e8d1-c9e93a0858df"),
                             TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
                             ToStatus = "received"
@@ -19872,10 +20716,58 @@ namespace TagerAI.DAL.Migrations
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 13, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FromStatus = "received",
-                            Note = "Order confirmed by agent.",
+                            Note = "Order confirmed.",
                             OrderId = new Guid("dcbece3f-621b-0538-e8d1-c9e93a0858df"),
                             TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
                             ToStatus = "confirmed"
+                        },
+                        new
+                        {
+                            Id = new Guid("55fa5ba4-37eb-03f0-8926-8d445bcf7ea9"),
+                            ChangedBy = new Guid("ec341e2f-ba2c-dce7-26d3-33aa3d8e5c71"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 13, 30, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "confirmed",
+                            Note = "Preparing items.",
+                            OrderId = new Guid("dcbece3f-621b-0538-e8d1-c9e93a0858df"),
+                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
+                            ToStatus = "preparing"
+                        },
+                        new
+                        {
+                            Id = new Guid("c59844d3-de61-dc5b-4e60-5eec3e61d699"),
+                            ChangedBy = new Guid("ec341e2f-ba2c-dce7-26d3-33aa3d8e5c71"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 13, 45, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "preparing",
+                            Note = "Order is fully packed.",
+                            OrderId = new Guid("dcbece3f-621b-0538-e8d1-c9e93a0858df"),
+                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
+                            ToStatus = "ready"
+                        },
+                        new
+                        {
+                            Id = new Guid("dfea0ddf-7951-44cb-4e30-23c8fb888473"),
+                            ChangedBy = new Guid("ec341e2f-ba2c-dce7-26d3-33aa3d8e5c71"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 14, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "ready",
+                            Note = "Handed over to courier.",
+                            OrderId = new Guid("dcbece3f-621b-0538-e8d1-c9e93a0858df"),
+                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
+                            ToStatus = "shipped"
+                        },
+                        new
+                        {
+                            Id = new Guid("21c5a8ad-0503-4502-5b39-679d4ca42f29"),
+                            ChangedBy = new Guid("ec341e2f-ba2c-dce7-26d3-33aa3d8e5c71"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 14, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "shipped",
+                            Note = "Package delivered to customer.",
+                            OrderId = new Guid("dcbece3f-621b-0538-e8d1-c9e93a0858df"),
+                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
+                            ToStatus = "delivered"
                         },
                         new
                         {
@@ -19895,7 +20787,7 @@ namespace TagerAI.DAL.Migrations
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 14, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FromStatus = "received",
-                            Note = "Order verified and confirmed.",
+                            Note = "Order confirmed.",
                             OrderId = new Guid("1d8dbfd8-35cb-ba6e-506d-c3f1f8c7a8f4"),
                             TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
                             ToStatus = "confirmed"
@@ -19907,10 +20799,58 @@ namespace TagerAI.DAL.Migrations
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 14, 30, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FromStatus = "confirmed",
-                            Note = "Order sent to warehouse for preparation.",
+                            Note = "Preparing items.",
                             OrderId = new Guid("1d8dbfd8-35cb-ba6e-506d-c3f1f8c7a8f4"),
                             TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
                             ToStatus = "preparing"
+                        },
+                        new
+                        {
+                            Id = new Guid("2587b300-ef9c-d927-9c0b-bfd93a2af477"),
+                            ChangedBy = new Guid("4bafb812-64aa-4d68-013e-0170493d5cd9"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 14, 45, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "preparing",
+                            Note = "Order is fully packed.",
+                            OrderId = new Guid("1d8dbfd8-35cb-ba6e-506d-c3f1f8c7a8f4"),
+                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
+                            ToStatus = "ready"
+                        },
+                        new
+                        {
+                            Id = new Guid("f5eca07a-b535-c30f-8f30-438848664d65"),
+                            ChangedBy = new Guid("4bafb812-64aa-4d68-013e-0170493d5cd9"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 15, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "ready",
+                            Note = "Handed over to courier.",
+                            OrderId = new Guid("1d8dbfd8-35cb-ba6e-506d-c3f1f8c7a8f4"),
+                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
+                            ToStatus = "shipped"
+                        },
+                        new
+                        {
+                            Id = new Guid("938a76a9-99b0-561e-d154-4272dafd7f20"),
+                            ChangedBy = new Guid("4bafb812-64aa-4d68-013e-0170493d5cd9"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 15, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "shipped",
+                            Note = "Package delivered to customer.",
+                            OrderId = new Guid("1d8dbfd8-35cb-ba6e-506d-c3f1f8c7a8f4"),
+                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
+                            ToStatus = "delivered"
+                        },
+                        new
+                        {
+                            Id = new Guid("f278b478-b1e4-3fef-5736-a55dbbfba9d8"),
+                            ChangedBy = new Guid("4bafb812-64aa-4d68-013e-0170493d5cd9"),
+                            ChangedByAi = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 15, 30, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FromStatus = "delivered",
+                            Note = "Order finalized and completed.",
+                            OrderId = new Guid("1d8dbfd8-35cb-ba6e-506d-c3f1f8c7a8f4"),
+                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
+                            ToStatus = "complete"
                         },
                         new
                         {
@@ -19930,34 +20870,10 @@ namespace TagerAI.DAL.Migrations
                             ChangedByAi = false,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 15, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FromStatus = "received",
-                            Note = "Order confirmed.",
+                            Note = "Order cancelled as requested by customer.",
                             OrderId = new Guid("fa302ec2-8fa7-68bb-f2be-b6a3ef79d3ef"),
                             TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
-                            ToStatus = "confirmed"
-                        },
-                        new
-                        {
-                            Id = new Guid("d2ca1e34-696d-1d09-91b0-e68863f9ddf8"),
-                            ChangedBy = new Guid("ec341e2f-ba2c-dce7-26d3-33aa3d8e5c71"),
-                            ChangedByAi = false,
-                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 15, 30, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            FromStatus = "confirmed",
-                            Note = "Preparing items.",
-                            OrderId = new Guid("fa302ec2-8fa7-68bb-f2be-b6a3ef79d3ef"),
-                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
-                            ToStatus = "preparing"
-                        },
-                        new
-                        {
-                            Id = new Guid("d43a5707-0b51-99bf-7c1d-b95e7c31b973"),
-                            ChangedBy = new Guid("ec341e2f-ba2c-dce7-26d3-33aa3d8e5c71"),
-                            ChangedByAi = false,
-                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 2, 15, 45, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            FromStatus = "preparing",
-                            Note = "Order packed and ready for carrier.",
-                            OrderId = new Guid("fa302ec2-8fa7-68bb-f2be-b6a3ef79d3ef"),
-                            TenantId = new Guid("a2b44f6a-375f-99c1-ad1f-70a1760e373c"),
-                            ToStatus = "ready"
+                            ToStatus = "cancelled"
                         });
                 });
 

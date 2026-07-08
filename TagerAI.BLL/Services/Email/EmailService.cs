@@ -59,7 +59,7 @@ namespace TagerAI.BLL.Services.Email
             {
                 await smtp.AuthenticateAsync(
                     _settings.Username,
-                    _settings.Password);
+                    _settings.Password!);
             }
 
             await smtp.SendAsync(message);
@@ -115,7 +115,7 @@ namespace TagerAI.BLL.Services.Email
             await smtp.ConnectAsync(_settings.Host, _settings.Port, false);
 
             if (!string.IsNullOrWhiteSpace(_settings.Username))
-                await smtp.AuthenticateAsync(_settings.Username, _settings.Password);
+                await smtp.AuthenticateAsync(_settings.Username, _settings.Password!);
 
             await smtp.SendAsync(message);
             await smtp.DisconnectAsync(true);

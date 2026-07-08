@@ -20,7 +20,8 @@ public class OrderService : IOrderService
         _context = context;
     }
 
-    public async Task<GeneralResult<List<OrderSummaryDto>>> GetOrdersAsync(Guid tenantId, string? status)
+    public async Task<GeneralResult<PaginatedList<OrderSummaryDto>>> GetOrdersAsync(
+        Guid tenantId, string? status, string? dateFilter, int pageNumber, int pageSize)
     {
         var query = _context.Orders
             .Include(o => o.Customer)
@@ -28,11 +29,66 @@ public class OrderService : IOrderService
 
         if (!string.IsNullOrWhiteSpace(status))
         {
-            query = query.Where(o => o.CurrentState == status);
+            status = status.Trim().ToLowerInvariant();
+            query = query.Where(o => o.CurrentState.ToLower() == status);
         }
+
+        if (!string.IsNullOrWhiteSpace(dateFilter))
+        {
+            var now = DateTimeOffset.UtcNow;
+            var today = new DateTimeOffset(now.Year, now.Month, now.Day, 0, 0, 0, TimeSpan.Zero);
+            var dateLower = dateFilter.ToLowerInvariant();
+
+            if (dateLower == "today")
+            {
+                query = query.Where(o => o.CreatedAt >= today);
+            }
+            else if (dateLower == "yesterday")
+            {
+                var yesterday = today.AddDays(-1);
+                query = query.Where(o => o.CreatedAt >= yesterday && o.CreatedAt < today);
+            }
+            else if (dateLower == "thisweek")
+            {
+                var startOfWeek = today.AddDays(-(int)now.DayOfWeek);
+                query = query.Where(o => o.CreatedAt >= startOfWeek);
+            }
+            else if (dateLower == "lastweek")
+            {
+                var startOfLastWeek = today.AddDays(-(int)now.DayOfWeek - 7);
+                var endOfLastWeek = today.AddDays(-(int)now.DayOfWeek);
+                query = query.Where(o => o.CreatedAt >= startOfLastWeek && o.CreatedAt < endOfLastWeek);
+            }
+            else if (dateLower == "month" || dateLower == "thismonth")
+            {
+                var startOfMonth = new DateTimeOffset(now.Year, now.Month, 1, 0, 0, 0, TimeSpan.Zero);
+                query = query.Where(o => o.CreatedAt >= startOfMonth);
+            }
+            else if (dateLower == "lastmonth")
+            {
+                var startOfMonth = new DateTimeOffset(now.Year, now.Month, 1, 0, 0, 0, TimeSpan.Zero);
+                var startOfLastMonth = startOfMonth.AddMonths(-1);
+                query = query.Where(o => o.CreatedAt >= startOfLastMonth && o.CreatedAt < startOfMonth);
+            }
+            else if (dateLower == "thisyear")
+            {
+                var startOfYear = new DateTimeOffset(now.Year, 1, 1, 0, 0, 0, TimeSpan.Zero);
+                query = query.Where(o => o.CreatedAt >= startOfYear);
+            }
+            else if (dateLower == "lastyear")
+            {
+                var startOfLastYear = new DateTimeOffset(now.Year - 1, 1, 1, 0, 0, 0, TimeSpan.Zero);
+                var startOfThisYear = new DateTimeOffset(now.Year, 1, 1, 0, 0, 0, TimeSpan.Zero);
+                query = query.Where(o => o.CreatedAt >= startOfLastYear && o.CreatedAt < startOfThisYear);
+            }
+        }
+
+        var totalCount = await query.CountAsync();
 
         var orders = await query
             .OrderByDescending(o => o.CreatedAt)
+            .Skip((pageNumber - 1) * pageSize)
+            .Take(pageSize)
             .Select(o => new OrderSummaryDto
             {
                 Id = o.Id,
@@ -44,7 +100,8 @@ public class OrderService : IOrderService
             })
             .ToListAsync();
 
-        return GeneralResult<List<OrderSummaryDto>>.Ok(orders);
+        var paginatedList = new PaginatedList<OrderSummaryDto>(orders, totalCount, pageNumber, pageSize);
+        return GeneralResult<PaginatedList<OrderSummaryDto>>.Ok(paginatedList);
     }
 
     public async Task<GeneralResult<OrderDetailsDto>> GetOrderDetailsAsync(Guid orderId, Guid tenantId)

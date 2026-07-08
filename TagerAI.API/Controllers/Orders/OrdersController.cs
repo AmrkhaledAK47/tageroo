@@ -23,13 +23,17 @@ public class OrdersController : ControllerBase
     }
 
     [HttpGet]
-    [ProducesResponseType(typeof(GeneralResult<List<OrderSummaryDto>>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetOrders([FromQuery] string? status)
+    [ProducesResponseType(typeof(GeneralResult<PaginatedList<OrderSummaryDto>>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetOrders(
+        [FromQuery] string? status, 
+        [FromQuery] string? dateFilter,
+        [FromQuery] int pageNumber = 1, 
+        [FromQuery] int pageSize = 10)
     {
         var (tenantId, _, _) = ExtractClaims();
         if (tenantId == null) return Unauthorized();
 
-        var result = await _orderService.GetOrdersAsync(tenantId.Value, status);
+        var result = await _orderService.GetOrdersAsync(tenantId.Value, status, dateFilter, pageNumber, pageSize);
         return Ok(result);
     }
 

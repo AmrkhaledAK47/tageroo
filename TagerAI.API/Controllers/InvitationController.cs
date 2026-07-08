@@ -44,7 +44,7 @@ namespace TagerAI.API.Controllers
             if (!result.Success)
                 return BadRequest(new { error = result.Error });
 
-            return Ok(new InvitationResult { Success = true, Invitation = result.Invitation! });
+            return Ok(new InvitationResult { Success = true, Messege = result.Messege! });
         }
 
         [HttpGet("get/All")]

@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using System.Security.Cryptography;
 using System.Text;
 using TagerAI.BLL.DTOs;
@@ -31,14 +32,9 @@ namespace TagerAI.BLL
             _userManager = userManager;
             _membershipRepository = membershipRepository;
         }
-        public async  Task<InvitationResult> CreateInvitationAsync(Guid tenantId, Guid invitedByUserId, 
-                                                                               string email, string role)
+        public async  Task<InvitationResult> CreateInvitationAsync(Guid tenantId, Guid invitedByUserId, string email, string role)
         {
-
-
-
             // 1. Confirm inviter belongs to this tenant AND has permission to invite
-
             var getMembership = await _membershipRepository.GetActiveMembershipAsync(invitedByUserId, tenantId);
 
             if (getMembership == null)
@@ -48,7 +44,9 @@ namespace TagerAI.BLL
                 return new InvitationResult { Success = false, Error = "Only the tenant owner can send invitations." };
 
 
-      
+            if(role == null || (role != "agent" && role != "viewer"))
+                return new InvitationResult { Success = false, Error = "Enter Valid Role" };
+
 
             // 3. Validate email
             //if (string.IsNullOrWhiteSpace(email) || !IsValidEmail(email))
@@ -60,7 +58,7 @@ namespace TagerAI.BLL
             var existingUser = await _userManager.FindByEmailAsync(email);
             if (existingUser != null)
             {
-                var alreadyMember = await _membershipRepository.GetActiveMembershipAsync(invitedByUserId, tenantId);
+                var alreadyMember = await _membershipRepository.GetActiveMembershipAsync(existingUser.Id, tenantId);
                 if (alreadyMember != null)
                     return new InvitationResult { Success = false, Error = "This user is already a member of this tenant." };
             }
@@ -87,8 +85,11 @@ namespace TagerAI.BLL
             await _invitationRepo.AddAsync(invitation);
             await _emailService.SendEmailForInvitationAsync(email, rawToken);
 
-            return new InvitationResult { Success = true, Invitation = invitation };
+            return new InvitationResult { Success = true, Messege = "Invitation is sent !" };
         }
+        
+        
+        
         private static (string rawToken, string tokenHash) GenerateToken()
         {
             var raw = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32))

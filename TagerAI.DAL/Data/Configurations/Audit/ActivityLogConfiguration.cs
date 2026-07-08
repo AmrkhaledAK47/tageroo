@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using TagerAI.DAL.Data.Models;
+using TagerAI.DAL.Data.SeedData;
 
 namespace TagerAI.DAL.Data.Configurations.Audit;
 
@@ -68,5 +69,7 @@ public class ActivityLogConfiguration : IEntityTypeConfiguration<ActivityLog>
             .WithMany()
             .HasForeignKey(activityLog => activityLog.UserId)
             .OnDelete(DeleteBehavior.SetNull);
+
+        builder.HasData(ActivityLogSeed.Data);
     }
 }

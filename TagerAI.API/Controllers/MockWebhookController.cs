@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TagerAI.BLL.DTOs.Channels;
 using TagerAI.BLL.Services.Channels.Interfaces;
@@ -6,6 +7,7 @@ using TagerAI.DAL.UnitOfWork;
 namespace TagerAI.API.Controllers;
 
 [ApiController]
+//[AllowAnonymous]
 [ApiExplorerSettings(IgnoreApi = true)]
 [Route("api/mock/webhook")]
 public class MockWebhookController : ControllerBase

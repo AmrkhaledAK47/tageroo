@@ -1,99 +1,30 @@
-using System;
-using System.Collections.Generic;
 using TagerAI.DAL.Data.Models;
 
 namespace TagerAI.DAL.Data.SeedData;
 
 public static class CustomerTagSeed
 {
-    // Tenant 1 Tags
-    public static readonly Guid T1TagVip = DeterministicGuid.Create("t1-tag-vip");
-    public static readonly Guid T1TagFrequent = DeterministicGuid.Create("t1-tag-frequent");
-    public static readonly Guid T1TagRefund = DeterministicGuid.Create("t1-tag-refund");
-    public static readonly Guid T1TagNew = DeterministicGuid.Create("t1-tag-new");
+    public static readonly CustomerTag[] Data =
+    [
+        Tag("a-ctag-vip", "tenant-a", "VIP", "#E11D48", null),
+        Tag("a-ctag-price", "tenant-a", "Price Sensitive", "#F59E0B", null),
+        Tag("a-ctag-repeat", "tenant-a", "Repeat Customer", "#10B981", null),
+        Tag("a-ctag-deleted", "tenant-a", "Old Segment", "#6B7280", SeedIds.DeletedAt),
+        Tag("b-ctag-vip", "tenant-b", "VIP", "#6366F1", null),
+        Tag("b-ctag-price", "tenant-b", "Price Sensitive", "#F97316", null),
+        Tag("b-ctag-repeat", "tenant-b", "Repeat Customer", "#22C55E", null)
+    ];
 
-    // Tenant 2 Tags
-    public static readonly Guid T2TagVip = DeterministicGuid.Create("t2-tag-vip");
-    public static readonly Guid T2TagFrequent = DeterministicGuid.Create("t2-tag-frequent");
-    public static readonly Guid T2TagInfluencer = DeterministicGuid.Create("t2-tag-influencer");
-    public static readonly Guid T2TagNew = DeterministicGuid.Create("t2-tag-new");
-
-    public static readonly List<CustomerTag> Data = new()
+    private static CustomerTag Tag(string id, string tenant, string name, string color, DateTimeOffset? deletedAt) => new()
     {
-        // Tenant 1
-        new CustomerTag
-        {
-            Id = T1TagVip,
-            TenantId = TenantSeed.Tenant1Id,
-            Name = "VIP",
-            Color = "#FFD700", // Gold
-            CreatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero),
-            UpdatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)
-        },
-        new CustomerTag
-        {
-            Id = T1TagFrequent,
-            TenantId = TenantSeed.Tenant1Id,
-            Name = "Frequent Buyer",
-            Color = "#28A745", // Green
-            CreatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero),
-            UpdatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)
-        },
-        new CustomerTag
-        {
-            Id = T1TagRefund,
-            TenantId = TenantSeed.Tenant1Id,
-            Name = "Refund Risk",
-            Color = "#DC3545", // Red
-            CreatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero),
-            UpdatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)
-        },
-        new CustomerTag
-        {
-            Id = T1TagNew,
-            TenantId = TenantSeed.Tenant1Id,
-            Name = "New Customer",
-            Color = "#007BFF", // Blue
-            CreatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero),
-            UpdatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)
-        },
-
-        // Tenant 2
-        new CustomerTag
-        {
-            Id = T2TagVip,
-            TenantId = TenantSeed.Tenant2Id,
-            Name = "VIP",
-            Color = "#FFD700", // Gold
-            CreatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero),
-            UpdatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)
-        },
-        new CustomerTag
-        {
-            Id = T2TagFrequent,
-            TenantId = TenantSeed.Tenant2Id,
-            Name = "Frequent Buyer",
-            Color = "#28A745", // Green
-            CreatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero),
-            UpdatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)
-        },
-        new CustomerTag
-        {
-            Id = T2TagInfluencer,
-            TenantId = TenantSeed.Tenant2Id,
-            Name = "Influencer",
-            Color = "#E83E8C", // Pink
-            CreatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero),
-            UpdatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)
-        },
-        new CustomerTag
-        {
-            Id = T2TagNew,
-            TenantId = TenantSeed.Tenant2Id,
-            Name = "New Customer",
-            Color = "#007BFF", // Blue
-            CreatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero),
-            UpdatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)
-        }
+        Id = SeedIds.Id(id),
+        TenantId = SeedIds.Id(tenant),
+        Name = name,
+        Color = color,
+        DeletedAt = deletedAt,
+        CreatedAt = SeedIds.CreatedAt,
+        UpdatedAt = SeedIds.UpdatedAt,
+        CreatedBy = SeedIds.Id("platform-admin"),
+        UpdatedBy = SeedIds.Id("platform-admin")
     };
 }

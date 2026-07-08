@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using TagerAI.DAL.Data.Models;
 using TagerAI.DAL.Data.Models.Messaging.Enums;
 
@@ -7,78 +5,57 @@ namespace TagerAI.DAL.Data.SeedData;
 
 public static class MessageSeed
 {
-    public static readonly List<Message> Data;
+    public static readonly Message[] Data =
+    [
+        Msg("a-conv-1-msg-1", "tenant-a", "a-conv-1", MessageSenderTypes.Customer, null, "عايزة الفستان الأسود مقاس M بكام؟", MessageContentTypes.Text, false, MessageDeliveryStatuses.Read, T(0)),
+        Msg("a-conv-1-msg-2", "tenant-a", "a-conv-1", MessageSenderTypes.Agent, "a-agent-1", "الفستان الأسود 1450 جنيه ومتاح M.", MessageContentTypes.Text, false, MessageDeliveryStatuses.Delivered, T(3)),
+        Msg("a-conv-1-msg-3", "tenant-a", "a-conv-1", MessageSenderTypes.Customer, null, "طب ينفع أشوف صورة؟", MessageContentTypes.Text, false, MessageDeliveryStatuses.Read, T(6)),
+        Msg("a-conv-1-msg-4", "tenant-a", "a-conv-1", MessageSenderTypes.Agent, "a-agent-1", "[image]", MessageContentTypes.Image, false, MessageDeliveryStatuses.Delivered, T(9)),
+        Msg("a-conv-1-msg-5", "tenant-a", "a-conv-1", MessageSenderTypes.Ai, null, "أكيد، وده اقتراح AI: المقاس M مناسب لو بتحبي regular fit.", MessageContentTypes.Text, true, MessageDeliveryStatuses.Delivered, T(12)),
+        Msg("a-conv-1-msg-6", "tenant-a", "a-conv-1", MessageSenderTypes.Customer, null, "تمام هطلب واحد على مدينة نصر", MessageContentTypes.Text, false, MessageDeliveryStatuses.Read, T(15)),
+        Msg("a-conv-2-msg-1", "tenant-a", "a-conv-2", MessageSenderTypes.Customer, null, "3ayza a3raf el sizes elly 3andak", MessageContentTypes.Text, false, MessageDeliveryStatuses.Read, T(20)),
+        Msg("a-conv-2-msg-2", "tenant-a", "a-conv-2", MessageSenderTypes.Ai, null, "فيه S و M و L.", MessageContentTypes.Text, true, MessageDeliveryStatuses.Delivered, T(23)),
+        Msg("a-conv-2-msg-3", "tenant-a", "a-conv-2", MessageSenderTypes.Customer, null, "el black dress", MessageContentTypes.Text, false, MessageDeliveryStatuses.Read, T(26)),
+        Msg("a-conv-2-msg-4", "tenant-a", "a-conv-2", MessageSenderTypes.Customer, null, "w lw 2ata3ten?", MessageContentTypes.Text, false, MessageDeliveryStatuses.Read, T(29)),
+        Msg("a-conv-2-msg-5", "tenant-a", "a-conv-2", MessageSenderTypes.Customer, null, "عايزاهم على الهرم", MessageContentTypes.Text, false, MessageDeliveryStatuses.Read, T(32)),
+        Msg("a-conv-2-msg-6", "tenant-a", "a-conv-2", MessageSenderTypes.Agent, "a-agent-1", "ممكن رقم الموبايل؟", MessageContentTypes.Text, false, MessageDeliveryStatuses.Delivered, T(35)),
+        Msg("a-conv-3-msg-1", "tenant-a", "a-conv-3", MessageSenderTypes.Customer, null, "فيه عبايات navy؟", MessageContentTypes.Text, false, MessageDeliveryStatuses.Read, T(40)),
+        Msg("a-conv-3-msg-2", "tenant-a", "a-conv-3", MessageSenderTypes.Agent, "a-agent-1", "أيوه متاحة M و L.", MessageContentTypes.Text, false, MessageDeliveryStatuses.Delivered, T(43)),
+        Msg("a-conv-3-msg-3", "tenant-a", "a-conv-3", MessageSenderTypes.Customer, null, "هفكر وارجعلكم بكرة", MessageContentTypes.Text, false, MessageDeliveryStatuses.Read, T(46)),
+        Msg("a-conv-3-msg-4", "tenant-a", "a-conv-3", MessageSenderTypes.Agent, "a-agent-1", "تمام هنفكرك بكرة.", MessageContentTypes.Text, false, MessageDeliveryStatuses.Sent, T(49)),
+        Msg("a-conv-4-msg-1", "tenant-a", "a-conv-4", MessageSenderTypes.Customer, null, "وصل الأوردر شكرا", MessageContentTypes.Text, false, MessageDeliveryStatuses.Read, T(60)),
+        Msg("a-conv-4-msg-2", "tenant-a", "a-conv-4", MessageSenderTypes.Agent, "a-owner", "مبسوطين إنها عجبتك.", MessageContentTypes.Text, false, MessageDeliveryStatuses.Delivered, T(63)),
+        Msg("a-conv-4-msg-3", "tenant-a", "a-conv-4", MessageSenderTypes.Customer, null, "[video]", MessageContentTypes.Video, false, MessageDeliveryStatuses.Read, T(66)),
+        Msg("a-conv-4-msg-4", "tenant-a", "a-conv-4", MessageSenderTypes.Customer, null, "اللون تحفة", MessageContentTypes.Text, false, MessageDeliveryStatuses.Read, T(69)),
+        Msg("a-conv-5-msg-1", "tenant-a", "a-conv-5", MessageSenderTypes.Customer, null, "test deleted conversation", MessageContentTypes.Text, false, MessageDeliveryStatuses.Read, T(80)),
+        Msg("a-conv-5-msg-2", "tenant-a", "a-conv-5", MessageSenderTypes.Agent, "a-agent-1", "hidden thread", MessageContentTypes.Text, false, MessageDeliveryStatuses.Delivered, T(83)),
+        Msg("b-conv-1-msg-1", "tenant-b", "b-conv-1", MessageSenderTypes.Customer, null, "el hoodie grey fe L?", MessageContentTypes.Text, false, MessageDeliveryStatuses.Read, T(100)),
+        Msg("b-conv-1-msg-2", "tenant-b", "b-conv-1", MessageSenderTypes.Agent, "b-agent", "Yes متاح بس آخر قطعة.", MessageContentTypes.Text, false, MessageDeliveryStatuses.Delivered, T(103)),
+        Msg("b-conv-1-msg-3", "tenant-b", "b-conv-1", MessageSenderTypes.Customer, null, "تمام احجزهولي", MessageContentTypes.Text, false, MessageDeliveryStatuses.Read, T(106)),
+        Msg("b-conv-1-msg-4", "tenant-b", "b-conv-1", MessageSenderTypes.Agent, "b-agent", "الرسالة دي فشلت", MessageContentTypes.Text, false, MessageDeliveryStatuses.Failed, T(109)),
+        Msg("b-conv-2-msg-1", "tenant-b", "b-conv-2", MessageSenderTypes.Customer, null, "عايز التيشيرت الأبيض", MessageContentTypes.Text, false, MessageDeliveryStatuses.Read, T(120)),
+        Msg("b-conv-2-msg-2", "tenant-b", "b-conv-2", MessageSenderTypes.Agent, "b-agent", "متاح S و M.", MessageContentTypes.Text, false, MessageDeliveryStatuses.Delivered, T(123)),
+        Msg("b-conv-2-msg-3", "tenant-b", "b-conv-2", MessageSenderTypes.Customer, null, "خلاص confirmed", MessageContentTypes.Text, false, MessageDeliveryStatuses.Read, T(126)),
+        Msg("b-conv-3-msg-1", "tenant-b", "b-conv-3", MessageSenderTypes.Customer, null, "new drop emta?", MessageContentTypes.Text, false, MessageDeliveryStatuses.Read, T(140)),
+        Msg("b-conv-3-msg-2", "tenant-b", "b-conv-3", MessageSenderTypes.Ai, null, "قريب جدا، هنبلغك أول ما ينزل.", MessageContentTypes.Text, true, MessageDeliveryStatuses.Pending, T(143)),
+        Msg("b-conv-3-msg-3", "tenant-b", "b-conv-3", MessageSenderTypes.Customer, null, "تمام", MessageContentTypes.Text, false, MessageDeliveryStatuses.Read, T(146))
+    ];
 
-    static MessageSeed()
+    private static Message Msg(string id, string tenant, string conversation, string senderType, string? senderId, string content, string contentType, bool aiGenerated, string status, DateTimeOffset createdAt) => new()
     {
-        Data = new List<Message>();
+        Id = SeedIds.Id(id),
+        TenantId = SeedIds.Id(tenant),
+        ConversationId = SeedIds.Id(conversation),
+        SenderType = senderType,
+        SenderId = senderId is null ? null : SeedIds.Id(senderId),
+        ChannelMessageId = "demo_" + id,
+        Content = content,
+        ContentType = contentType,
+        AiGenerated = aiGenerated,
+        DeliveryStatus = status,
+        Metadata = aiGenerated ? "{\"suggestion_id\":\"demo-ai\"}" : null,
+        CreatedAt = createdAt
+    };
 
-        var conversations = ConversationSeed.Data;
-
-        // Dialogue Templates
-        var t1Dialogues = new[]
-        {
-            (Sender: MessageSenderTypes.Customer, Text: "Hi! Do you have the Classic Crewneck Tee in black?"),
-            (Sender: MessageSenderTypes.Ai, Text: "Hello! Yes, the Classic Crewneck Tee in Black is currently in stock in sizes S, M, L, and XL."),
-            (Sender: MessageSenderTypes.Customer, Text: "Great! I am looking for size L. Is the fit tight?"),
-            (Sender: MessageSenderTypes.Agent, Text: "Hello! It has standard fitting. If you prefer a loose look, we suggest sizing up to XL."),
-            (Sender: MessageSenderTypes.Customer, Text: "Awesome, I'll go with L. What is the price?"),
-            (Sender: MessageSenderTypes.Ai, Text: "The price for size L is $19.99. Would you like me to help you place an order?"),
-            (Sender: MessageSenderTypes.Customer, Text: "Yes please, how can I place the order?"),
-            (Sender: MessageSenderTypes.Agent, Text: "I can take your name, phone, and address right here to place it manually for you!"),
-            (Sender: MessageSenderTypes.Customer, Text: "Perfect, I want to purchase the Classic Crewneck Tee. Can you help me order it?"),
-            (Sender: MessageSenderTypes.Ai, Text: "Thank you! An agent will confirm your details shortly to finish the order.")
-        };
-
-        var t2Dialogues = new[]
-        {
-            (Sender: MessageSenderTypes.Customer, Text: "Hello, is the Silver Pendant Necklace real sterling silver?"),
-            (Sender: MessageSenderTypes.Ai, Text: "Hello! Yes, our Silver Pendant Necklace is made of 925 Sterling Silver, which is hypoallergenic and highly durable."),
-            (Sender: MessageSenderTypes.Customer, Text: "Nice! Does it come with a gift box?"),
-            (Sender: MessageSenderTypes.Agent, Text: "Hi there! Yes, all our necklaces are packaged in a premium velvet drawer box, perfect for gifting."),
-            (Sender: MessageSenderTypes.Customer, Text: "Perfect, I want to buy it along with a Minimalist Gold Chain."),
-            (Sender: MessageSenderTypes.Ai, Text: "Excellent choice! The Silver Pendant Necklace is $34.99 and the Minimalist Gold Chain is $29.99. Total would be $64.98."),
-            (Sender: MessageSenderTypes.Customer, Text: "Can I get delivery to Irbid?"),
-            (Sender: MessageSenderTypes.Agent, Text: "Absolutely! Shipping to Irbid takes 24-48 hours. Let us know if you need anything else!"),
-            (Sender: MessageSenderTypes.Customer, Text: "Thank you for the help with the watch. I am all set!"),
-            (Sender: MessageSenderTypes.Ai, Text: "You are very welcome! We are always here to help you shine!")
-        };
-
-        for (int i = 0; i < conversations.Count; i++)
-        {
-            var conv = conversations[i];
-            var isTenant1 = conv.TenantId == TenantSeed.Tenant1Id;
-            var dialogue = isTenant1 ? t1Dialogues : t2Dialogues;
-            var baseTime = conv.LastMessageAt ?? new DateTimeOffset(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
-
-            for (int msgIndex = 0; msgIndex < dialogue.Length; msgIndex++)
-            {
-                var turn = dialogue[msgIndex];
-                var messageId = DeterministicGuid.Create($"msg-{conv.Id}-{msgIndex}");
-
-                Guid? senderId = null;
-                if (turn.Sender == MessageSenderTypes.Agent)
-                {
-                    senderId = conv.AssignedTo;
-                }
-
-                var msgTime = baseTime.AddMinutes(-30 + (msgIndex * 3));
-
-                Data.Add(new Message
-                {
-                    Id = messageId,
-                    TenantId = conv.TenantId,
-                    ConversationId = conv.Id,
-                    SenderType = turn.Sender,
-                    SenderId = senderId,
-                    ChannelMessageId = $"ig_msg_{conv.Id.ToString().Substring(0, 8)}_{msgIndex}",
-                    Content = turn.Text,
-                    ContentType = MessageContentTypes.Text,
-                    AiGenerated = turn.Sender == MessageSenderTypes.Ai,
-                    DeliveryStatus = MessageDeliveryStatuses.Read,
-                    CreatedAt = msgTime
-                });
-            }
-        }
-    }
+    private static DateTimeOffset T(int minutes) => SeedIds.CreatedAt.AddHours(6).AddMinutes(minutes);
 }

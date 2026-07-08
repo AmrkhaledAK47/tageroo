@@ -25,18 +25,18 @@ public static class SeedDataProvider
     private const string AdminTenantEmail = "admin-tenant@example.com";
     private const string AdminTenantPassword = "Admin1234";
 
-    public static async Task SeedRolesAsync(RoleManager<IdentityRole<Guid>> roleManager)
-    {
-        var roles = new[] { PlatformRoles.Admin, PlatformRoles.Merchant };
+    //public static async Task SeedRolesAsync(RoleManager<IdentityRole<Guid>> roleManager)
+    //{
+    //    var roles = new[] { PlatformRoles.Admin, PlatformRoles.Merchant };
 
-        foreach (var roleName in roles)
-        {
-            if (!await roleManager.RoleExistsAsync(roleName))
-            {
-                await roleManager.CreateAsync(new IdentityRole<Guid> { Name = roleName });
-            }
-        }
-    }
+    //    foreach (var roleName in roles)
+    //    {
+    //        if (!await roleManager.RoleExistsAsync(roleName))
+    //        {
+    //            await roleManager.CreateAsync(new IdentityRole<Guid> { Name = roleName });
+    //        }
+    //    }
+    //}
 
     public static async Task SeedAsync(IServiceProvider serviceProvider)
     {
@@ -48,24 +48,24 @@ public static class SeedDataProvider
 
         using var tenantFilterSuppression = currentTenantAccessor.SuppressTenantFilter();
 
-        // Seed Platform Roles
-        var platformRoles = new[]
-        {
-        PlatformRoles.Admin,
-        PlatformRoles.Merchant
-    };
+        //// Seed Platform Roles
+        //var platformRoles = new[]
+        //{
+        //PlatformRoles.Admin,
+        //PlatformRoles.Merchant
+        //};
 
-        foreach (var roleName in platformRoles)
-        {
-            if (!await roleManager.RoleExistsAsync(roleName))
-            {
-                await roleManager.CreateAsync(new IdentityRole<Guid>
-                {
-                    Name = roleName,
-                    NormalizedName = roleName.ToUpperInvariant()
-                });
-            }
-        }
+        //foreach (var roleName in platformRoles)
+        //{
+        //    if (!await roleManager.RoleExistsAsync(roleName))
+        //    {
+        //        await roleManager.CreateAsync(new IdentityRole<Guid>
+        //        {
+        //            Name = roleName,
+        //            NormalizedName = roleName.ToUpperInvariant()
+        //        });
+        //    }
+        //}
 
         // Seed Tenant Roles
         var tenantRoles = new[]

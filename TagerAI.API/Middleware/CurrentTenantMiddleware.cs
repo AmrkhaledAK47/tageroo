@@ -18,19 +18,7 @@ public sealed class CurrentTenantMiddleware
         var userId = context.User.GetUserId();
         var hasUserId = userId != Guid.Empty;
 
-
-        // Inside a controller action or middleware
-        var requestUrl = context.Request.Path + context.Request.QueryString;
-
-        // ✅ Check if it contains "api/webhook"
-        if (requestUrl.ToString().Contains("api", StringComparison.OrdinalIgnoreCase))
-        {
-            // Do your logic here
-            Console.WriteLine("Webhook request detected!");
-        }
-
-
-        else if (tenantId.HasValue)
+        if (tenantId.HasValue)
         {
             currentTenantAccessor.SetTenant(
                 tenantId.Value,

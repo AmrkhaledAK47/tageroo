@@ -179,28 +179,14 @@ public static class SeedDataProvider
 
         if (!channelExists)
         {
-            dbContext.Channels.Add(new Channel
-            {
-                Id = AdminTenantInstagramChannelId1,
-                TenantId = AdminTenantId,
-                Type = ChannelTypes.Instagram,
-                ExternalAccountId = "17841439143002962",
-                AccessToken = "IGAANKTEoHwTNBZAGFZAa0gzUDdHWXB1RVRNemM5UE5FamhKeHBKaEdwV0l1OFZAWUXlibDllRWU4QTZAoWHVVQjllaUdkYkZA5YUxmOXhqcnB0RC1CM0tOSWtNRXh0TkZAKY3VOZAlNlM2NlVE1pWkVocE9LOE01dWFEOWQ4ckZA1c3h2bwZDZD",
-                RefreshToken = null,
-                TokenExpiresAt = null,
-                Status = ChannelStatuses.Connected,
-                CreatedAt = now,
-                UpdatedAt = now,
-                CreatedBy = user.Id,
-                UpdatedBy = user.Id
-            });
+            
             dbContext.Channels.Add(new Channel
             {
                 Id = AdminTenantInstagramChannelId2,
                 TenantId = AdminTenantId,
                 Type = ChannelTypes.Instagram,
                 ExternalAccountId = "17841470838562353",
-                AccessToken = "IGAANKTEoHwTNBZAFpGQm5tYnVuZAGNkSW5JenBubVBCcW9JZA1FMdk9vYmhlRTI5c3BHZAWhTWEVNaHMtZATlYUVZAHV1lyOUlEYi1kWl9Rc0lfeGFTMWlKMk9MX3pWTVZAQamgzbk1FNFVEZA1dlQjVJam9YU2NSU3BmWldfTjVtbGN1ZAwZDZD",
+                AccessToken = "EAALZAnbP9yVcBR7wRJ2hNdIYDsPh2Fr2ztdWriGSO9xFVkZAaahtUyo1bZCgtF9BDU60jiYzxIEzsH55rCxZBSiZCSqosgqcH0pZCHdn5ZCnbQqO6QMsISHM2ZAcALfDzZBSMdA7rNZBK3k1Qteyb91YWQZChxSNDGDRUYRgZCjPsonFXJAqFSYnTxBBOgHBRSZCZASKD9SDQcufmKh0ZBZBpA0oUKZASmApKVd1ZABCeBZBbTZAioNWePDhQxla2VCdf0pRHYtAUmc7PtOI46aZCw6W95FEWDyTsf4maYq2W5Nh6XwZDZD",
                 RefreshToken = null,
                 TokenExpiresAt = null,
                 Status = ChannelStatuses.Connected,

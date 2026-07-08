@@ -100,16 +100,29 @@ public class InstagramProvider : IChannelProvider
         return messages;
     }
 
-    public async Task<SendMessageResultDto> SendMessageAsync(string recipientExternalId, string content, string accessToken)
+    public async Task<SendMessageResultDto> SendMessageAsync(
+        string senderExternalAccountId,
+        string recipientExternalId,
+        string content,
+        string accessToken)
     {
         for (var attempt = 0; attempt <= RetryDelays.Length; attempt++)
         {
-            var response = await PostMessageAsync(recipientExternalId, content, accessToken);
+            var endpoint = BuildMessagesEndpoint(senderExternalAccountId);
+            var response = await PostMessageAsync(endpoint, recipientExternalId, content, accessToken);
+            var responseBody = await response.Content.ReadAsStringAsync();
+            var graphError = TryReadGraphError(responseBody);
 
             if (response.IsSuccessStatusCode)
             {
-                var externalMessageId = await ReadStringPropertyAsync(response, "message_id");
-                _logger.LogInformation("Instagram message sent successfully on attempt {Attempt}.", attempt + 1);
+                var externalMessageId = ReadStringProperty(responseBody, "message_id");
+                _logger.LogInformation(
+                    "Instagram message sent. Endpoint: {Endpoint}, RecipientId: {RecipientId}, GraphApiVersion: {GraphApiVersion}, StatusCode: {StatusCode}, MessageId: {MessageId}",
+                    endpoint,
+                    recipientExternalId,
+                    GraphApiVersion,
+                    (int)response.StatusCode,
+                    externalMessageId);
 
                 return new SendMessageResultDto
                 {
@@ -118,13 +131,18 @@ public class InstagramProvider : IChannelProvider
                 };
             }
 
-            var errorMessage = await response.Content.ReadAsStringAsync();
-
             if (response.StatusCode == HttpStatusCode.TooManyRequests && attempt < RetryDelays.Length)
             {
                 var delay = RetryDelays[attempt];
                 _logger.LogWarning(
-                    "Instagram rate limit response on send attempt {Attempt}. Retrying after {DelaySeconds} seconds.",
+                    "Instagram rate limit. Endpoint: {Endpoint}, RecipientId: {RecipientId}, GraphApiVersion: {GraphApiVersion}, StatusCode: {StatusCode}, GraphErrorCode: {GraphErrorCode}, GraphErrorSubcode: {GraphErrorSubcode}, FbTraceId: {FbTraceId}, Attempt: {Attempt}, RetryingAfterSeconds: {DelaySeconds}",
+                    endpoint,
+                    recipientExternalId,
+                    GraphApiVersion,
+                    (int)response.StatusCode,
+                    graphError?.Code,
+                    graphError?.ErrorSubcode,
+                    graphError?.FbTraceId,
                     attempt + 1,
                     delay.TotalSeconds);
 
@@ -134,15 +152,21 @@ public class InstagramProvider : IChannelProvider
 
             var shouldRetry = response.StatusCode == HttpStatusCode.TooManyRequests;
             _logger.LogError(
-                "Instagram send failed on attempt {Attempt}. StatusCode: {StatusCode}. Response: {Response}",
+                "Instagram send failed. Endpoint: {Endpoint}, RecipientId: {RecipientId}, GraphApiVersion: {GraphApiVersion}, StatusCode: {StatusCode}, GraphErrorCode: {GraphErrorCode}, GraphErrorSubcode: {GraphErrorSubcode}, FbTraceId: {FbTraceId}, Attempt: {Attempt}, Response: {Response}",
+                endpoint,
+                recipientExternalId,
+                GraphApiVersion,
+                (int)response.StatusCode,
+                graphError?.Code,
+                graphError?.ErrorSubcode,
+                graphError?.FbTraceId,
                 attempt + 1,
-                response.StatusCode,
-                errorMessage);
+                responseBody);
 
             return new SendMessageResultDto
             {
                 Success = false,
-                ErrorMessage = errorMessage,
+                ErrorMessage = responseBody,
                 ShouldRetry = shouldRetry
             };
         }
@@ -196,6 +220,17 @@ public class InstagramProvider : IChannelProvider
     }
 
     private string TrimmedBaseUrl => _settings.GraphApiBaseUrl.TrimEnd('/');
+
+    private string GraphApiVersion
+    {
+        get
+        {
+            var lastSegment = new Uri($"{TrimmedBaseUrl}/").Segments
+                .LastOrDefault(segment => segment.StartsWith("v", StringComparison.OrdinalIgnoreCase));
+
+            return lastSegment?.TrimEnd('/') ?? "unknown";
+        }
+    }
 
     private void ParseEntry(JsonElement entry, List<IncomingMessageDto> messages)
     {
@@ -260,9 +295,18 @@ public class InstagramProvider : IChannelProvider
         };
     }
 
-    private async Task<HttpResponseMessage> PostMessageAsync(string recipientExternalId, string content, string accessToken)
+    private string BuildMessagesEndpoint(string senderExternalAccountId)
     {
-        var requestUri = $"{TrimmedBaseUrl}/me/messages?access_token={Uri.EscapeDataString(accessToken)}";
+        return $"{TrimmedBaseUrl}/{Uri.EscapeDataString(senderExternalAccountId)}/messages";
+    }
+
+    private async Task<HttpResponseMessage> PostMessageAsync(
+        string endpoint,
+        string recipientExternalId,
+        string content,
+        string accessToken)
+    {
+        var requestUri = $"{endpoint}?access_token={Uri.EscapeDataString(accessToken)}";
         var payload = new
         {
             recipient = new
@@ -278,10 +322,8 @@ public class InstagramProvider : IChannelProvider
         return await _httpClient.PostAsJsonAsync(requestUri, payload, JsonOptions);
     }
 
-    private static async Task<string?> ReadStringPropertyAsync(HttpResponseMessage response, string propertyName)
+    private static string? ReadStringProperty(string responseBody, string propertyName)
     {
-        var responseBody = await response.Content.ReadAsStringAsync();
-
         if (string.IsNullOrWhiteSpace(responseBody))
         {
             return null;
@@ -292,6 +334,58 @@ public class InstagramProvider : IChannelProvider
         return document.RootElement.TryGetProperty(propertyName, out var property)
             ? property.GetString()
             : null;
+    }
+
+    private static GraphApiError? TryReadGraphError(string responseBody)
+    {
+        if (string.IsNullOrWhiteSpace(responseBody))
+        {
+            return null;
+        }
+
+        try
+        {
+            using var document = JsonDocument.Parse(responseBody);
+
+            if (!document.RootElement.TryGetProperty("error", out var error))
+            {
+                return null;
+            }
+
+            return new GraphApiError
+            {
+                Code = TryReadInt(error, "code"),
+                ErrorSubcode = TryReadInt(error, "error_subcode"),
+                FbTraceId = TryReadString(error, "fbtrace_id")
+            };
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    private static int? TryReadInt(JsonElement element, string propertyName)
+    {
+        return element.TryGetProperty(propertyName, out var property) && property.TryGetInt32(out var value)
+            ? value
+            : null;
+    }
+
+    private static string? TryReadString(JsonElement element, string propertyName)
+    {
+        return element.TryGetProperty(propertyName, out var property)
+            ? property.GetString()
+            : null;
+    }
+
+    private sealed class GraphApiError
+    {
+        public int? Code { get; init; }
+
+        public int? ErrorSubcode { get; init; }
+
+        public string? FbTraceId { get; init; }
     }
 
     private static DateTimeOffset TryReadTimestamp(JsonElement messagingEvent)

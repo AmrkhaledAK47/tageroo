@@ -73,6 +73,7 @@ public class OutboundMessageService : IOutboundMessageService
 
         // TODO: decrypt token via ITokenEncryptionService (not yet implemented).
         var result = await provider.SendMessageAsync(
+            channel.ExternalAccountId,
             conversation.CustomerChannelHandle,
             content,
             channel.AccessToken);

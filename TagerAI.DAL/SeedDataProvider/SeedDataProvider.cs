@@ -186,7 +186,7 @@ public static class SeedDataProvider
                 TenantId = AdminTenantId,
                 Type = ChannelTypes.Instagram,
                 ExternalAccountId = "17841470838562353",
-                AccessToken = "EAALZAnbP9yVcBR7wRJ2hNdIYDsPh2Fr2ztdWriGSO9xFVkZAaahtUyo1bZCgtF9BDU60jiYzxIEzsH55rCxZBSiZCSqosgqcH0pZCHdn5ZCnbQqO6QMsISHM2ZAcALfDzZBSMdA7rNZBK3k1Qteyb91YWQZChxSNDGDRUYRgZCjPsonFXJAqFSYnTxBBOgHBRSZCZASKD9SDQcufmKh0ZBZBpA0oUKZASmApKVd1ZABCeBZBbTZAioNWePDhQxla2VCdf0pRHYtAUmc7PtOI46aZCw6W95FEWDyTsf4maYq2W5Nh6XwZDZD",
+                AccessToken = "IGAANKTEoHwTNBZAGEwZAkdpUUN2R2RnX0tpT1VaU3NzTjFiODgycDlLMjVMTnppcUZAjVEJnLXZAWdUowWnA3dmtUUlZAqd3hMclVSWXN4MEJRVG9JZADJxM3FfWm9OM2xoQTF2MFZA2LXdyTzFJWVE0ZAk9vMXQzaDR1dU81MkRBMzZAObwZDZD",
                 RefreshToken = null,
                 TokenExpiresAt = null,
                 Status = ChannelStatuses.Connected,

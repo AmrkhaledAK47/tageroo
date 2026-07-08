@@ -8,7 +8,7 @@ public class InstagramSettings
 
     public string AppSecret { get; set; } = null!;
 
-    public string GraphApiBaseUrl { get; set; } = "https://graph.facebook.com/v19.0";
+    public string GraphApiBaseUrl { get; set; } = "https://graph.facebook.com/v23.0";
 
     public string WebhookVerifyToken { get; set; } = null!;
 }

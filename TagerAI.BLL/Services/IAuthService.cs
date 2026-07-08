@@ -10,5 +10,5 @@ public interface IAuthService
     Task<GeneralResult<bool>> ForgotPasswordAsync(ForgotPasswordDTO dto);
     Task<GeneralResult<bool>> ResetPasswordAsync(ResetPasswordDTO dto);
     Task<GeneralResult<bool>> LogoutAsync(RefreshTokenDTO dto);
-    Task<GeneralResult<bool>> ConfirmEmailAsync(string email, string token);
+    Task<GeneralResult<bool>> ConfirmEmailAsync(string userId, string token);
 }

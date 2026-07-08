@@ -1,7 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using TagerAI.Common.Tenancy;
 using TagerAI.DAL.Data.Context;
+using TagerAI.DAL.Data.Tenancy;
 using TagerAI.DAL.Repositories.Customers;
 using TagerAI.DAL.Repositories.GenericRepository;
 using TagerAI.DAL.Repositories.Messaging;
@@ -18,9 +20,13 @@ public static class ServiceExtension
         var connectionString = configuration.GetConnectionString("DefaultConnection")
             ?? throw new InvalidOperationException("Connection string 'DefaultConnection' was not found.");
 
-        services.AddDbContext<AppDbContext>(options =>
+        services.AddScoped<ICurrentTenantAccessor, CurrentTenantAccessor>();
+        services.AddScoped<TenantConnectionInterceptor>();
+
+        services.AddDbContext<AppDbContext>((serviceProvider, options) =>
             options.UseNpgsql(connectionString)
-            .UseSnakeCaseNamingConvention());//is used to convert table and column names to snake_case in PostgreSQL.
+                .UseSnakeCaseNamingConvention()
+                .AddInterceptors(serviceProvider.GetRequiredService<TenantConnectionInterceptor>()));
 
 
         services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));

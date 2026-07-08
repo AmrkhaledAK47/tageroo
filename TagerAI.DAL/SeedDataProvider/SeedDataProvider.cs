@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using TagerAI.Common.Constants;
+using TagerAI.Common.Tenancy;
 using TagerAI.DAL.Data.Context;
 using TagerAI.DAL.Data.Models;
 using TagerAI.DAL.Data.Models.Messaging.Enums;
@@ -15,8 +16,8 @@ public static class SeedDataProvider
     private static readonly Guid AdminTenantId = Guid.Parse("11111111-1111-1111-1111-111111111111");
     private static readonly Guid AdminTenantUserId = Guid.Parse("22222222-2222-2222-2222-222222222222");
     private static readonly Guid AdminTenantMembershipId = Guid.Parse("33333333-3333-3333-3333-333333333333");
-    private static readonly Guid AdminTenantInstagramChannelId1 = Guid.Parse("44444444-4444-4444-4444-444444444441");
-    private static readonly Guid AdminTenantInstagramChannelId2 = Guid.Parse("44444444-4444-4444-4444-444444444442");
+    private static readonly Guid AdminTenantInstagramChannelId1 = Guid.Parse("44444444-4444-4444-4444-444444441111");
+    private static readonly Guid AdminTenantInstagramChannelId2 = Guid.Parse("44444444-4444-4444-4444-444444442222");
 
 
     private const string AdminTenantSlug = "admin-tenant";
@@ -43,6 +44,9 @@ public static class SeedDataProvider
         var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole<Guid>>>();
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var currentTenantAccessor = scope.ServiceProvider.GetRequiredService<ICurrentTenantAccessor>();
+
+        using var tenantFilterSuppression = currentTenantAccessor.SuppressTenantFilter();
 
         // Seed Platform Roles
         var platformRoles = new[]
@@ -85,10 +89,13 @@ public static class SeedDataProvider
             }
         }
 
-        await SeedAdminTenantAsync(dbContext, userManager);
+        await SeedAdminTenantAsync(dbContext, userManager, currentTenantAccessor);
     }
 
-    private static async Task SeedAdminTenantAsync(AppDbContext dbContext, UserManager<ApplicationUser> userManager)
+    private static async Task SeedAdminTenantAsync(
+        AppDbContext dbContext,
+        UserManager<ApplicationUser> userManager,
+        ICurrentTenantAccessor currentTenantAccessor)
     {
         var now = DateTimeOffset.UtcNow;
 
@@ -117,6 +124,8 @@ public static class SeedDataProvider
                 throw new InvalidOperationException($"Failed to seed admin-tenant user: {errors}");
             }
         }
+
+        using var adminTenantContext = currentTenantAccessor.UseTenant(AdminTenantId, user.Id, TenantRoles.Owner);
 
         if (!await userManager.IsInRoleAsync(user, PlatformRoles.Merchant))
         {
@@ -200,7 +209,23 @@ public static class SeedDataProvider
                 CreatedBy = user.Id,
                 UpdatedBy = user.Id
             });
+            dbContext.Channels.Add(new Channel
+            {
+                Id = AdminTenantInstagramChannelId2,
+                TenantId = AdminTenantId,
+                Type = ChannelTypes.Instagram,
+                ExternalAccountId = "17841470838562353",
+                AccessToken = "IGAANKTEoHwTNBZAFpGQm5tYnVuZAGNkSW5JenBubVBCcW9JZA1FMdk9vYmhlRTI5c3BHZAWhTWEVNaHMtZATlYUVZAHV1lyOUlEYi1kWl9Rc0lfeGFTMWlKMk9MX3pWTVZAQamgzbk1FNFVEZA1dlQjVJam9YU2NSU3BmWldfTjVtbGN1ZAwZDZD",
+                RefreshToken = null,
+                TokenExpiresAt = null,
+                Status = ChannelStatuses.Connected,
+                CreatedAt = now,
+                UpdatedAt = now,
+                CreatedBy = user.Id,
+                UpdatedBy = user.Id
+            });
         }
+
 
         await dbContext.SaveChangesAsync();
     }

@@ -31,7 +31,7 @@ public class ApplicationUserConfiguration : IEntityTypeConfiguration<Application
         builder.Property(user => user.CreatedAt).HasColumnName("created_at").HasColumnType("timestamp with time zone").HasDefaultValueSql("now()");
         builder.Property(user => user.UpdatedAt).HasColumnName("updated_at").HasColumnType("timestamp with time zone").HasDefaultValueSql("now()");
         builder.HasIndex(user => user.Email).IsUnique().HasDatabaseName("IX_users_email");
-        builder.HasQueryFilter(user => user.DeletedAt == null);
+        builder.HasQueryFilter("SoftDelete", user => user.DeletedAt == null);
         builder.HasData(UserSeed.Data);
     }
 }

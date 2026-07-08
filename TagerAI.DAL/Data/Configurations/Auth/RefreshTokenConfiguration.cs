@@ -23,7 +23,7 @@ public class RefreshTokenConfiguration : IEntityTypeConfiguration<RefreshToken>
         builder.HasOne(token => token.User).WithMany(user => user.RefreshTokens).HasForeignKey(token => token.UserId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne<ApplicationUser>().WithMany().HasForeignKey(token => token.CreatedBy).OnDelete(DeleteBehavior.SetNull);
         builder.HasOne<ApplicationUser>().WithMany().HasForeignKey(token => token.UpdatedBy).OnDelete(DeleteBehavior.SetNull);
-        builder.HasQueryFilter(token => token.User.DeletedAt == null);
+        builder.HasQueryFilter("SoftDelete", token => token.User.DeletedAt == null);
         builder.Ignore(token => token.IsRevoked);
     }
 }

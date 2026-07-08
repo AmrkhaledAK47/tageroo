@@ -7,7 +7,18 @@ var postgres = builder.AddPostgres("tagerai-postgres")
 
 var database = postgres.AddDatabase("DefaultConnection");
 
+var mailpit = builder.AddContainer("mailpit", "axllent/mailpit")
+    .WithHttpEndpoint(
+        port: 8025,
+        targetPort: 8025,
+        name: "ui")
+    .WithEndpoint(
+        port: 1025,
+        targetPort: 1025,
+        name: "smtp");
+
 builder.AddProject<Projects.TagerAI_API>("tagerai-api")
     .WithReference(database)
     .WaitFor(database);
 builder.Build().Run();
+

@@ -22,7 +22,7 @@ public class ConversationTagRelationConfiguration : IEntityTypeConfiguration<Con
         builder.HasOne(relation => relation.Conversation).WithMany(conversation => conversation.TagRelations).HasForeignKey(relation => relation.ConversationId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne(relation => relation.Tag).WithMany(tag => tag.ConversationRelations).HasForeignKey(relation => relation.TagId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne(relation => relation.Tenant).WithMany().HasForeignKey(relation => relation.TenantId).OnDelete(DeleteBehavior.Cascade);
-        builder.HasQueryFilter(relation => relation.Conversation.DeletedAt == null && relation.Tag.DeletedAt == null);
+        builder.HasQueryFilter("SoftDelete", relation => relation.Conversation.DeletedAt == null && relation.Tag.DeletedAt == null);
         builder.HasData(ConversationTagRelationSeed.Data);
     }
 }

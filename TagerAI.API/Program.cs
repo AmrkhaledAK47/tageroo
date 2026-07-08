@@ -47,23 +47,28 @@ public class Program
             ?? throw new InvalidOperationException("JwtSettings:SecretKey was not found.");
 
         builder.Services
-            .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-            .AddJwtBearer(options =>
-            {
-                options.TokenValidationParameters = new TokenValidationParameters
-                {
-                    ValidateIssuer = true,
-                    ValidateAudience = true,
-                    ValidateLifetime = true,
-                    ValidateIssuerSigningKey = true,
-                    ValidIssuer = jwtSettings["Issuer"],
-                    ValidAudience = jwtSettings["Audience"],
-                    IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey)),
-                    RoleClaimType = "platform_role",
-                    ClockSkew = TimeSpan.Zero
-
-                };
-            });
+    .AddAuthentication(options =>
+    {
+        // Force JWT as the default for everything
+        options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+        options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+        options.DefaultScheme = JwtBearerDefaults.AuthenticationScheme;
+    })
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidateAudience = true,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            ValidIssuer = jwtSettings["Issuer"],
+            ValidAudience = jwtSettings["Audience"],
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey)),
+            ClockSkew = TimeSpan.Zero,
+            RoleClaimType = "platform_role"
+        };
+    });
         // IP-based rate limiting for auth endpoints
         // 5 requests per 15 minutes per IP not user acc 
         builder.Services.AddRateLimiter(options =>
@@ -95,6 +100,7 @@ public class Program
         builder.Services.AddScoped<IHmacValidator, HmacValidator>();
         builder.Services.AddControllers();
         builder.Services.AddFluentValidationAutoValidation();
+
         builder.Services.Configure<ApiBehaviorOptions>(options =>
         {
             options.InvalidModelStateResponseFactory = context =>
@@ -143,6 +149,7 @@ public class Program
         app.UseHttpsRedirection();
         app.UseCors("AllowAngular");
         app.UseAuthentication();
+        app.UseCurrentTenant();
         app.UseAuthorization();
 
         using (var scope = app.Services.CreateScope())

@@ -21,7 +21,7 @@ public class ConversationTagConfiguration : IEntityTypeConfiguration<Conversatio
         builder.HasIndex(tag => tag.TenantId).HasDatabaseName("IX_conversation_tags_tenant_id");
         builder.HasIndex(tag => new { tag.TenantId, tag.Name }).IsUnique().HasDatabaseName("IX_conversation_tags_tenant_name");
         builder.HasOne(tag => tag.Tenant).WithMany().HasForeignKey(tag => tag.TenantId).OnDelete(DeleteBehavior.Cascade);
-        builder.HasQueryFilter(tag => tag.DeletedAt == null);
+        builder.HasQueryFilter("SoftDelete", tag => tag.DeletedAt == null);
         builder.HasData(ConversationTagSeed.Data);
     }
 }

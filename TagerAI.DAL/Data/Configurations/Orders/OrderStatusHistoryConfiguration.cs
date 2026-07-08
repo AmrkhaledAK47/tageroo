@@ -25,7 +25,7 @@ public class OrderStatusHistoryConfiguration : IEntityTypeConfiguration<OrderSta
         builder.HasOne(history => history.Tenant).WithMany().HasForeignKey(history => history.TenantId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne(history => history.Order).WithMany(order => order.StatusHistory).HasForeignKey(history => history.OrderId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne(history => history.ChangedByUser).WithMany().HasForeignKey(history => history.ChangedBy).OnDelete(DeleteBehavior.SetNull);
-        builder.HasQueryFilter(history => history.Order.Customer.DeletedAt == null);
+        builder.HasQueryFilter("SoftDelete", history => history.Order.Customer.DeletedAt == null);
         builder.HasData(OrderSeed.StatusHistoryData);
     }
 }

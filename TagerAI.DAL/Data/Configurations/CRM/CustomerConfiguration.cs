@@ -28,7 +28,7 @@ public class CustomerConfiguration : IEntityTypeConfiguration<Customer>
         builder.HasIndex(customer => new { customer.TenantId, customer.Phone }).IsUnique().HasDatabaseName("IX_customers_tenant_phone");
         builder.HasIndex(customer => new { customer.TenantId, customer.LastActiveAt }).HasDatabaseName("IX_customers_tenant_last_active_at");
         builder.HasOne(customer => customer.Tenant).WithMany(tenant => tenant.Customers).HasForeignKey(customer => customer.TenantId).OnDelete(DeleteBehavior.Cascade);
-        builder.HasQueryFilter(customer => customer.DeletedAt == null);
+        builder.HasQueryFilter("SoftDelete", customer => customer.DeletedAt == null);
         builder.HasData(CustomerSeed.Data);
     }
 }

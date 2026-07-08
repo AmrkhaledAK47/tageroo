@@ -30,7 +30,7 @@ public class MessageConfiguration : IEntityTypeConfiguration<Message>
         builder.HasOne(message => message.Tenant).WithMany().HasForeignKey(message => message.TenantId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne(message => message.Conversation).WithMany(conversation => conversation.Messages).HasForeignKey(message => message.ConversationId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne(message => message.Sender).WithMany().HasForeignKey(message => message.SenderId).OnDelete(DeleteBehavior.SetNull);
-        builder.HasQueryFilter(message => message.Conversation.DeletedAt == null);
+        builder.HasQueryFilter("SoftDelete", message => message.Conversation.DeletedAt == null);
         builder.HasData(MessageSeed.Data);
     }
 }

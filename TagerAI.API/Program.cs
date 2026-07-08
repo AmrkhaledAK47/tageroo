@@ -100,6 +100,7 @@ public class Program
         builder.Services.AddScoped<IHmacValidator, HmacValidator>();
         builder.Services.AddControllers();
         builder.Services.AddFluentValidationAutoValidation();
+
         builder.Services.Configure<ApiBehaviorOptions>(options =>
         {
             options.InvalidModelStateResponseFactory = context =>

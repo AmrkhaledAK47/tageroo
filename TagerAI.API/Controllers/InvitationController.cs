@@ -28,7 +28,7 @@ namespace TagerAI.API.Controllers
 
         //    return await _invitationsService.CreateInvitationAsync(tenantId, invitedByUserId, email, role);
         //}
-        //[Authorize]
+        [Authorize]
         [HttpPost("invite")]
         public async Task<IActionResult> CreateInvitation([FromBody] CreateInvitationRequestDto dto)
         {

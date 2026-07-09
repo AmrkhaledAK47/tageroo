@@ -68,7 +68,6 @@ namespace TagerAI.BLL.Services.Email
         }
 
 
-
         // This Code Written For Email Inviation BY (Youssef)
         public async Task SendEmailForInvitationAsync(string toEmail, string Token)
         {
@@ -78,7 +77,6 @@ namespace TagerAI.BLL.Services.Email
         }
 
         //private readonly IConfiguration _configuration;
-
         public async Task SendEmailConfirmationAsync(
        string toEmail,
        string userName,
@@ -89,7 +87,6 @@ namespace TagerAI.BLL.Services.Email
             var link = $"http://localhost:4200/auth/confirm-email" +
                        $"?userId={Uri.EscapeDataString(userId)}" +
                        $"&token={Uri.EscapeDataString(confirmationToken)}";
-
 
             var message = BuildMessage(
                 toEmail: toEmail,
@@ -133,5 +130,7 @@ namespace TagerAI.BLL.Services.Email
             await smtp.SendAsync(message);
             await smtp.DisconnectAsync(true);
         }
+
+        
     }
 }

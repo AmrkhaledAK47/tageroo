@@ -11,7 +11,7 @@ namespace TagerAI.BLL.Services.Invitation
         public bool Success { get; set; }
         public string? Error { get; set; }
         //public Invitation? Invitation { get; set; }
-        public ApplicationUser User { get; set; }
+        public ApplicationUser? User { get; set; }
 
         public bool UserIsExisted { get; set; }
     }

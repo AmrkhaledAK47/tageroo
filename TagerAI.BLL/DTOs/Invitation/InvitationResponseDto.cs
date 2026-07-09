@@ -8,8 +8,8 @@ namespace TagerAI.BLL.DTOs
         public string Email { get; set; } = null!;
         public string Role { get; set; } = null!;
         public string Status { get; set; } = null!;
-        public DateTime ExpiresAt { get; set; }
-        public DateTime CreatedAt { get; set; }
+        public DateTimeOffset ExpiresAt { get; set; }
+        public DateTimeOffset CreatedAt { get; set; }
         
 
     }

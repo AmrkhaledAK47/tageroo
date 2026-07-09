@@ -44,6 +44,11 @@ namespace TagerAI.DAL.Data.Configurations.Invitations
                 .WithMany()
                 .HasForeignKey(i => i.AcceptedByUserId)
                 .OnDelete(DeleteBehavior.SetNull);
+
+            builder.Property(user => user.DeletedAt).HasColumnName("deleted_at").HasColumnType("timestamp with time zone");
+            builder.Property(user => user.CreatedAt).HasColumnName("created_at").HasColumnType("timestamp with time zone").HasDefaultValueSql("now()");
+            builder.Property(user => user.UpdatedAt).HasColumnName("updated_at").HasColumnType("timestamp with time zone").HasDefaultValueSql("now()");
+            builder.HasQueryFilter("SoftDelete", user => user.DeletedAt == null);
         }
 
 

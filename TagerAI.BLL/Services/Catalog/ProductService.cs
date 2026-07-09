@@ -257,9 +257,12 @@ public class ProductService : IProductService
         var size = new ProductVariantSizeStock
         {
             Id = Guid.NewGuid(),
+            TenantId = tenantId,
             ProductVariantId = dto.ProductVariantId,
             SizeLabel = dto.SizeLabel,
-            StockQuantity = dto.StockQuantity
+            StockQuantity = dto.StockQuantity,
+            CreatedAt = DateTimeOffset.UtcNow,
+            UpdatedAt = DateTimeOffset.UtcNow
         };
 
         await _context.ProductVariantSizeStocks.AddAsync(size);

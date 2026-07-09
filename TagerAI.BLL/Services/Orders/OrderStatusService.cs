@@ -14,17 +14,17 @@ public class OrderStatusService : IOrderStatusService
     private readonly IUnitOfWork _unitOfWork;
     private readonly AppDbContext _context;
 
-    // All valid statuses  
-    private static readonly HashSet<string> AllValidStatuses = new()
+    // State machine: each state maps to its allowed next states
+    private static readonly Dictionary<string, HashSet<string>> AllowedTransitions = new()
     {
-        OrderStates.Received,
-        OrderStates.Confirmed,
-        OrderStates.Preparing,
-        OrderStates.Ready,
-        OrderStates.Shipped,
-        OrderStates.Delivered,
-        OrderStates.Complete,
-        OrderStates.Cancelled
+        [OrderStates.Received] = new() { OrderStates.Confirmed, OrderStates.Cancelled },
+        [OrderStates.Confirmed] = new() { OrderStates.Preparing, OrderStates.Cancelled },
+        [OrderStates.Preparing] = new() { OrderStates.Ready, OrderStates.Cancelled },
+        [OrderStates.Ready] = new() { OrderStates.Shipped, OrderStates.Cancelled },
+        [OrderStates.Shipped] = new() { OrderStates.Delivered, OrderStates.Cancelled },
+        [OrderStates.Delivered] = new() { OrderStates.Complete },
+        [OrderStates.Complete] = new(),   // terminal
+        [OrderStates.Cancelled] = new(),  // terminal
     };
 
     public OrderStatusService(IUnitOfWork unitOfWork, AppDbContext context)
@@ -36,12 +36,10 @@ public class OrderStatusService : IOrderStatusService
     public async Task<GeneralResult<OrderStatusResponseDto>> UpdateStatusAsync(
         Guid orderId, UpdateOrderStatusDto dto, Guid tenantId, Guid userId, string tenantRole)
     {
-        // 1. Role check — viewer cannot change status
-        if (tenantRole == TenantRoles.Viewer)
+        if (tenantRole?.Trim().ToLowerInvariant() == TenantRoles.Viewer.ToLowerInvariant())
             return GeneralResult<OrderStatusResponseDto>.Fail(
                 new Error("Forbidden", "ForbiddenRole", "You do not have permission to change order status."));
 
-        // 2. Load order scoped by tenant
         var order = await _context.Orders
             .FirstOrDefaultAsync(o => o.Id == orderId && o.TenantId == tenantId);
 
@@ -49,24 +47,22 @@ public class OrderStatusService : IOrderStatusService
             return GeneralResult<OrderStatusResponseDto>.Fail(
                 Errors.NotFound("Order not found.", "OrderNotFound"));
 
-        var fromStatus = order.CurrentState;
-        var toStatus = dto.ToStatus;
+        var fromStatus = order.CurrentState.Trim().ToLowerInvariant();
+        var toStatus = dto.ToStatus?.Trim().ToLowerInvariant() ?? string.Empty;
 
-        // 3. Validate: toStatus must be a known status
-        if (!AllValidStatuses.Contains(toStatus))
-            return GeneralResult<OrderStatusResponseDto>.Fail(
-                Errors.Validation(
-                    $"'{toStatus}' is not a valid order status.",
-                    "InvalidStatus"));
-
-        // 4. Cannot transition to the same state
         if (fromStatus == toStatus)
             return GeneralResult<OrderStatusResponseDto>.Fail(
                 Errors.Validation(
                     $"Order is already in '{fromStatus}' state.",
                     "SameStatus"));
 
-        // 5. If cancelling, note is required
+        if (!AllowedTransitions.TryGetValue(fromStatus, out var allowed) || !allowed.Contains(toStatus))
+            return GeneralResult<OrderStatusResponseDto>.Fail(
+                Errors.Validation(
+                    $"Invalid status transition from '{fromStatus}' to '{toStatus}'.",
+                    "InvalidStatusTransition"));
+
+        // If cancelling, note is required
         if (toStatus == OrderStates.Cancelled && string.IsNullOrWhiteSpace(dto.Note))
             return GeneralResult<OrderStatusResponseDto>.Fail(
                 Errors.Validation(

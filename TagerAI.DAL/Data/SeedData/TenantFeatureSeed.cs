@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using TagerAI.DAL.Data.Models;
 using TagerAI.DAL.Data.Models.Tenancy.Enums;
 
@@ -7,136 +5,39 @@ namespace TagerAI.DAL.Data.SeedData;
 
 public static class TenantFeatureSeed
 {
-    public static readonly List<TenantFeature> Data = new()
-    {
-        // Tenant 1 Features
-        new TenantFeature
-        {
-            Id = DeterministicGuid.Create("t1-feature-ai-replies"),
-            TenantId = TenantSeed.Tenant1Id,
-            FeatureKey = FeatureKeys.AiReplySuggestions,
-            IsEnabled = false,
-            Metadata = "{}",
-            UpdatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)
-        },
-        new TenantFeature
-        {
-            Id = DeterministicGuid.Create("t1-feature-ai-extraction"),
-            TenantId = TenantSeed.Tenant1Id,
-            FeatureKey = FeatureKeys.AiOrderExtraction,
-            IsEnabled = false,
-            Metadata = "{}",
-            UpdatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)
-        },
-        new TenantFeature
-        {
-            Id = DeterministicGuid.Create("t1-feature-ai-auto-send"),
-            TenantId = TenantSeed.Tenant1Id,
-            FeatureKey = FeatureKeys.AiAutoSend,
-            IsEnabled = false,
-            Metadata = "{}",
-            UpdatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)
-        },
-        new TenantFeature
-        {
-            Id = DeterministicGuid.Create("t1-feature-ai-profile"),
-            TenantId = TenantSeed.Tenant1Id,
-            FeatureKey = FeatureKeys.AiProfileBuilding,
-            IsEnabled = false,
-            Metadata = "{}",
-            UpdatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)
-        },
-        new TenantFeature
-        {
-            Id = DeterministicGuid.Create("t1-feature-ai-tagging"),
-            TenantId = TenantSeed.Tenant1Id,
-            FeatureKey = FeatureKeys.AiAutoTagging,
-            IsEnabled = false,
-            Metadata = "{}",
-            UpdatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)
-        },
-        new TenantFeature
-        {
-            Id = DeterministicGuid.Create("t1-feature-kanban"),
-            TenantId = TenantSeed.Tenant1Id,
-            FeatureKey = FeatureKeys.KanbanBoard,
-            IsEnabled = true,
-            Metadata = "{}",
-            UpdatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)
-        },
-        new TenantFeature
-        {
-            Id = DeterministicGuid.Create("t1-feature-csv"),
-            TenantId = TenantSeed.Tenant1Id,
-            FeatureKey = FeatureKeys.CsvExport,
-            IsEnabled = true,
-            Metadata = "{}",
-            UpdatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)
-        },
+    private static readonly string[] Keys =
+    [
+        FeatureKeys.AiReplySuggestions,
+        FeatureKeys.AiOrderExtraction,
+        FeatureKeys.AiAutoSend,
+        FeatureKeys.AiProfileBuilding,
+        FeatureKeys.AiAutoTagging,
+        FeatureKeys.KanbanBoard,
+        FeatureKeys.CsvExport
+    ];
 
-        // Tenant 2 Features
-        new TenantFeature
+    public static readonly TenantFeature[] Data = Build();
+
+    private static TenantFeature[] Build()
+    {
+        var rows = new List<TenantFeature>();
+        foreach (var tenant in new[] { "tenant-a", "tenant-b", "tenant-c" })
         {
-            Id = DeterministicGuid.Create("t2-feature-ai-replies"),
-            TenantId = TenantSeed.Tenant2Id,
-            FeatureKey = FeatureKeys.AiReplySuggestions,
-            IsEnabled = false,
-            Metadata = "{}",
-            UpdatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)
-        },
-        new TenantFeature
-        {
-            Id = DeterministicGuid.Create("t2-feature-ai-extraction"),
-            TenantId = TenantSeed.Tenant2Id,
-            FeatureKey = FeatureKeys.AiOrderExtraction,
-            IsEnabled = false,
-            Metadata = "{}",
-            UpdatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)
-        },
-        new TenantFeature
-        {
-            Id = DeterministicGuid.Create("t2-feature-ai-auto-send"),
-            TenantId = TenantSeed.Tenant2Id,
-            FeatureKey = FeatureKeys.AiAutoSend,
-            IsEnabled = false,
-            Metadata = "{}",
-            UpdatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)
-        },
-        new TenantFeature
-        {
-            Id = DeterministicGuid.Create("t2-feature-ai-profile"),
-            TenantId = TenantSeed.Tenant2Id,
-            FeatureKey = FeatureKeys.AiProfileBuilding,
-            IsEnabled = false,
-            Metadata = "{}",
-            UpdatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)
-        },
-        new TenantFeature
-        {
-            Id = DeterministicGuid.Create("t2-feature-ai-tagging"),
-            TenantId = TenantSeed.Tenant2Id,
-            FeatureKey = FeatureKeys.AiAutoTagging,
-            IsEnabled = false,
-            Metadata = "{}",
-            UpdatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)
-        },
-        new TenantFeature
-        {
-            Id = DeterministicGuid.Create("t2-feature-kanban"),
-            TenantId = TenantSeed.Tenant2Id,
-            FeatureKey = FeatureKeys.KanbanBoard,
-            IsEnabled = true,
-            Metadata = "{}",
-            UpdatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)
-        },
-        new TenantFeature
-        {
-            Id = DeterministicGuid.Create("t2-feature-csv"),
-            TenantId = TenantSeed.Tenant2Id,
-            FeatureKey = FeatureKeys.CsvExport,
-            IsEnabled = true,
-            Metadata = "{}",
-            UpdatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)
+            foreach (var key in Keys)
+            {
+                var enabled = tenant == "tenant-a" || (tenant == "tenant-b" && key is FeatureKeys.KanbanBoard or FeatureKeys.CsvExport);
+                rows.Add(new TenantFeature
+                {
+                    Id = SeedIds.Id($"{tenant}-{key}"),
+                    TenantId = SeedIds.Id(tenant),
+                    FeatureKey = key,
+                    IsEnabled = enabled,
+                    Metadata = key == FeatureKeys.AiReplySuggestions ? "{\"monthly_token_budget\":500000,\"min_confidence\":0.75}" : null,
+                    UpdatedAt = SeedIds.UpdatedAt
+                });
+            }
         }
-    };
+
+        return rows.ToArray();
+    }
 }

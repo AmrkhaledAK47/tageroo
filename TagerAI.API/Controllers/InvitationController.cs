@@ -5,6 +5,7 @@ using TagerAI.BLL;
 using TagerAI.BLL.DTOs;
 using TagerAI.BLL.DTOs.Invitation;
 using TagerAI.BLL.Extensions;
+using TagerAI.BLL.Services;
 using TagerAI.DAL.Data.Models.Invitation;
 
 namespace TagerAI.API.Controllers
@@ -28,6 +29,35 @@ namespace TagerAI.API.Controllers
 
         //    return await _invitationsService.CreateInvitationAsync(tenantId, invitedByUserId, email, role);
         //}
+
+
+        [AllowAnonymous]
+        [HttpPost("accept")]
+        public async Task<IActionResult> AcceptInvitation([FromQuery]  string Token, [FromBody] AcceptInvitationRequestDto dto)
+        {
+
+            
+
+            var result = await _invitationsService.AcceptInvitationAsync(Token, dto.Password);
+            if (!result.Success)
+                return BadRequest(new { error = result.Error });
+
+
+            //if (result.UserIsExisted == false)
+            //{
+            //    if(dto.Password != dto.ConfirmPassword)
+            //        return BadRequest(new { error = "Password does not match with confirmpassword" });
+            //}
+
+            return Ok(new
+            {
+                message = "Invitation accepted successfully.",
+                userId = result.User!.Id,
+                email = result.User.Email
+            });
+        }
+
+
         [Authorize]
         [HttpPost("invite")]
         public async Task<IActionResult> CreateInvitation([FromBody] CreateInvitationRequestDto dto)
@@ -44,7 +74,7 @@ namespace TagerAI.API.Controllers
             if (!result.Success)
                 return BadRequest(new { error = result.Error });
 
-            return Ok(new InvitationResult { Success = true, Invitation = result.Invitation! });
+            return Ok(new InvitationResult { Success = true, Messege = result.Messege!, RawToken = result.RawToken });
         }
 
         [HttpGet("get/All")]

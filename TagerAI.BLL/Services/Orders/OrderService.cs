@@ -205,16 +205,13 @@ public class OrderService : IOrderService
                 UpdatedAt = DateTimeOffset.UtcNow
             });
         }
-
-        decimal finalTotal = dto.Items.Any() ? calculatedTotal : dto.TotalAmount;
-
         var order = new Order
         {
             Id = Guid.NewGuid(),
             TenantId = tenantId,
             OrderNumber = $"ORD-{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}",
             CurrentState = OrderStates.Received,
-            TotalAmount = finalTotal,
+            TotalAmount = calculatedTotal,
             Phone = dto.CustomerPhone,
             ShippingAddress = dto.ShippingAddress,
             City = dto.City,
@@ -252,6 +249,7 @@ public class OrderService : IOrderService
     {
         var order = await _context.Orders
             .Include(o => o.Customer)
+            .Include(o => o.OrderItems)
             .FirstOrDefaultAsync(o => o.Id == orderId && o.TenantId == tenantId);
 
         if (order == null)
@@ -271,15 +269,17 @@ public class OrderService : IOrderService
         if (dto.ShippingAddress != null) order.ShippingAddress = dto.ShippingAddress;
         if (dto.City != null) order.City = dto.City;
         if (dto.SpecialInstructions != null) order.SpecialInstructions = dto.SpecialInstructions;
-        if (dto.TotalAmount.HasValue && dto.TotalAmount.Value > 0) order.TotalAmount = dto.TotalAmount.Value;
 
         if (dto.Items != null)
         {
+            // Step 1: Remove old items while EF still tracks them
             _context.OrderItems.RemoveRange(order.OrderItems);
-            
+            await _context.SaveChangesAsync(); // Flush deletes FIRST before adding new items
+
+            // Step 2: Build new items
             var newItems = new List<OrderItem>();
             decimal calculatedTotal = 0;
-            
+
             foreach (var item in dto.Items)
             {
                 var subTotal = item.UnitPrice * item.Quantity;
@@ -289,6 +289,7 @@ public class OrderService : IOrderService
                 {
                     Id = Guid.NewGuid(),
                     TenantId = tenantId,
+                    OrderId = orderId,  // Explicitly set FK — do NOT assign order.OrderItems
                     ProductName = item.ProductName,
                     VariantLabel = item.VariantLabel,
                     SizeLabel = item.SizeLabel,
@@ -299,17 +300,18 @@ public class OrderService : IOrderService
                     UpdatedAt = DateTimeOffset.UtcNow
                 });
             }
-            order.OrderItems = newItems;
-            
-            // if explicit override is not passed, use calculated calculation
-            if (!dto.TotalAmount.HasValue) order.TotalAmount = calculatedTotal;
+
+            // Step 3: Add new items via context (NOT via order.OrderItems)
+            await _context.OrderItems.AddRangeAsync(newItems);
+            order.TotalAmount = calculatedTotal;
         }
 
         order.UpdatedAt = DateTimeOffset.UtcNow;
         order.UpdatedBy = userId;
 
-        _context.Orders.Update(order);
-
+        // Do NOT call _context.Orders.Update(order) — order was loaded by EF and is already
+        // in the change tracker as Modified. Calling Update() forces Modified state on all
+        // navigation properties including the children, causing ConcurrencyException.
         await _context.SaveChangesAsync();
         return GeneralResult<bool>.Ok(true);
     }

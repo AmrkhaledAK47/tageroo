@@ -13,9 +13,6 @@ public class CreateOrderDto
     [StringLength(20, MinimumLength = 5)]
     public string CustomerPhone { get; set; } = null!;
 
-    [Range(0, 1000000)]
-    public decimal TotalAmount { get; set; }
-
     [Required]
     [StringLength(500, MinimumLength = 5)]
     public string? ShippingAddress { get; set; }

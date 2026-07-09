@@ -20,9 +20,6 @@ public class UpdateOrderDto
     [MaxLength(1000)]
     public string? SpecialInstructions { get; set; }
 
-    [Range(0, 1000000)]
-    public decimal? TotalAmount { get; set; }
-
     [MinLength(1, ErrorMessage = "At least one item is required if updating items.")]
     public List<CreateOrderItemDto>? Items { get; set; }
 }

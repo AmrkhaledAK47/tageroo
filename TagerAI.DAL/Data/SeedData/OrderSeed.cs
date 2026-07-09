@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using TagerAI.DAL.Data.Models;
 using TagerAI.DAL.Data.Models.Orders.Enums;
 
@@ -7,270 +5,112 @@ namespace TagerAI.DAL.Data.SeedData;
 
 public static class OrderSeed
 {
-    public static readonly List<Order> Data;
-    public static readonly List<OrderItem> OrderItemsData;
-    public static readonly List<OrderStatusHistory> StatusHistoryData;
+    public static readonly Order[] Data =
+    [
+        Order("a-order-1", "tenant-a", "a-cust-1", "a-conv-1", "ORD-2026-001", OrderStates.Received, 1450, OrderSourceTypes.AiExtracted, true, "a-agent-1", true, SeedIds.UpdatedAt.AddHours(-5), null),
+        Order("a-order-2", "tenant-a", "a-cust-2", "a-conv-2", "ORD-2026-002", OrderStates.Confirmed, 2900, OrderSourceTypes.CustomerInitiated, false, "a-agent-1", true, SeedIds.UpdatedAt.AddDays(-1), null),
+        Order("a-order-3", "tenant-a", "a-cust-4", null, "ORD-2026-003", OrderStates.Preparing, 1850, OrderSourceTypes.Manual, false, "a-owner", false, null, SeedIds.UpdatedAt.AddHours(-2)),
+        Order("a-order-4", "tenant-a", "a-cust-1", "a-conv-4", "ORD-2026-004", OrderStates.Ready, 660, OrderSourceTypes.CustomerInitiated, false, "a-owner", true, SeedIds.UpdatedAt.AddDays(-3), null),
+        Order("a-order-5", "tenant-a", "a-cust-4", "a-conv-4", "ORD-2026-005", OrderStates.Shipped, 1850, OrderSourceTypes.Manual, false, "a-agent-1", false, null, SeedIds.UpdatedAt.AddDays(-1)),
+        Order("a-order-6", "tenant-a", "a-cust-2", null, "ORD-2026-006", OrderStates.Cancelled, 700, OrderSourceTypes.Manual, false, null, false, null, null),
+        Order("b-order-1", "tenant-b", "b-cust-1", "b-conv-1", "ORD-2026-001", OrderStates.Received, 1250, OrderSourceTypes.CustomerInitiated, false, "b-agent", false, null, null),
+        Order("b-order-2", "tenant-b", "b-cust-2", "b-conv-2", "ORD-2026-002", OrderStates.Shipped, 1040, OrderSourceTypes.Manual, false, "b-agent", true, SeedIds.UpdatedAt.AddDays(-2), SeedIds.UpdatedAt.AddDays(-1)),
+        Order("b-order-3", "tenant-b", "b-cust-1", null, "ORD-2026-003", OrderStates.Cancelled, 1290, OrderSourceTypes.Manual, false, null, false, null, null)
+    ];
 
-    static OrderSeed()
+    public static readonly OrderItem[] OrderItemsData =
+    [
+        Item("oi-a-1", "tenant-a", "a-order-1", "stk-a-black-m", "Black Satin Dress", "Black", "M", 1450, 1),
+        Item("oi-a-2", "tenant-a", "a-order-2", "stk-a-black-s", "Black Satin Dress", "Black", "S", 1450, 2),
+        Item("oi-a-3", "tenant-a", "a-order-3", "stk-a-abaya-m", "Embroidered Abaya", "Navy", "M", 1850, 1),
+        Item("oi-a-4", "tenant-a", "a-order-4", "stk-a-scarf-one", "Chiffon Scarf", "Beige", "One Size", 220, 3),
+        Item("oi-a-5", "tenant-a", "a-order-5", "stk-a-abaya-l", "Embroidered Abaya", "Navy", "L", 1850, 1),
+        Item("oi-a-6", "tenant-a", "a-order-6", null, "Custom Phone Order", null, null, 700, 1),
+        Item("oi-b-1", "tenant-b", "b-order-1", "stk-b-hoodie-l", "Oversized Cairo Hoodie", "Grey", "L", 1250, 1),
+        Item("oi-b-2", "tenant-b", "b-order-2", "stk-b-tee-m", "Downtown Graphic Tee", "White", "M", 520, 2),
+        Item("oi-b-3", "tenant-b", "b-order-3", "stk-b-hoodie-black-m", "Oversized Cairo Hoodie", "Black", "M", 1290, 1)
+    ];
+
+    public static readonly OrderStatusHistory[] StatusHistoryData =
+    [
+        Hist("h-a1-1", "tenant-a", "a-order-1", null, OrderStates.Received, null, true, null, 1),
+        Hist("h-a2-1", "tenant-a", "a-order-2", null, OrderStates.Received, "a-agent-1", false, null, 1),
+        Hist("h-a2-2", "tenant-a", "a-order-2", OrderStates.Received, OrderStates.Confirmed, "a-agent-1", false, null, 2),
+        Hist("h-a3-1", "tenant-a", "a-order-3", null, OrderStates.Received, "a-owner", false, null, 1),
+        Hist("h-a3-2", "tenant-a", "a-order-3", OrderStates.Received, OrderStates.Confirmed, "a-owner", false, null, 2),
+        Hist("h-a3-3", "tenant-a", "a-order-3", OrderStates.Confirmed, OrderStates.Preparing, "a-owner", false, null, 3),
+        Hist("h-a4-1", "tenant-a", "a-order-4", null, OrderStates.Received, "a-owner", false, null, 1),
+        Hist("h-a4-2", "tenant-a", "a-order-4", OrderStates.Received, OrderStates.Confirmed, "a-owner", false, null, 2),
+        Hist("h-a4-3", "tenant-a", "a-order-4", OrderStates.Confirmed, OrderStates.Preparing, "a-owner", false, null, 3),
+        Hist("h-a4-4", "tenant-a", "a-order-4", OrderStates.Preparing, OrderStates.Ready, "a-owner", false, null, 4),
+        Hist("h-a5-1", "tenant-a", "a-order-5", null, OrderStates.Received, "a-agent-1", false, null, 1),
+        Hist("h-a5-2", "tenant-a", "a-order-5", OrderStates.Received, OrderStates.Confirmed, "a-agent-1", false, null, 2),
+        Hist("h-a5-3", "tenant-a", "a-order-5", OrderStates.Confirmed, OrderStates.Preparing, "a-agent-1", false, null, 3),
+        Hist("h-a5-4", "tenant-a", "a-order-5", OrderStates.Preparing, OrderStates.Ready, "a-agent-1", false, null, 4),
+        Hist("h-a5-5", "tenant-a", "a-order-5", OrderStates.Ready, OrderStates.Shipped, "a-agent-1", false, null, 5),
+        Hist("h-a6-1", "tenant-a", "a-order-6", null, OrderStates.Received, null, false, null, 1),
+        Hist("h-a6-2", "tenant-a", "a-order-6", OrderStates.Received, OrderStates.Cancelled, null, false, "العميل غيّر رأيه", 2),
+        Hist("h-b1-1", "tenant-b", "b-order-1", null, OrderStates.Received, "b-agent", false, null, 1),
+        Hist("h-b2-1", "tenant-b", "b-order-2", null, OrderStates.Received, "b-agent", false, null, 1),
+        Hist("h-b2-2", "tenant-b", "b-order-2", OrderStates.Received, OrderStates.Confirmed, "b-agent", false, null, 2),
+        Hist("h-b2-3", "tenant-b", "b-order-2", OrderStates.Confirmed, OrderStates.Preparing, "b-agent", false, null, 3),
+        Hist("h-b2-4", "tenant-b", "b-order-2", OrderStates.Preparing, OrderStates.Ready, "b-agent", false, null, 4),
+        Hist("h-b2-5", "tenant-b", "b-order-2", OrderStates.Ready, OrderStates.Shipped, "b-agent", false, null, 5),
+        Hist("h-b3-1", "tenant-b", "b-order-3", null, OrderStates.Received, null, false, null, 1),
+        Hist("h-b3-2", "tenant-b", "b-order-3", OrderStates.Received, OrderStates.Cancelled, null, false, "Customer changed size twice.", 2)
+    ];
+
+    private static Order Order(string id, string tenant, string customer, string? conversation, string number, string state, decimal total, string source, bool ai, string? assignedTo, bool sent, DateTimeOffset? sentAt, DateTimeOffset? exportedAt) => new()
     {
-        Data = new List<Order>();
-        OrderItemsData = new List<OrderItem>();
-        StatusHistoryData = new List<OrderStatusHistory>();
+        Id = SeedIds.Id(id),
+        TenantId = SeedIds.Id(tenant),
+        CustomerId = SeedIds.Id(customer),
+        ConversationId = conversation is null ? null : SeedIds.Id(conversation),
+        OrderNumber = number,
+        CurrentState = state,
+        TotalAmount = total,
+        Phone = tenant == "tenant-a" ? "+20 100 555 1122" : "+20 111 222 3399",
+        ShippingAddress = tenant == "tenant-a" ? "Nasr City, Cairo" : "Maadi, Cairo",
+        City = "Cairo",
+        SpecialInstructions = source == OrderSourceTypes.Manual ? null : "Call before delivery.",
+        SourceType = source,
+        ConfirmedByAi = ai,
+        AssignedTo = assignedTo is null ? null : SeedIds.Id(assignedTo),
+        ConfirmationSent = sent,
+        ConfirmationSentAt = sentAt,
+        ExportedAt = exportedAt,
+        CreatedAt = SeedIds.CreatedAt,
+        UpdatedAt = SeedIds.UpdatedAt,
+        CreatedBy = SeedIds.Id("platform-admin"),
+        UpdatedBy = SeedIds.Id("platform-admin")
+    };
 
-        var fixedDate = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
-
-        var states = new[]
-        {
-            OrderStates.Received,
-            OrderStates.Confirmed,
-            OrderStates.Preparing,
-            OrderStates.Ready,
-            OrderStates.Shipped,
-            OrderStates.Delivered,
-            OrderStates.Complete,
-            OrderStates.Cancelled
-        };
-
-        var fashionColors = new[] { "Black", "White", "Navy Blue", "Heather Grey", "Olive Green" };
-        var fashionSizes = new[] { "XS", "S", "M", "L", "XL" };
-
-        var t1Variants = ProductVariantSeed.Data.FindAll(v => v.TenantId == TenantSeed.Tenant1Id);
-        var t2Variants = ProductVariantSeed.Data.FindAll(v => v.TenantId == TenantSeed.Tenant2Id);
-
-        // ==========================================
-        // TENANT 1: URBAN WEAR ORDERS (40 orders)
-        // ==========================================
-        for (int i = 0; i < 40; i++)
-        {
-            var customer = CustomerSeed.Data[i % 25];
-            var orderId = DeterministicGuid.Create($"t1-order-{i}");
-            var orderState = states[i % states.Length];
-            var orderNumber = $"ORD-UW-{1000 + i}";
-
-            var assignedAgent = i % 2 == 0 ? UserSeed.T1Agent1Id : UserSeed.T1Agent2Id;
-            var shippingCt = customer.City ?? "Amman";
-            var shippingAd = customer.Address ?? "Amman, Jordan";
-
-            // Determine items
-            int itemQty = (i % 3) + 2; // 2, 3, or 4 items
-            var selectedItems = new List<OrderItem>();
-            decimal totalAmount = 0m;
-
-            for (int itemIdx = 0; itemIdx < itemQty; itemIdx++)
-            {
-                var variant = t1Variants[(i + itemIdx) % t1Variants.Count];
-                var size = fashionSizes[(i + itemIdx) % fashionSizes.Length];
-
-                // Retrieve size stock
-                var stockId = DeterministicGuid.Create($"stock-{variant.Id}-{size}");
-                var product = ProductSeed.Data.Find(p => p.Id == variant.ProductId);
-
-                var qty = 1 + (itemIdx % 2); // 1 or 2
-                var itemSubtotal = variant.Price * qty;
-                totalAmount += itemSubtotal;
-
-                selectedItems.Add(new OrderItem
-                {
-                    Id = DeterministicGuid.Create($"t1-order-item-{i}-{itemIdx}"),
-                    TenantId = TenantSeed.Tenant1Id,
-                    OrderId = orderId,
-                    ProductVariantSizeStockId = stockId,
-                    ProductName = product?.Name ?? "Fashion Product",
-                    VariantLabel = variant.Color,
-                    SizeLabel = size,
-                    UnitPrice = variant.Price,
-                    Quantity = qty,
-                    Subtotal = itemSubtotal,
-                    CreatedAt = fixedDate.AddHours(i),
-                    UpdatedAt = fixedDate.AddHours(i)
-                });
-            }
-
-            OrderItemsData.AddRange(selectedItems);
-
-            var conversationId = DeterministicGuid.Create($"conv-{customer.Id}");
-
-            var newOrder = new Order
-            {
-                Id = orderId,
-                TenantId = TenantSeed.Tenant1Id,
-                CustomerId = customer.Id,
-                ConversationId = conversationId,
-                OrderNumber = orderNumber,
-                CurrentState = orderState,
-                TotalAmount = totalAmount,
-                Phone = customer.Phone ?? "+962790000000",
-                ShippingAddress = shippingAd,
-                City = shippingCt,
-                SpecialInstructions = i % 5 == 0 ? "Call before delivery please." : null,
-                SourceType = i % 2 == 0 ? OrderSourceTypes.Manual : OrderSourceTypes.AiExtracted,
-                ConfirmedByAi = i % 2 != 0,
-                AssignedTo = assignedAgent,
-                ConfirmationSent = orderState != OrderStates.Received,
-                ConfirmationSentAt = orderState != OrderStates.Received ? fixedDate.AddMinutes(i * 10) : null,
-                CreatedAt = fixedDate.AddHours(i),
-                UpdatedAt = fixedDate.AddHours(i)
-            };
-
-            Data.Add(newOrder);
-
-            // Generate status history for this order
-            GenerateHistory(orderId, TenantSeed.Tenant1Id, orderState, assignedAgent, fixedDate.AddHours(i));
-        }
-
-        // ==========================================
-        // TENANT 2: ELEGANCE ACCESSORIES ORDERS (40 orders)
-        // ==========================================
-        for (int i = 0; i < 40; i++)
-        {
-            var customer = CustomerSeed.Data[25 + (i % 25)];
-            var orderId = DeterministicGuid.Create($"t2-order-{i}");
-            var orderState = states[i % states.Length];
-            var orderNumber = $"ORD-EA-{1000 + i}";
-
-            var assignedAgent = i % 2 == 0 ? UserSeed.T2Agent1Id : UserSeed.T2Agent2Id;
-            var shippingCt = customer.City ?? "Amman";
-            var shippingAd = customer.Address ?? "Amman, Jordan";
-
-            // Determine items
-            int itemQty = (i % 3) + 2; // 2, 3, or 4 items
-            var selectedItems = new List<OrderItem>();
-            decimal totalAmount = 0m;
-
-            for (int itemIdx = 0; itemIdx < itemQty; itemIdx++)
-            {
-                var variant = t2Variants[(i + itemIdx) % t2Variants.Count];
-                var stockId = DeterministicGuid.Create($"stock-{variant.Id}-Default");
-                var product = ProductSeed.Data.Find(p => p.Id == variant.ProductId);
-
-                var qty = 1 + (itemIdx % 2); // 1 or 2
-                var itemSubtotal = variant.Price * qty;
-                totalAmount += itemSubtotal;
-
-                selectedItems.Add(new OrderItem
-                {
-                    Id = DeterministicGuid.Create($"t2-order-item-{i}-{itemIdx}"),
-                    TenantId = TenantSeed.Tenant2Id,
-                    OrderId = orderId,
-                    ProductVariantSizeStockId = stockId,
-                    ProductName = product?.Name ?? "Accessory Product",
-                    VariantLabel = variant.Color,
-                    SizeLabel = "Default",
-                    UnitPrice = variant.Price,
-                    Quantity = qty,
-                    Subtotal = itemSubtotal,
-                    CreatedAt = fixedDate.AddHours(i),
-                    UpdatedAt = fixedDate.AddHours(i)
-                });
-            }
-
-            OrderItemsData.AddRange(selectedItems);
-
-            var conversationId = DeterministicGuid.Create($"conv-{customer.Id}");
-
-            var newOrder = new Order
-            {
-                Id = orderId,
-                TenantId = TenantSeed.Tenant2Id,
-                CustomerId = customer.Id,
-                ConversationId = conversationId,
-                OrderNumber = orderNumber,
-                CurrentState = orderState,
-                TotalAmount = totalAmount,
-                Phone = customer.Phone ?? "+962780000000",
-                ShippingAddress = shippingAd,
-                City = shippingCt,
-                SpecialInstructions = i % 4 == 0 ? "Gift warp requested." : null,
-                SourceType = i % 2 == 0 ? OrderSourceTypes.Manual : OrderSourceTypes.CustomerInitiated,
-                ConfirmedByAi = false,
-                AssignedTo = assignedAgent,
-                ConfirmationSent = orderState != OrderStates.Received,
-                ConfirmationSentAt = orderState != OrderStates.Received ? fixedDate.AddMinutes(i * 10) : null,
-                CreatedAt = fixedDate.AddHours(i),
-                UpdatedAt = fixedDate.AddHours(i)
-            };
-
-            Data.Add(newOrder);
-
-            // Generate status history for this order
-            GenerateHistory(orderId, TenantSeed.Tenant2Id, orderState, assignedAgent, fixedDate.AddHours(i));
-        }
-    }
-
-    private static void GenerateHistory(Guid orderId, Guid tenantId, string targetState, Guid agentId, DateTimeOffset baseTime)
+    private static OrderItem Item(string id, string tenant, string order, string? stock, string product, string? variant, string? size, decimal unitPrice, int quantity) => new()
     {
-        var transitions = new List<(string? From, string To, string Note)>();
+        Id = SeedIds.Id(id),
+        TenantId = SeedIds.Id(tenant),
+        OrderId = SeedIds.Id(order),
+        ProductVariantSizeStockId = stock is null ? null : SeedIds.Id(stock),
+        ProductName = product,
+        VariantLabel = variant,
+        SizeLabel = size,
+        UnitPrice = unitPrice,
+        Quantity = quantity,
+        Subtotal = unitPrice * quantity,
+        CreatedAt = SeedIds.CreatedAt,
+        UpdatedAt = SeedIds.UpdatedAt
+    };
 
-        if (targetState == OrderStates.Received)
-        {
-            transitions.Add((null, OrderStates.Received, "Order received in system."));
-        }
-        else if (targetState == OrderStates.Confirmed)
-        {
-            transitions.Add((null, OrderStates.Received, "Order received in system."));
-            transitions.Add((OrderStates.Received, OrderStates.Confirmed, "Order confirmed by agent."));
-        }
-        else if (targetState == OrderStates.Preparing)
-        {
-            transitions.Add((null, OrderStates.Received, "Order received."));
-            transitions.Add((OrderStates.Received, OrderStates.Confirmed, "Order verified and confirmed."));
-            transitions.Add((OrderStates.Confirmed, OrderStates.Preparing, "Order sent to warehouse for preparation."));
-        }
-        else if (targetState == OrderStates.Ready)
-        {
-            transitions.Add((null, OrderStates.Received, "Order received."));
-            transitions.Add((OrderStates.Received, OrderStates.Confirmed, "Order confirmed."));
-            transitions.Add((OrderStates.Confirmed, OrderStates.Preparing, "Preparing items."));
-            transitions.Add((OrderStates.Preparing, OrderStates.Ready, "Order packed and ready for carrier."));
-        }
-        else if (targetState == OrderStates.Shipped)
-        {
-            transitions.Add((null, OrderStates.Received, "Order received."));
-            transitions.Add((OrderStates.Received, OrderStates.Confirmed, "Order confirmed."));
-            transitions.Add((OrderStates.Confirmed, OrderStates.Preparing, "Preparing items."));
-            transitions.Add((OrderStates.Preparing, OrderStates.Ready, "Order is fully packed."));
-            transitions.Add((OrderStates.Ready, OrderStates.Shipped, "Handed over to courier. Tracking number generated."));
-        }
-        else if (targetState == OrderStates.Delivered)
-        {
-            transitions.Add((null, OrderStates.Received, "Order received."));
-            transitions.Add((OrderStates.Received, OrderStates.Confirmed, "Order confirmed."));
-            transitions.Add((OrderStates.Confirmed, OrderStates.Preparing, "Preparing items."));
-            transitions.Add((OrderStates.Preparing, OrderStates.Ready, "Order is fully packed."));
-            transitions.Add((OrderStates.Ready, OrderStates.Shipped, "Handed over to courier."));
-            transitions.Add((OrderStates.Shipped, OrderStates.Delivered, "Package delivered to customer."));
-        }
-        else if (targetState == OrderStates.Complete)
-        {
-            transitions.Add((null, OrderStates.Received, "Order received."));
-            transitions.Add((OrderStates.Received, OrderStates.Confirmed, "Order confirmed."));
-            transitions.Add((OrderStates.Confirmed, OrderStates.Preparing, "Preparing items."));
-            transitions.Add((OrderStates.Preparing, OrderStates.Ready, "Order is fully packed."));
-            transitions.Add((OrderStates.Ready, OrderStates.Shipped, "Handed over to courier."));
-            transitions.Add((OrderStates.Shipped, OrderStates.Delivered, "Package delivered to customer."));
-            transitions.Add((OrderStates.Delivered, OrderStates.Complete, "Order finalized and completed."));
-        }
-        else if (targetState == OrderStates.Cancelled)
-        {
-            transitions.Add((null, OrderStates.Received, "Order received."));
-            transitions.Add((OrderStates.Received, OrderStates.Cancelled, "Order cancelled as requested by customer."));
-        }
-
-        for (int step = 0; step < transitions.Count; step++)
-        {
-            var t = transitions[step];
-            StatusHistoryData.Add(new OrderStatusHistory
-            {
-                Id = DeterministicGuid.Create($"history-{orderId}-{step}"),
-                TenantId = tenantId,
-                OrderId = orderId,
-                FromStatus = t.From,
-                ToStatus = t.To,
-                ChangedBy = agentId,
-                ChangedByAi = false,
-                Note = t.Note,
-                CreatedAt = baseTime.AddMinutes(step * 15)
-            });
-        }
-    }
+    private static OrderStatusHistory Hist(string id, string tenant, string order, string? from, string to, string? changedBy, bool byAi, string? note, int offsetHours) => new()
+    {
+        Id = SeedIds.Id(id),
+        TenantId = SeedIds.Id(tenant),
+        OrderId = SeedIds.Id(order),
+        FromStatus = from,
+        ToStatus = to,
+        ChangedBy = changedBy is null ? null : SeedIds.Id(changedBy),
+        ChangedByAi = byAi,
+        Note = note,
+        CreatedAt = SeedIds.CreatedAt.AddHours(offsetHours)
+    };
 }

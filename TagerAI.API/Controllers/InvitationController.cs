@@ -48,6 +48,11 @@ namespace TagerAI.API.Controllers
                 if(dto.Password != dto.ConfirmPassword)
                     return BadRequest(new { error = "Password does not match with confirmpassword" });
             }
+            //if (result.UserIsExisted == false)
+            //{
+            //    if(dto.Password != dto.ConfirmPassword)
+            //        return BadRequest(new { error = "Password does not match with confirmpassword" });
+            //}
 
             return Ok(new
             {

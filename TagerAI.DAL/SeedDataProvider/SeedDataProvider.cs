@@ -16,25 +16,27 @@ public static class SeedDataProvider
     private static readonly Guid AdminTenantId = Guid.Parse("11111111-1111-1111-1111-111111111111");
     private static readonly Guid AdminTenantUserId = Guid.Parse("22222222-2222-2222-2222-222222222222");
     private static readonly Guid AdminTenantMembershipId = Guid.Parse("33333333-3333-3333-3333-333333333333");
-    private static readonly Guid AdminTenantInstagramChannelId = Guid.Parse("44444444-4444-4444-4444-444444444444");
+    private static readonly Guid AdminTenantInstagramChannelId1 = Guid.Parse("44444444-4444-4444-4444-444444441111");
+    private static readonly Guid AdminTenantInstagramChannelId2 = Guid.Parse("44444444-4444-4444-4444-444444442222");
+
 
     private const string AdminTenantSlug = "admin-tenant";
     private const string AdminTenantName = "admin-tenant";
     private const string AdminTenantEmail = "admin-tenant@example.com";
     private const string AdminTenantPassword = "Admin1234";
 
-    public static async Task SeedRolesAsync(RoleManager<IdentityRole<Guid>> roleManager)
-    {
-        var roles = new[] { PlatformRoles.Admin, PlatformRoles.Merchant };
+    //public static async Task SeedRolesAsync(RoleManager<IdentityRole<Guid>> roleManager)
+    //{
+    //    var roles = new[] { PlatformRoles.Admin, PlatformRoles.Merchant };
 
-        foreach (var roleName in roles)
-        {
-            if (!await roleManager.RoleExistsAsync(roleName))
-            {
-                await roleManager.CreateAsync(new IdentityRole<Guid> { Name = roleName });
-            }
-        }
-    }
+    //    foreach (var roleName in roles)
+    //    {
+    //        if (!await roleManager.RoleExistsAsync(roleName))
+    //        {
+    //            await roleManager.CreateAsync(new IdentityRole<Guid> { Name = roleName });
+    //        }
+    //    }
+    //}
 
     public static async Task SeedAsync(IServiceProvider serviceProvider)
     {
@@ -46,24 +48,24 @@ public static class SeedDataProvider
 
         using var tenantFilterSuppression = currentTenantAccessor.SuppressTenantFilter();
 
-        // Seed Platform Roles
-        var platformRoles = new[]
-        {
-        PlatformRoles.Admin,
-        PlatformRoles.Merchant
-    };
+        //// Seed Platform Roles
+        //var platformRoles = new[]
+        //{
+        //PlatformRoles.Admin,
+        //PlatformRoles.Merchant
+        //};
 
-        foreach (var roleName in platformRoles)
-        {
-            if (!await roleManager.RoleExistsAsync(roleName))
-            {
-                await roleManager.CreateAsync(new IdentityRole<Guid>
-                {
-                    Name = roleName,
-                    NormalizedName = roleName.ToUpperInvariant()
-                });
-            }
-        }
+        //foreach (var roleName in platformRoles)
+        //{
+        //    if (!await roleManager.RoleExistsAsync(roleName))
+        //    {
+        //        await roleManager.CreateAsync(new IdentityRole<Guid>
+        //        {
+        //            Name = roleName,
+        //            NormalizedName = roleName.ToUpperInvariant()
+        //        });
+        //    }
+        //}
 
         // Seed Tenant Roles
         var tenantRoles = new[]
@@ -172,28 +174,60 @@ public static class SeedDataProvider
             });
         }
 
-        var channelExists = await dbContext.Channels
-            .AnyAsync(channel => channel.Id == AdminTenantInstagramChannelId);
+        await SeedInstagramChannelAsync(
+            dbContext,
+            AdminTenantInstagramChannelId1,
+            AdminTenantId,
+            "17841470838562353",
+            "IGAANKTEoHwTNBZAGEwZAkdpUUN2R2RnX0tpT1VaU3NzTjFiODgycDlLMjVMTnppcUZAjVEJnLXZAWdUowWnA3dmtUUlZAqd3hMclVSWXN4MEJRVG9JZADJxM3FfWm9OM2xoQTF2MFZA2LXdyTzFJWVE0ZAk9vMXQzaDR1dU81MkRBMzZAObwZDZD",
+            user.Id,
+            now);
 
-        if (!channelExists)
-        {
-            dbContext.Channels.Add(new Channel
-            {
-                Id = AdminTenantInstagramChannelId,
-                TenantId = AdminTenantId,
-                Type = ChannelTypes.Instagram,
-                ExternalAccountId = "17841439143002962",
-                AccessToken = "IGAANKTEoHwTNBZAGFZAa0gzUDdHWXB1RVRNemM5UE5FamhKeHBKaEdwV0l1OFZAWUXlibDllRWU4QTZAoWHVVQjllaUdkYkZA5YUxmOXhqcnB0RC1CM0tOSWtNRXh0TkZAKY3VOZAlNlM2NlVE1pWkVocE9LOE01dWFEOWQ4ckZA1c3h2bwZDZD",
-                RefreshToken = null,
-                TokenExpiresAt = null,
-                Status = ChannelStatuses.Connected,
-                CreatedAt = now,
-                UpdatedAt = now,
-                CreatedBy = user.Id,
-                UpdatedBy = user.Id
-            });
-        }
+        await SeedInstagramChannelAsync(
+            dbContext,
+            AdminTenantInstagramChannelId2,
+            AdminTenantId,
+            "INSTAGRAM_BUSINESS_ACCOUNT_ID_PLACEHOLDER_2",
+            "INSTAGRAM_CHANNEL_ACCESS_TOKEN_PLACEHOLDER_2",
+            user.Id,
+            now);
+
 
         await dbContext.SaveChangesAsync();
+    }
+
+    private static async Task SeedInstagramChannelAsync(
+        AppDbContext dbContext,
+        Guid channelId,
+        Guid tenantId,
+        string externalAccountId,
+        string accessToken,
+        Guid userId,
+        DateTimeOffset now)
+    {
+        var channelExists = await dbContext.Channels
+            .IgnoreQueryFilters()
+            .AnyAsync(channel => channel.Id == channelId);
+
+        if (channelExists)
+        {
+            return;
+        }
+
+        dbContext.Channels.Add(new Channel
+        {
+            Id = channelId,
+            TenantId = tenantId,
+            Type = ChannelTypes.Instagram,
+            ExternalAccountId = externalAccountId,
+            AccessToken = accessToken,
+            RefreshToken = null,
+            TokenExpiresAt = null,
+            Status = ChannelStatuses.Connected,
+            CreatedAt = now,
+            UpdatedAt = now,
+            CreatedBy = userId,
+            UpdatedBy = userId
+        });
     }
 }

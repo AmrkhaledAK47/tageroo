@@ -1,5 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using TagerAI.BLL.DTOs;
+using TagerAI.BLL.Services.Invitation;
 using TagerAI.DAL.Data.Models.Invitation;
 
 namespace TagerAI.BLL
@@ -10,5 +11,7 @@ namespace TagerAI.BLL
 
         Task<List<Invitation>> GetAllInvitByTenantAsync(Guid tenantId, InvitationStatus? status = null);
         InvitationResponseDto MapToDto(Invitation i);
+       Task<AcceptInvitationResult> AcceptInvitationAsync(string rawToken, string password);
+
     }
 }

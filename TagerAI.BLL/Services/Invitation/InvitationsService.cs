@@ -4,11 +4,14 @@ using System.Security.Cryptography;
 using System.Text;
 using TagerAI.BLL.DTOs;
 using TagerAI.BLL.Services.Email;
+using TagerAI.BLL.Services.Invitation;
+using TagerAI.BLL.Services.Tenants;
 using TagerAI.Common.Constants;
 using TagerAI.DAL.Data.Models;
 using TagerAI.DAL.Data.Models.Invitation;
 using TagerAI.DAL.Repositories.InvitationRepository;
 using TagerAI.DAL.Repositories.MembershipRepository;
+using TagerAI.DAL.UnitOfWork;
 
 
 
@@ -22,15 +25,20 @@ namespace TagerAI.BLL
         private readonly IEmailService _emailService;
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly IMembershipRepository _membershipRepository;
+        private readonly ITenantService _tenantService;
+        private readonly IUnitOfWork _unitOfWork;
 
 
-
-        public InvitationsService(IInvitationsRepository invitationRepo, IEmailService emailService, IMembershipRepository membershipRepository , UserManager<ApplicationUser> userManager)
+        public InvitationsService(IInvitationsRepository invitationRepo, IEmailService emailService, 
+            IMembershipRepository membershipRepository ,
+            UserManager<ApplicationUser> userManager, ITenantService tenantService, IUnitOfWork unitOfWork)
         {
             _invitationRepo = invitationRepo;
             _emailService = emailService;
             _userManager = userManager;
             _membershipRepository = membershipRepository;
+            _tenantService = tenantService;
+            _unitOfWork = unitOfWork;
         }
         public async  Task<InvitationResult> CreateInvitationAsync(Guid tenantId, Guid invitedByUserId, string email, string role)
         {
@@ -85,7 +93,7 @@ namespace TagerAI.BLL
             await _invitationRepo.AddAsync(invitation);
             await _emailService.SendEmailForInvitationAsync(email, rawToken);
 
-            return new InvitationResult { Success = true, Messege = "Invitation is sent !" };
+            return new InvitationResult { Success = true, Messege = "Invitation is sent !", RawToken = rawToken };
         }
         
         
@@ -117,5 +125,75 @@ namespace TagerAI.BLL
             ExpiresAt = i.ExpiresAt,
             CreatedAt = i.CreatedAt
         };
+
+
+        public async Task<AcceptInvitationResult> AcceptInvitationAsync(string rawToken, string? password)
+        {
+            bool UserIsExistedBefore = false;
+
+
+            var tokenHash = HashToken(rawToken);
+            var invitation = await _invitationRepo.GetByTokenHashAsync(tokenHash);
+
+            if (invitation == null)
+                return new AcceptInvitationResult { Success = false, Error = "Invalid invitation link." };
+
+            if (invitation.Status != InvitationStatus.Pending)
+                return new AcceptInvitationResult { Success = false, Error = "This invitation is no longer valid." };
+
+            if (invitation.ExpiresAt < DateTime.UtcNow)
+            {
+                invitation.Status = InvitationStatus.Expired;
+                await _invitationRepo.UpdateInvitation(invitation);
+                await _unitOfWork.SaveChangesAsync();
+                return new AcceptInvitationResult { Success = false, Error = "This invitation has expired." };
+            }
+
+            var existingUser = await _userManager.FindByEmailAsync(invitation.Email);
+
+            ApplicationUser user;
+            if (existingUser != null)
+            {
+                user = existingUser;
+                UserIsExistedBefore = true;
+            }
+            else
+            {
+                
+
+                if (string.IsNullOrWhiteSpace(password) || password.Length < 8)
+                    return new AcceptInvitationResult { Success = false, Error = "Password is required (min 8 characters).", UserIsExisted = UserIsExistedBefore };
+
+                user = new ApplicationUser
+                {
+                    Email = invitation.Email,
+                    UserName = invitation.Email,
+                    Name = invitation.Email.Split('@')[0],
+                    EmailConfirmed = true,
+                    CreatedAt = DateTime.UtcNow
+                };
+
+                var createResult = await _userManager.CreateAsync(user, password);
+                if (!createResult.Succeeded)
+                {
+                    var errors = string.Join("; ", createResult.Errors.Select(e => e.Description));
+                    return new AcceptInvitationResult { Success = false, Error = $"Failed to create account: {errors}", UserIsExisted = UserIsExistedBefore };
+                }
+            }
+
+            await _tenantService.AddUserToTenantAsync(user.Id, invitation.TenantId, invitation.Role);
+
+            invitation.Status = InvitationStatus.Accepted;
+            invitation.AcceptedAt = DateTime.UtcNow;
+            invitation.AcceptedByUserId = user.Id;
+            await _invitationRepo.UpdateInvitation(invitation);
+
+            await _unitOfWork.SaveChangesAsync();
+
+            return new AcceptInvitationResult { Success = true, User = user, UserIsExisted = UserIsExistedBefore };
+        }
+
+
+
     }
 }

@@ -44,8 +44,8 @@ namespace TagerAI.DAL.Repositories.InvitationRepository
         public async Task<Invitation?> GetByTokenHashAsync(string tokenHash)
         {
             return await _context.Invitations.
-                Include(e => e.TenantId).
-                Include(e => e.Role).FirstOrDefaultAsync(e => e.TokenHash == tokenHash);
+                Include(e => e.Tenant).
+                FirstOrDefaultAsync(e => e.TokenHash == tokenHash);
         }
 
         public async Task<Invitation?> GetPendingInvitation(Guid tenantId, string email)

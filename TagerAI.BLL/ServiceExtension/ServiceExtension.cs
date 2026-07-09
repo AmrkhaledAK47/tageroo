@@ -10,6 +10,7 @@ using TagerAI.BLL.Services;
 using TagerAI.BLL.Services.Email;
 using TagerAI.BLL.Services.Orders;
 using TagerAI.BLL.Services.Tenants;
+using TagerAI.BLL.Services.Catalog;
 using TagerAI.BLL.Validators.Account;
 
 namespace TagerAI.BLL.ServiceExtension;
@@ -32,6 +33,7 @@ public static class ServiceExtension
         services.AddScoped<IWebhookOrchestrator, WebhookOrchestrator>();
         services.AddScoped<IOrderStatusService, OrderStatusService>();
         services.AddScoped<IOrderService, OrderService>();
+        services.AddScoped<IProductService, ProductService>();
         services.AddScoped<ITenantService, TenantService>();
         services.AddScoped<IOutboundMessageService, OutboundMessageService>();
         services.AddValidatorsFromAssemblyContaining<RegisterDTOValidator>();

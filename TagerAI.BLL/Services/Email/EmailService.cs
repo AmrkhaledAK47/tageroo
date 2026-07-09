@@ -28,7 +28,8 @@ namespace TagerAI.BLL.Services.Email
         // This Code Written For Email Inviation BY (Youssef)
         public async Task SendEmailForInvitationAsync(string toEmail, string Token)
         {
-            Console.WriteLine($"[DEV EMAIL] Email Confirmation | To: {toEmail} | Token: {Token}");
+            // for dev only
+            Console.WriteLine($"https://localhost:7037/api/Invitation/accept?Token={Token}");
              await Task.CompletedTask;
         }
 

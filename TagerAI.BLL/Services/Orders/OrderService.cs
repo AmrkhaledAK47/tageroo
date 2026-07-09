@@ -100,7 +100,7 @@ public class OrderService : IOrderService
                 Id = o.Id,
                 OrderNumber = o.OrderNumber,
                 CurrentState = o.CurrentState,
-                CustomerName = o.Customer != null ? o.Customer.Name : "Unknown",
+                CustomerName = o.Customer != null ? o.Customer.Name! : "Unknown",
                 TotalAmount = o.TotalAmount,
                 CreatedAt = o.CreatedAt
             })
@@ -136,7 +136,7 @@ public class OrderService : IOrderService
             Customer = new CustomerDto
             {
                 Id = order.Customer.Id,
-                Name = order.Customer.Name,
+                Name = order.Customer.Name!,
                 Phone = order.Customer.Phone
             },
             Items = order.OrderItems.Select(i => new OrderItemDto

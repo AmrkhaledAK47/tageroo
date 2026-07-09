@@ -27,7 +27,11 @@ public interface IChannelProvider
     /// Implements exponential backoff retry on rate-limit (429) responses internally
     /// up to 3 attempts (1s, 2s, 4s delays) before returning a failure result.
     /// </summary>
-    Task<SendMessageResultDto> SendMessageAsync(string recipientExternalId, string content, string accessToken);
+    Task<SendMessageResultDto> SendMessageAsync(
+        string senderExternalAccountId,
+        string recipientExternalId,
+        string content,
+        string accessToken);
 
     /// <summary>
     /// Refreshes an expiring access token. Returns the new token and its expiry.

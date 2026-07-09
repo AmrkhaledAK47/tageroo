@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using TagerAI.DAL.Data.Models;
 using TagerAI.DAL.Data.Models.Tenancy.Enums;
 
@@ -7,28 +5,24 @@ namespace TagerAI.DAL.Data.SeedData;
 
 public static class TenantSeed
 {
-    public static readonly Guid Tenant1Id = DeterministicGuid.Create("tenant-1");
-    public static readonly Guid Tenant2Id = DeterministicGuid.Create("tenant-2");
+    public static readonly Tenant[] Data =
+    [
+        Tenant("tenant-a", "Hanout El Banat", "demo-hanout-el-banat", TenantStatuses.Active),
+        Tenant("tenant-b", "Cairo Street Lab", "demo-cairo-street-lab", TenantStatuses.Active),
+        Tenant("tenant-c", "Alex Accessories", "demo-alex-accessories", TenantStatuses.Suspended),
+        Tenant("tenant-cancelled", "Cancelled Demo Store", "demo-cancelled-store", TenantStatuses.Cancelled, SeedIds.DeletedAt)
+    ];
 
-    public static readonly List<Tenant> Data = new()
+    private static Tenant Tenant(string id, string name, string slug, string status, DateTimeOffset? deletedAt = null) => new()
     {
-        new Tenant
-        {
-            Id = Tenant1Id,
-            StoreName = "Urban Wear",
-            Slug = "urban-wear",
-            Status = TenantStatuses.Active,
-            CreatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero),
-            UpdatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)
-        },
-        new Tenant
-        {
-            Id = Tenant2Id,
-            StoreName = "Elegance Accessories",
-            Slug = "elegance-accessories",
-            Status = TenantStatuses.Active,
-            CreatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero),
-            UpdatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)
-        }
+        Id = SeedIds.Id(id),
+        StoreName = name,
+        Slug = slug,
+        Status = status,
+        DeletedAt = deletedAt,
+        CreatedAt = SeedIds.CreatedAt,
+        UpdatedAt = SeedIds.UpdatedAt,
+        CreatedBy = SeedIds.Id("platform-admin"),
+        UpdatedBy = SeedIds.Id("platform-admin")
     };
 }

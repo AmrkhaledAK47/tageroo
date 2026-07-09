@@ -100,6 +100,7 @@ public class Program
         builder.Services.AddScoped<IHmacValidator, HmacValidator>();
         builder.Services.AddControllers();
         builder.Services.AddFluentValidationAutoValidation();
+
         builder.Services.Configure<ApiBehaviorOptions>(options =>
         {
             options.InvalidModelStateResponseFactory = context =>
@@ -156,7 +157,7 @@ public class Program
             var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             dbContext.Database.Migrate();
         }
-
+        
         SeedDataProvider.SeedAsync(app.Services).GetAwaiter().GetResult();
 
         app.MapControllers();

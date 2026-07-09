@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using TagerAI.DAL.Data.Models;
 using TagerAI.DAL.Data.Models.Messaging.Enums;
 
@@ -7,33 +5,28 @@ namespace TagerAI.DAL.Data.SeedData;
 
 public static class CustomerChannelSeed
 {
-    public static readonly List<CustomerChannel> Data;
+    public static readonly CustomerChannel[] Data =
+    [
+        Channel("a-cc-1", "tenant-a", "a-cust-1", "ig_user_a_001", "@nourhan_x"),
+        Channel("a-cc-2", "tenant-a", "a-cust-2", "ig_user_a_002", "@menna_shops"),
+        Channel("a-cc-3", "tenant-a", "a-cust-3", "ig_user_a_003", "@aya.g"),
+        Channel("a-cc-4", "tenant-a", "a-cust-4", "ig_user_a_004", "@dina_alex"),
+        Channel("a-cc-5", "tenant-a", "a-cust-5", "ig_user_a_005", "@heba_old"),
+        Channel("b-cc-1", "tenant-b", "b-cust-1", "ig_user_b_001", "@karim.streetwear"),
+        Channel("b-cc-2", "tenant-b", "b-cust-2", "ig_user_b_002", "@youssef_h"),
+        Channel("b-cc-3", "tenant-b", "b-cust-3", "ig_user_b_003", "@malak.fit"),
+        Channel("b-cc-4", "tenant-b", "b-cust-4", "ig_user_b_004", "@farida_old"),
+        Channel("c-cc-1", "tenant-c", "c-cust-1", "ig_user_c_001", "@rana.access")
+    ];
 
-    static CustomerChannelSeed()
+    private static CustomerChannel Channel(string id, string tenant, string customer, string externalId, string username) => new()
     {
-        Data = new List<CustomerChannel>();
-
-        var fixedDate = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
-
-        var customers = CustomerSeed.Data;
-
-        for (int i = 0; i < customers.Count; i++)
-        {
-            var customer = customers[i];
-            var username = customer.Name != null 
-                ? customer.Name.ToLower().Replace(" ", "_").Replace("-", "") 
-                : $"user_{customer.Id.ToString().Substring(0, 8)}";
-
-            Data.Add(new CustomerChannel
-            {
-                Id = DeterministicGuid.Create($"cust-channel-{customer.Id}"),
-                TenantId = customer.TenantId,
-                CustomerId = customer.Id,
-                ChannelType = ChannelTypes.Instagram,
-                ExternalChannelId = $"ig_ext_{username}",
-                Username = username,
-                CreatedAt = fixedDate
-            });
-        }
-    }
+        Id = SeedIds.Id(id),
+        TenantId = SeedIds.Id(tenant),
+        CustomerId = SeedIds.Id(customer),
+        ChannelType = ChannelTypes.Instagram,
+        ExternalChannelId = externalId,
+        Username = username,
+        CreatedAt = SeedIds.CreatedAt
+    };
 }

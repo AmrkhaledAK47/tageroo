@@ -1,6 +1,7 @@
 using FluentValidation;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using TagerAI.BLL.Infrastructure.Email;
 using TagerAI.BLL.Services.Channels;
 using TagerAI.BLL.Services.Channels.Interfaces;
 using TagerAI.BLL.Services.Channels.Providers;
@@ -34,7 +35,12 @@ public static class ServiceExtension
         services.AddScoped<IOrderService, OrderService>();
         services.AddScoped<IProductService, ProductService>();
         services.AddScoped<ITenantService, TenantService>();
+        services.AddScoped<IOutboundMessageService, OutboundMessageService>();
         services.AddValidatorsFromAssemblyContaining<RegisterDTOValidator>();
+        services.Configure<EmailSettings>(
+        configuration.GetSection("Email"));
+
+
         return services;
     }
 }

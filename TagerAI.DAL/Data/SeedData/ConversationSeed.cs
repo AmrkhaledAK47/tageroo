@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using TagerAI.DAL.Data.Models;
 using TagerAI.DAL.Data.Models.Messaging.Enums;
 
@@ -7,55 +5,37 @@ namespace TagerAI.DAL.Data.SeedData;
 
 public static class ConversationSeed
 {
-    public static readonly List<Conversation> Data;
+    public static readonly Conversation[] Data =
+    [
+        Conv("a-conv-1", "tenant-a", "a-cust-1", "a-channel", "ig_thread_a_001", "Nourhan Ali", "@nourhan_x", ConversationStatuses.Open, "a-agent-1", 0, "تمام هطلب واحد على مدينة نصر", T(15), null),
+        Conv("a-conv-2", "tenant-a", "a-cust-2", "a-channel", "ig_thread_a_002", "Menna Samir", "@menna_shops", ConversationStatuses.Open, null, 9, "ممكن رقم الموبايل؟", T(35), null),
+        Conv("a-conv-3", "tenant-a", "a-cust-3", "a-channel", "ig_thread_a_003", "Aya Gamal", "@aya.g", ConversationStatuses.Snoozed, "a-agent-1", 1, "تمام هنفكرك بكرة.", T(49), null),
+        Conv("a-conv-4", "tenant-a", "a-cust-4", "a-channel", "ig_thread_a_004", "Dina Adel", "@dina_alex", ConversationStatuses.Resolved, "a-owner", 0, "اللون تحفة", T(69), null),
+        Conv("a-conv-5", "tenant-a", "a-cust-1", "a-channel", "ig_thread_a_005", "Nourhan Ali", "@nourhan_x", ConversationStatuses.Open, null, 0, "hidden thread", T(83), SeedIds.DeletedAt),
+        Conv("b-conv-1", "tenant-b", "b-cust-1", "b-channel", "ig_thread_b_001", "Karim Salah", "@karim.streetwear", ConversationStatuses.Open, "b-agent", 3, "الرسالة دي فشلت", T(109), null),
+        Conv("b-conv-2", "tenant-b", "b-cust-2", "b-channel", "ig_thread_b_002", "Youssef Hany", "@youssef_h", ConversationStatuses.Resolved, null, 0, "خلاص confirmed", T(126), null),
+        Conv("b-conv-3", "tenant-b", "b-cust-3", "b-channel", "ig_thread_b_003", "Malak Omar", "@malak.fit", ConversationStatuses.Snoozed, "b-agent", 1, "تمام", T(146), null)
+    ];
 
-    static ConversationSeed()
+    private static Conversation Conv(string id, string tenant, string customer, string channel, string thread, string name, string handle, string status, string? assignedTo, int unread, string preview, DateTimeOffset lastAt, DateTimeOffset? deletedAt) => new()
     {
-        Data = new List<Conversation>();
+        Id = SeedIds.Id(id),
+        TenantId = SeedIds.Id(tenant),
+        CustomerId = SeedIds.Id(customer),
+        ChannelId = SeedIds.Id(channel),
+        ChannelType = ChannelTypes.Instagram,
+        InstagramThreadId = thread,
+        CustomerName = name,
+        CustomerChannelHandle = handle,
+        UnreadCount = unread,
+        LastMessagePreview = preview,
+        LastMessageAt = lastAt,
+        Status = status,
+        AssignedTo = assignedTo is null ? null : SeedIds.Id(assignedTo),
+        DeletedAt = deletedAt,
+        CreatedAt = SeedIds.CreatedAt,
+        UpdatedAt = SeedIds.UpdatedAt
+    };
 
-        var customers = CustomerSeed.Data;
-
-        for (int i = 0; i < customers.Count; i++)
-        {
-            var customer = customers[i];
-            var isTenant1 = customer.TenantId == TenantSeed.Tenant1Id;
-            var channelId = isTenant1 ? ChannelSeed.T1InstagramChannelId : ChannelSeed.T2InstagramChannelId;
-
-            var username = customer.Name != null 
-                ? customer.Name.ToLower().Replace(" ", "_").Replace("-", "") 
-                : $"user_{customer.Id.ToString().Substring(0, 8)}";
-
-            var assignedAgent = isTenant1
-                ? (i % 2 == 0 ? UserSeed.T1Agent1Id : UserSeed.T1Agent2Id)
-                : (i % 2 == 0 ? UserSeed.T2Agent1Id : UserSeed.T2Agent2Id);
-
-            var unreadCount = (i % 8 == 0) ? 2 : 0;
-            var status = (i % 6 == 0) ? ConversationStatuses.Resolved : ConversationStatuses.Open;
-
-            var lastMsgText = isTenant1 
-                ? "Perfect, I want to purchase the Classic Crewneck Tee. Can you help me order it?" 
-                : "Thank you for the help with the watch. I am all set!";
-
-            var lastMsgTime = new DateTimeOffset(2026, 1, 1, 12, 0, 0, TimeSpan.Zero).AddHours(i);
-
-            Data.Add(new Conversation
-            {
-                Id = DeterministicGuid.Create($"conv-{customer.Id}"),
-                TenantId = customer.TenantId,
-                CustomerId = customer.Id,
-                ChannelId = channelId,
-                ChannelType = ChannelTypes.Instagram,
-                InstagramThreadId = $"thread_ig_{username}",
-                CustomerName = customer.Name,
-                CustomerChannelHandle = username,
-                UnreadCount = unreadCount,
-                LastMessagePreview = lastMsgText,
-                LastMessageAt = lastMsgTime,
-                Status = status,
-                AssignedTo = assignedAgent,
-                CreatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero),
-                UpdatedAt = lastMsgTime
-            });
-        }
-    }
+    private static DateTimeOffset T(int minutes) => SeedIds.CreatedAt.AddHours(6).AddMinutes(minutes);
 }

@@ -37,14 +37,10 @@ public static class ServiceExtension
         services.AddScoped<ITenantService, TenantService>();
 
         services.AddScoped<IInvitationsService, InvitationsService>();
-<<<<<<< HEAD
 
 
         services.AddScoped<IOutboundMessageService, OutboundMessageService>();
-=======
-        services.AddScoped<IOutboundMessageService, OutboundMessageService>();
 
->>>>>>> f9a1543c81898359da3f30e638ecd48a7d91ec09
         services.AddValidatorsFromAssemblyContaining<RegisterDTOValidator>();
         services.Configure<EmailSettings>(
         configuration.GetSection("Email"));

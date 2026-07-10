@@ -2,16 +2,19 @@ using FluentValidation;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using TagerAI.BLL.Infrastructure.Email;
+using TagerAI.BLL.Services;
+using TagerAI.BLL.Services.Catalog;
 using TagerAI.BLL.Services.Channels;
 using TagerAI.BLL.Services.Channels.Interfaces;
 using TagerAI.BLL.Services.Channels.Providers;
-using TagerAI.BLL.Settings;
-using TagerAI.BLL.Services;
+using TagerAI.BLL.Services.Customers;
+using TagerAI.BLL.Services.CustomerTags;
 using TagerAI.BLL.Services.Email;
 using TagerAI.BLL.Services.Orders;
 using TagerAI.BLL.Services.Tenants;
-using TagerAI.BLL.Services.Catalog;
+using TagerAI.BLL.Settings;
 using TagerAI.BLL.Validators.Account;
+using TagerAI.DAL.Repositories.Customers;
 
 namespace TagerAI.BLL.ServiceExtension;
 
@@ -39,6 +42,9 @@ public static class ServiceExtension
         services.AddValidatorsFromAssemblyContaining<RegisterDTOValidator>();
         services.Configure<EmailSettings>(
         configuration.GetSection("Email"));
+        services.AddScoped<ICustomerService, CustomerService>();
+        services.AddScoped<ICustomerTagService, CustomerTagService>();
+        services.AddScoped<ICustomerRepository, CustomerRepository>();
 
 
         return services;

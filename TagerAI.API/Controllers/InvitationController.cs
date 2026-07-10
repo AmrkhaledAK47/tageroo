@@ -38,7 +38,7 @@ namespace TagerAI.API.Controllers
 
             
 
-            var result = await _invitationsService.AcceptInvitationAsync(Token, dto.Password);
+            var result = await _invitationsService.AcceptInvitationAsync(Token, dto.Password!);
             if (!result.Success)
                 return BadRequest(new { error = result.Error });
 

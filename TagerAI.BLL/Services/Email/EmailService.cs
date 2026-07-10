@@ -73,7 +73,7 @@ namespace TagerAI.BLL.Services.Email
         {
             // for dev only
             Console.WriteLine($"https://localhost:7037/api/Invitation/accept?Token={Token}");
-             await Task.CompletedTask;
+            await Task.CompletedTask;
         }
 
         //private readonly IConfiguration _configuration;
@@ -133,4 +133,4 @@ namespace TagerAI.BLL.Services.Email
 
         
     }
-    }
+}

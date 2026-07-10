@@ -6,7 +6,7 @@ using TagerAI.Common.Constants;
 
 namespace TagerAI.DAL.Data.Models.Invitation
 {
-    public class Invitation
+    public class Invitation : IHasTimestamps, ISoftDeletable
     {
         public Guid Id { get; set; } = Guid.NewGuid();
 
@@ -24,13 +24,18 @@ namespace TagerAI.DAL.Data.Models.Invitation
         public string TokenHash { get; set; } = null!;
         public InvitationStatus Status { get; set; } = InvitationStatus.Pending;
 
-        public DateTime ExpiresAt { get; set; }
-        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
-        public DateTime? AcceptedAt { get; set; }
-        public DateTime? RevokedAt { get; set; }
+        public DateTimeOffset ExpiresAt { get; set; }
+        public DateTimeOffset? AcceptedAt { get; set; }
+        public DateTimeOffset? RevokedAt { get; set; }
 
         public Guid? AcceptedByUserId { get; set; }
         public ApplicationUser? AcceptedByUser { get; set; }
+
+        public DateTimeOffset? DeletedAt { get; set; }
+
+        public DateTimeOffset CreatedAt { get; set; }
+
+        public DateTimeOffset UpdatedAt { get; set; }
     }
     public enum InvitationStatus
     {

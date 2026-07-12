@@ -89,7 +89,39 @@ public class CustomerRepository : ICustomerRepository
                 .Any(r => r.Tag.Name.ToLower() == query.Tag.ToLower()
                        && r.Tag.DeletedAt == null));
         }
+        var now = DateTimeOffset.UtcNow;
+        var activeCutoff = now.AddDays(-14);
+        var riskCutoff = now.AddDays(-30);
 
+        if (!string.IsNullOrWhiteSpace(query.Status))
+        {
+            var status = query.Status.ToLower();
+
+            q = status switch
+            {
+                "vip" => q.Where(c => c.TotalOrders >= 5),
+
+                "active" => q.Where(c =>
+                    c.TotalOrders < 5 &&
+                    c.LastActiveAt != null &&
+                    c.LastActiveAt >= activeCutoff),
+
+                "at_risk" => q.Where(c =>
+                    c.TotalOrders < 5 &&
+                    c.LastActiveAt != null &&
+                    c.LastActiveAt <= riskCutoff),
+
+                "inactive" => q.Where(c =>
+                    c.TotalOrders < 5 &&
+                    (
+                        c.LastActiveAt == null ||
+                        (c.LastActiveAt < activeCutoff &&
+                         c.LastActiveAt > riskCutoff)
+                    )),
+
+                _ => q
+            };
+        }
         // Sort — LifetimeValue does not exist on Customer model
         // so we sort by Orders sum for lifetime_value
         // and derive active status from LastActiveAt for status sort

@@ -1,0 +1,504 @@
+using System.Text.Json;
+using TagerAI.BLL.DTOs.Catalog;
+using TagerAI.BLL.Exceptions;
+using TagerAI.Common.DTOs.Catalog;
+using TagerAI.Common.GeneralResult;
+using TagerAI.DAL.Data.Models;
+using TagerAI.DAL.Data.Models.Catalog.Enums;
+using TagerAI.DAL.UnitOfWork;
+
+namespace TagerAI.BLL.Services.Catalog;
+
+public class ProductCatalogOrchestrator : IProductCatalogOrchestrator
+{
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+    private readonly IUnitOfWork _unitOfWork;
+
+    public ProductCatalogOrchestrator(IUnitOfWork unitOfWork)
+    {
+        _unitOfWork = unitOfWork;
+    }
+
+    public async Task<CategoryResponse> CreateCategoryAsync(Guid tenantId, CreateCategoryRequest request)
+    {
+        await ThrowIfCategoryNameExistsAsync(tenantId, request.Name);
+
+        var category = new Category
+        {
+            TenantId = tenantId,
+            Name = request.Name.Trim()
+        };
+
+        await _unitOfWork.Categories.AddAsync(category);
+        await _unitOfWork.SaveChangesAsync();
+
+        category.ProductCount = 0;
+        return MapCategory(category);
+    }
+
+    public async Task<List<CategoryResponse>> GetCategoriesAsync(Guid tenantId)
+    {
+        var categories = await _unitOfWork.Categories.GetAllWithProductCountAsync(tenantId);
+        return categories.Select(MapCategory).ToList();
+    }
+
+    public async Task<CategoryResponse> UpdateCategoryAsync(Guid tenantId, Guid id, UpdateCategoryRequest request)
+    {
+        var category = await GetCategoryOrThrowAsync(tenantId, id);
+        await ThrowIfCategoryNameExistsAsync(tenantId, request.Name, id);
+
+        category.Name = request.Name.Trim();
+        await _unitOfWork.SaveChangesAsync();
+
+        return MapCategory(category);
+    }
+
+    public async Task DeleteCategoryAsync(Guid tenantId, Guid id)
+    {
+        await _unitOfWork.Categories.NullifyCategoryOnProductsAsync(tenantId, id);
+
+        var category = await GetCategoryOrThrowAsync(tenantId, id);
+        _unitOfWork.Categories.Remove(category);
+
+        await _unitOfWork.SaveChangesAsync();
+    }
+
+    public async Task<ProductDetailResponse> CreateProductAsync(Guid tenantId, CreateProductRequest request)
+    {
+        EnsureVariantTreeIsValid(request.Variants);
+        var category = await GetCategoryIfProvidedOrThrowAsync(tenantId, request.CategoryId);
+
+        var product = new Product
+        {
+            TenantId = tenantId,
+            CategoryId = request.CategoryId,
+            Category = category,
+            Name = request.Name.Trim(),
+            Description = request.Description,
+            BasePrice = request.BasePrice,
+            Status = request.Status
+        };
+
+        foreach (var variantRequest in request.Variants)
+        {
+            product.Variants.Add(BuildVariant(tenantId, variantRequest));
+        }
+
+        await _unitOfWork.Products.AddAsync(product);
+        await _unitOfWork.SaveChangesAsync();
+
+        return MapProductDetail(product);
+    }
+
+    public async Task<PagedResult<ProductListItemResponse>> GetProductsAsync(Guid tenantId, ProductQueryParameters query)
+    {
+        var (items, totalCount) = await _unitOfWork.Products.GetPagedAsync(tenantId, query);
+        var page = Math.Max(query.Page, 1);
+        var pageSize = Math.Clamp(query.PageSize, 1, 100);
+
+        return new PagedResult<ProductListItemResponse>
+        {
+            Items = items.Select(MapProductListItem).ToList(),
+            TotalCount = totalCount,
+            Page = page,
+            PageSize = pageSize
+        };
+    }
+
+    public async Task<ProductDetailResponse> GetProductByIdAsync(Guid tenantId, Guid id)
+    {
+        var product = await GetProductWithVariantsOrThrowAsync(tenantId, id);
+        return MapProductDetail(product);
+    }
+
+    public async Task<ProductDetailResponse> UpdateProductAsync(Guid tenantId, Guid id, UpdateProductRequest request)
+    {
+        var product = await GetProductOrThrowAsync(tenantId, id);
+
+        if (product.CategoryId != request.CategoryId)
+        {
+            await GetCategoryIfProvidedOrThrowAsync(tenantId, request.CategoryId);
+        }
+
+        product.Name = request.Name.Trim();
+        product.Description = request.Description;
+        product.BasePrice = request.BasePrice;
+        product.CategoryId = request.CategoryId;
+        product.Status = request.Status;
+
+        await _unitOfWork.SaveChangesAsync();
+
+        var savedProduct = await GetProductWithVariantsOrThrowAsync(tenantId, id);
+        return MapProductDetail(savedProduct);
+    }
+
+    public async Task DeleteProductAsync(Guid tenantId, Guid id)
+    {
+        var product = await GetProductOrThrowAsync(tenantId, id);
+        product.DeletedAt = DateTimeOffset.UtcNow;
+        await _unitOfWork.ProductVariants.SoftDeleteAllForProductAsync(tenantId, id);
+
+        await _unitOfWork.SaveChangesAsync();
+    }
+
+    public async Task<ProductDetailResponse> DuplicateProductAsync(Guid tenantId, Guid id)
+    {
+        var source = await GetProductWithVariantsOrThrowAsync(tenantId, id);
+        var copy = new Product
+        {
+            TenantId = tenantId,
+            CategoryId = source.CategoryId,
+            Category = source.Category,
+            Name = $"{source.Name} (Copy)",
+            Description = source.Description,
+            BasePrice = source.BasePrice,
+            Status = ProductStatuses.Inactive
+        };
+
+        foreach (var sourceVariant in source.Variants.OrderBy(variant => variant.CreatedAt))
+        {
+            var variantCopy = new ProductVariant
+            {
+                TenantId = tenantId,
+                Sku = null,
+                Color = sourceVariant.Color,
+                Description = sourceVariant.Description,
+                Price = sourceVariant.Price,
+                LowStockThreshold = sourceVariant.LowStockThreshold,
+                Images = sourceVariant.Images,
+                // Duplicated variants start active so a draft product can be reviewed as a complete catalog item.
+                Status = ProductStatuses.Draft
+            };
+
+            foreach (var sourceStock in sourceVariant.SizeStocks.OrderBy(stock => stock.SizeLabel))
+            {
+                variantCopy.SizeStocks.Add(new ProductVariantSizeStock
+                {
+                    TenantId = tenantId,
+                    SizeLabel = sourceStock.SizeLabel,
+                    StockQuantity = 0
+                });
+            }
+
+            copy.Variants.Add(variantCopy);
+        }
+
+        await _unitOfWork.Products.AddAsync(copy);
+        await _unitOfWork.SaveChangesAsync();
+
+        return MapProductDetail(copy);
+    }
+
+    public async Task<VariantResponse> AddVariantAsync(Guid tenantId, Guid productId, CreateVariantRequest request)
+    {
+        EnsureVariantHasSizeStocks(request);
+        var product = await GetProductOrThrowAsync(tenantId, productId);
+        var variant = BuildVariant(tenantId, request);
+        product.Variants.Add(variant);
+
+        await _unitOfWork.SaveChangesAsync();
+
+        return MapVariant(variant);
+    }
+
+    public async Task<VariantResponse> UpdateVariantAsync(Guid tenantId, Guid variantId, UpdateVariantRequest request)
+    {
+        var variant = await GetVariantOrThrowAsync(tenantId, variantId);
+
+        variant.Sku = request.Sku;
+        variant.Color = request.Color;
+        variant.Description = request.Description;
+        variant.Price = request.Price;
+        variant.LowStockThreshold = request.LowStockThreshold;
+        variant.Images = SerializeImages(request.Images);
+
+        await _unitOfWork.SaveChangesAsync();
+
+        return MapVariant(variant);
+    }
+
+    public async Task<VariantResponse> ChangeVariantStatusAsync(Guid tenantId, Guid variantId, ChangeVariantStatusRequest request)
+    {
+        var variant = await GetVariantOrThrowAsync(tenantId, variantId);
+        variant.Status = request.Status;
+
+        await _unitOfWork.SaveChangesAsync();
+
+        return MapVariant(variant);
+    }
+
+    public async Task DeleteVariantAsync(Guid tenantId, Guid variantId)
+    {
+        var variant = await GetVariantOrThrowAsync(tenantId, variantId);
+        var siblings = await _unitOfWork.ProductVariants.GetByProductIdAsync(tenantId, variant.ProductId);
+
+        if (siblings.Count <= 1)
+        {
+            throw new DomainValidationException("Cannot delete the only variant of a product.");
+        }
+
+        await _unitOfWork.ProductVariants.SoftDeleteAsync(tenantId, variantId);
+        await _unitOfWork.SaveChangesAsync();
+    }
+
+    public async Task<SizeStockResponse> AddSizeStockAsync(Guid tenantId, Guid variantId, SizeStockRequest request)
+    {
+        var variant = await GetVariantOrThrowAsync(tenantId, variantId);
+        await ThrowIfSizeLabelExistsAsync(tenantId, variantId, request.SizeLabel);
+
+        var sizeStock = BuildSizeStock(tenantId, request);
+        variant.SizeStocks.Add(sizeStock);
+
+        await _unitOfWork.SaveChangesAsync();
+
+        return MapSizeStock(sizeStock);
+    }
+
+    public async Task<SizeStockResponse> UpdateSizeStockAsync(Guid tenantId, Guid sizeStockId, SizeStockRequest request)
+    {
+        var sizeStock = await GetSizeStockOrThrowAsync(tenantId, sizeStockId);
+
+        if (!string.Equals(sizeStock.SizeLabel, request.SizeLabel, StringComparison.Ordinal))
+        {
+            await ThrowIfSizeLabelExistsAsync(tenantId, sizeStock.ProductVariantId, request.SizeLabel, sizeStockId);
+        }
+
+        sizeStock.SizeLabel = request.SizeLabel;
+        sizeStock.StockQuantity = request.StockQuantity;
+
+        await _unitOfWork.SaveChangesAsync();
+
+        return MapSizeStock(sizeStock);
+    }
+
+    public async Task DeleteSizeStockAsync(Guid tenantId, Guid sizeStockId)
+    {
+        var sizeStock = await GetSizeStockOrThrowAsync(tenantId, sizeStockId);
+        var siblings = await _unitOfWork.ProductVariantSizeStocks.GetByVariantIdAsync(tenantId, sizeStock.ProductVariantId);
+
+        if (siblings.Count <= 1)
+        {
+            throw new DomainValidationException("Cannot delete the only size stock row of a variant.");
+        }
+
+        _unitOfWork.ProductVariantSizeStocks.Remove(sizeStock);
+        await _unitOfWork.SaveChangesAsync();
+    }
+
+    private async Task<Category> GetCategoryOrThrowAsync(Guid tenantId, Guid id)
+    {
+        return await _unitOfWork.Categories.GetByIdAsync(tenantId, id)
+            ?? throw new NotFoundException($"Category {id} not found for tenant {tenantId}.");
+    }
+
+    private async Task<Product> GetProductOrThrowAsync(Guid tenantId, Guid id)
+    {
+        return await _unitOfWork.Products.GetByIdAsync(tenantId, id)
+            ?? throw new NotFoundException($"Product {id} not found for tenant {tenantId}.");
+    }
+
+    private async Task<Product> GetProductWithVariantsOrThrowAsync(Guid tenantId, Guid id)
+    {
+        return await _unitOfWork.Products.GetByIdWithVariantsAsync(tenantId, id)
+            ?? throw new NotFoundException($"Product {id} not found for tenant {tenantId}.");
+    }
+
+    private async Task<ProductVariant> GetVariantOrThrowAsync(Guid tenantId, Guid id)
+    {
+        return await _unitOfWork.ProductVariants.GetByIdAsync(tenantId, id)
+            ?? throw new NotFoundException($"Product variant {id} not found for tenant {tenantId}.");
+    }
+
+    private async Task<ProductVariantSizeStock> GetSizeStockOrThrowAsync(Guid tenantId, Guid id)
+    {
+        return await _unitOfWork.ProductVariantSizeStocks.GetByIdAsync(tenantId, id)
+            ?? throw new NotFoundException($"Size stock {id} not found for tenant {tenantId}.");
+    }
+
+    private async Task<Category?> GetCategoryIfProvidedOrThrowAsync(Guid tenantId, Guid? categoryId)
+    {
+        if (categoryId is null)
+        {
+            return null;
+        }
+
+        return await _unitOfWork.Categories.GetByIdAsync(tenantId, categoryId.Value)
+            ?? throw new NotFoundException($"Category {categoryId.Value} not found for tenant {tenantId}.");
+    }
+
+    private async Task ThrowIfCategoryNameExistsAsync(Guid tenantId, string name, Guid? excludeId = null)
+    {
+        if (await _unitOfWork.Categories.NameExistsAsync(tenantId, name.Trim(), excludeId))
+        {
+            throw new ConflictException($"Category name '{name}' already exists for this tenant.");
+        }
+    }
+
+    private async Task ThrowIfSizeLabelExistsAsync(Guid tenantId, Guid variantId, string sizeLabel, Guid? excludeId = null)
+    {
+        if (await _unitOfWork.ProductVariantSizeStocks.SizeLabelExistsAsync(tenantId, variantId, sizeLabel, excludeId))
+        {
+            throw new ConflictException($"Size label '{sizeLabel}' already exists for this variant.");
+        }
+    }
+
+    private static void EnsureVariantTreeIsValid(List<CreateVariantRequest> variants)
+    {
+        if (variants.Count is 0)
+        {
+            throw new DomainValidationException("Product must have at least one variant.");
+        }
+
+        foreach (var variant in variants)
+        {
+            EnsureVariantHasSizeStocks(variant);
+        }
+    }
+
+    private static void EnsureVariantHasSizeStocks(CreateVariantRequest variant)
+    {
+        if (variant.SizeStocks.Count is 0)
+        {
+            throw new DomainValidationException("Variant must have at least one size stock row.");
+        }
+    }
+
+    private static ProductVariant BuildVariant(Guid tenantId, CreateVariantRequest request)
+    {
+        var variant = new ProductVariant
+        {
+            TenantId = tenantId,
+            Sku = request.Sku,
+            Color = request.Color,
+            Description = request.Description,
+            Price = request.Price,
+            LowStockThreshold = request.LowStockThreshold,
+            Images = SerializeImages(request.Images),
+            Status = ProductStatuses.Active
+        };
+
+        foreach (var stockRequest in request.SizeStocks)
+        {
+            variant.SizeStocks.Add(BuildSizeStock(tenantId, stockRequest));
+        }
+
+        return variant;
+    }
+
+    private static ProductVariantSizeStock BuildSizeStock(Guid tenantId, SizeStockRequest request)
+    {
+        return new ProductVariantSizeStock
+        {
+            TenantId = tenantId,
+            SizeLabel = request.SizeLabel,
+            StockQuantity = request.StockQuantity
+        };
+    }
+
+    private static CategoryResponse MapCategory(Category category)
+    {
+        return new CategoryResponse
+        {
+            Id = category.Id,
+            Name = category.Name,
+            ProductCount = category.ProductCount,
+            CreatedAt = category.CreatedAt
+        };
+    }
+
+    private static ProductListItemResponse MapProductListItem(Product product)
+    {
+        var firstVariant = product.Variants.OrderBy(variant => variant.CreatedAt).FirstOrDefault();
+
+        return new ProductListItemResponse
+        {
+            Id = product.Id,
+            Name = product.Name,
+            BasePrice = product.BasePrice,
+            Status = product.Status,
+            CategoryName = product.Category?.Name,
+            PrimaryImageUrl = ResolvePrimaryImageUrl(firstVariant),
+            UpdatedAt = product.UpdatedAt
+        };
+    }
+
+    private static ProductDetailResponse MapProductDetail(Product product)
+    {
+        return new ProductDetailResponse
+        {
+            Id = product.Id,
+            Name = product.Name,
+            Description = product.Description,
+            BasePrice = product.BasePrice,
+            Status = product.Status,
+            CategoryId = product.CategoryId,
+            CategoryName = product.Category?.Name,
+            Variants = product.Variants.OrderBy(variant => variant.CreatedAt).Select(MapVariant).ToList(),
+            CreatedAt = product.CreatedAt,
+            UpdatedAt = product.UpdatedAt
+        };
+    }
+
+    private static VariantResponse MapVariant(ProductVariant variant)
+    {
+        return new VariantResponse
+        {
+            Id = variant.Id,
+            Sku = variant.Sku,
+            Color = variant.Color ?? string.Empty,
+            Description = variant.Description,
+            Price = variant.Price,
+            Status = variant.Status,
+            LowStockThreshold = variant.LowStockThreshold,
+            Images = DeserializeImages(variant.Images),
+            SizeStocks = variant.SizeStocks.OrderBy(stock => stock.SizeLabel).Select(MapSizeStock).ToList(),
+            CreatedAt = variant.CreatedAt,
+            UpdatedAt = variant.UpdatedAt
+        };
+    }
+
+    private static SizeStockResponse MapSizeStock(ProductVariantSizeStock stock)
+    {
+        return new SizeStockResponse
+        {
+            Id = stock.Id,
+            SizeLabel = stock.SizeLabel,
+            StockQuantity = stock.StockQuantity,
+            UpdatedAt = stock.UpdatedAt
+        };
+    }
+
+    private static string? ResolvePrimaryImageUrl(ProductVariant? variant)
+    {
+        if (variant is null)
+        {
+            return null;
+        }
+
+        var images = DeserializeImages(variant.Images);
+        return images.OrderBy(image => image.SortOrder).FirstOrDefault(image => image.IsPrimary)?.Url
+            ?? images.OrderBy(image => image.SortOrder).FirstOrDefault()?.Url;
+    }
+
+    private static string SerializeImages(List<VariantImageDto> images)
+    {
+        return JsonSerializer.Serialize(images, JsonOptions);
+    }
+
+    private static List<VariantImageDto> DeserializeImages(string? images)
+    {
+        if (string.IsNullOrWhiteSpace(images))
+        {
+            return [];
+        }
+
+        try
+        {
+            return JsonSerializer.Deserialize<List<VariantImageDto>>(images, JsonOptions) ?? [];
+        }
+        catch (JsonException)
+        {
+            return [];
+        }
+    }
+}

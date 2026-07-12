@@ -15,6 +15,12 @@ public class ProductRepository : IProductRepository
         _context = context;
     }
 
+    public async Task<Product?> GetByIdAsync(Guid tenantId, Guid id)
+    {
+        return await _context.Products
+            .FirstOrDefaultAsync(product => product.TenantId == tenantId && product.Id == id);
+    }
+
     public async Task<Product?> GetByIdWithVariantsAsync(Guid tenantId, Guid id)
     {
         return await _context.Products

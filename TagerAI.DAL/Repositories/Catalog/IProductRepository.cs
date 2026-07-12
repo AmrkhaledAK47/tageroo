@@ -6,6 +6,12 @@ namespace TagerAI.DAL.Repositories.Catalog;
 public interface IProductRepository
 {
     /// <summary>
+    /// Gets a single product row by id within the tenant.
+    /// Tracked: the orchestrator may mutate product fields in the same unit of work.
+    /// </summary>
+    Task<Product?> GetByIdAsync(Guid tenantId, Guid id);
+
+    /// <summary>
     /// Gets a product with its variants (and their size stocks) plus its category loaded.
     /// Tracked: the orchestrator may mutate the returned product (e.g. soft delete) in the same unit of work.
     /// </summary>

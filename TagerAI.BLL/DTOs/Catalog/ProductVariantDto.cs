@@ -1,5 +1,3 @@
-using System.ComponentModel.DataAnnotations;
-
 namespace TagerAI.BLL.DTOs.Catalog;
 
 public class ProductVariantDto

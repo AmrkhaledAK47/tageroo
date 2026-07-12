@@ -154,5 +154,33 @@ namespace TagerAI.BLL.Services.Customers
             await _context.SaveChangesAsync();
             return GeneralResult<bool>.Ok(true);
         }
+        public async Task<GeneralResult<CustomerProfileDto>> UpdateProfileAsync(
+    Guid tenantId, Guid customerId, UpdateCustomerProfileDto dto)
+        {
+            var customer = await _customerRepository.GetByIdAsync(tenantId, customerId);
+            if (customer == null)
+                return GeneralResult<CustomerProfileDto>.Fail(
+                    Errors.NotFound("Customer not found", "CustomerNotFound"));
+
+            // Only update fields that were provided — null means keep existing
+            if (dto.Name is not null)
+                customer.Name = dto.Name.Trim() == string.Empty ? null : dto.Name.Trim();
+
+            if (dto.Phone is not null)
+                customer.Phone = dto.Phone.Trim() == string.Empty ? null : dto.Phone.Trim();
+
+            if (dto.Email is not null)
+                customer.Email = dto.Email.Trim() == string.Empty ? null : dto.Email.Trim();
+
+            if (dto.City is not null)
+                customer.City = dto.City.Trim() == string.Empty ? null : dto.City.Trim();
+
+            customer.UpdatedAt = DateTimeOffset.UtcNow;
+
+            await _context.SaveChangesAsync();
+
+            // Return the updated profile
+            return await GetCustomerProfileAsync(tenantId, customerId);
+        }
     }
 }

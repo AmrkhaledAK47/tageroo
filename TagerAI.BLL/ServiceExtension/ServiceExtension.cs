@@ -44,7 +44,7 @@ public static class ServiceExtension
         configuration.GetSection("Email"));
         services.AddScoped<ICustomerService, CustomerService>();
         services.AddScoped<ICustomerTagService, CustomerTagService>();
-        services.AddScoped<ICustomerRepository, CustomerRepository>();
+        //services.AddScoped<ICustomerRepository, CustomerRepository>();
 
 
         return services;

@@ -33,9 +33,9 @@ public static class ServiceExtension
         services.AddScoped<IWebhookOrchestrator, WebhookOrchestrator>();
         services.AddScoped<IOrderStatusService, OrderStatusService>();
         services.AddScoped<IOrderService, OrderService>();
-        services.AddScoped<IProductService, ProductService>();
         services.AddScoped<ITenantService, TenantService>();
         services.AddScoped<IOutboundMessageService, OutboundMessageService>();
+        services.AddScoped<IProductCatalogOrchestrator, ProductCatalogOrchestrator>();
         services.AddValidatorsFromAssemblyContaining<RegisterDTOValidator>();
         services.Configure<EmailSettings>(
         configuration.GetSection("Email"));

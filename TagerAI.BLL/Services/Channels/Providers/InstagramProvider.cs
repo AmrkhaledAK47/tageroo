@@ -253,6 +253,7 @@ public class InstagramProvider : IChannelProvider
         {
             return;
         }
+        
 
         foreach (var messagingEvent in messagingEvents.EnumerateArray())
         {
@@ -279,7 +280,9 @@ public class InstagramProvider : IChannelProvider
             senderIdElement.GetString() is not { Length: > 0 } senderExternalId ||
             !messagingEvent.TryGetProperty("message", out var messageElement) ||
             !messageElement.TryGetProperty("mid", out var messageIdElement) ||
-            messageIdElement.GetString() is not { Length: > 0 } channelMessageId)
+            messageIdElement.GetString() is not { Length: > 0 } channelMessageId ||
+            messageElement.TryGetProperty("is_echo", out var isEchoElement) &&
+            isEchoElement.ValueKind == JsonValueKind.True)
         {
             return null;
         }

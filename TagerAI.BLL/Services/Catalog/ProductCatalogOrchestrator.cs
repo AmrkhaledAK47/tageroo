@@ -19,7 +19,7 @@ public class ProductCatalogOrchestrator : IProductCatalogOrchestrator
         _unitOfWork = unitOfWork;
     }
 
-    public async Task<CategoryResponse> CreateCategoryAsync(Guid tenantId, CreateCategoryRequest request)
+    public async Task<GeneralResult<CategoryResponse>> CreateCategoryAsync(Guid tenantId, CreateCategoryRequest request)
     {
         await ThrowIfCategoryNameExistsAsync(tenantId, request.Name);
 
@@ -33,16 +33,16 @@ public class ProductCatalogOrchestrator : IProductCatalogOrchestrator
         await _unitOfWork.SaveChangesAsync();
 
         category.ProductCount = 0;
-        return MapCategory(category);
+        return GeneralResult<CategoryResponse>.Ok(MapCategory(category));
     }
 
-    public async Task<List<CategoryResponse>> GetCategoriesAsync(Guid tenantId)
+    public async Task<GeneralResult<List<CategoryResponse>>> GetCategoriesAsync(Guid tenantId)
     {
         var categories = await _unitOfWork.Categories.GetAllWithProductCountAsync(tenantId);
-        return categories.Select(MapCategory).ToList();
+        return GeneralResult<List<CategoryResponse>>.Ok(categories.Select(MapCategory).ToList());
     }
 
-    public async Task<CategoryResponse> UpdateCategoryAsync(Guid tenantId, Guid id, UpdateCategoryRequest request)
+    public async Task<GeneralResult<CategoryResponse>> UpdateCategoryAsync(Guid tenantId, Guid id, UpdateCategoryRequest request)
     {
         var category = await GetCategoryOrThrowAsync(tenantId, id);
         await ThrowIfCategoryNameExistsAsync(tenantId, request.Name, id);
@@ -50,10 +50,10 @@ public class ProductCatalogOrchestrator : IProductCatalogOrchestrator
         category.Name = request.Name.Trim();
         await _unitOfWork.SaveChangesAsync();
 
-        return MapCategory(category);
+        return GeneralResult<CategoryResponse>.Ok(MapCategory(category));
     }
 
-    public async Task DeleteCategoryAsync(Guid tenantId, Guid id)
+    public async Task<GeneralResult<bool>> DeleteCategoryAsync(Guid tenantId, Guid id)
     {
         await _unitOfWork.Categories.NullifyCategoryOnProductsAsync(tenantId, id);
 
@@ -61,9 +61,10 @@ public class ProductCatalogOrchestrator : IProductCatalogOrchestrator
         _unitOfWork.Categories.Remove(category);
 
         await _unitOfWork.SaveChangesAsync();
+        return GeneralResult<bool>.Ok(true);
     }
 
-    public async Task<ProductDetailResponse> CreateProductAsync(Guid tenantId, CreateProductRequest request)
+    public async Task<GeneralResult<ProductDetailResponse>> CreateProductAsync(Guid tenantId, CreateProductRequest request)
     {
         EnsureVariantTreeIsValid(request.Variants);
         var category = await GetCategoryIfProvidedOrThrowAsync(tenantId, request.CategoryId);
@@ -87,31 +88,26 @@ public class ProductCatalogOrchestrator : IProductCatalogOrchestrator
         await _unitOfWork.Products.AddAsync(product);
         await _unitOfWork.SaveChangesAsync();
 
-        return MapProductDetail(product);
+        return GeneralResult<ProductDetailResponse>.Ok(MapProductDetail(product));
     }
 
-    public async Task<PagedResult<ProductListItemResponse>> GetProductsAsync(Guid tenantId, ProductQueryParameters query)
+    public async Task<GeneralResult<PaginatedList<ProductListItemResponse>>> GetProductsAsync(Guid tenantId, ProductQueryParameters query)
     {
         var (items, totalCount) = await _unitOfWork.Products.GetPagedAsync(tenantId, query);
         var page = Math.Max(query.Page, 1);
         var pageSize = Math.Clamp(query.PageSize, 1, 100);
 
-        return new PagedResult<ProductListItemResponse>
-        {
-            Items = items.Select(MapProductListItem).ToList(),
-            TotalCount = totalCount,
-            Page = page,
-            PageSize = pageSize
-        };
+        return GeneralResult<PaginatedList<ProductListItemResponse>>.Ok(
+            new PaginatedList<ProductListItemResponse>(items.Select(MapProductListItem).ToList(), totalCount, page, pageSize));
     }
 
-    public async Task<ProductDetailResponse> GetProductByIdAsync(Guid tenantId, Guid id)
+    public async Task<GeneralResult<ProductDetailResponse>> GetProductByIdAsync(Guid tenantId, Guid id)
     {
         var product = await GetProductWithVariantsOrThrowAsync(tenantId, id);
-        return MapProductDetail(product);
+        return GeneralResult<ProductDetailResponse>.Ok(MapProductDetail(product));
     }
 
-    public async Task<ProductDetailResponse> UpdateProductAsync(Guid tenantId, Guid id, UpdateProductRequest request)
+    public async Task<GeneralResult<ProductDetailResponse>> UpdateProductAsync(Guid tenantId, Guid id, UpdateProductRequest request)
     {
         var product = await GetProductOrThrowAsync(tenantId, id);
 
@@ -129,19 +125,20 @@ public class ProductCatalogOrchestrator : IProductCatalogOrchestrator
         await _unitOfWork.SaveChangesAsync();
 
         var savedProduct = await GetProductWithVariantsOrThrowAsync(tenantId, id);
-        return MapProductDetail(savedProduct);
+        return GeneralResult<ProductDetailResponse>.Ok(MapProductDetail(savedProduct));
     }
 
-    public async Task DeleteProductAsync(Guid tenantId, Guid id)
+    public async Task<GeneralResult<bool>> DeleteProductAsync(Guid tenantId, Guid id)
     {
         var product = await GetProductOrThrowAsync(tenantId, id);
         product.DeletedAt = DateTimeOffset.UtcNow;
         await _unitOfWork.ProductVariants.SoftDeleteAllForProductAsync(tenantId, id);
 
         await _unitOfWork.SaveChangesAsync();
+        return GeneralResult<bool>.Ok(true);
     }
 
-    public async Task<ProductDetailResponse> DuplicateProductAsync(Guid tenantId, Guid id)
+    public async Task<GeneralResult<ProductDetailResponse>> DuplicateProductAsync(Guid tenantId, Guid id)
     {
         var source = await GetProductWithVariantsOrThrowAsync(tenantId, id);
         var copy = new Product
@@ -186,10 +183,10 @@ public class ProductCatalogOrchestrator : IProductCatalogOrchestrator
         await _unitOfWork.Products.AddAsync(copy);
         await _unitOfWork.SaveChangesAsync();
 
-        return MapProductDetail(copy);
+        return GeneralResult<ProductDetailResponse>.Ok(MapProductDetail(copy));
     }
 
-    public async Task<VariantResponse> AddVariantAsync(Guid tenantId, Guid productId, CreateVariantRequest request)
+    public async Task<GeneralResult<VariantResponse>> AddVariantAsync(Guid tenantId, Guid productId, CreateVariantRequest request)
     {
         EnsureVariantHasSizeStocks(request);
         var product = await GetProductOrThrowAsync(tenantId, productId);
@@ -198,10 +195,10 @@ public class ProductCatalogOrchestrator : IProductCatalogOrchestrator
 
         await _unitOfWork.SaveChangesAsync();
 
-        return MapVariant(variant);
+        return GeneralResult<VariantResponse>.Ok(MapVariant(variant));
     }
 
-    public async Task<VariantResponse> UpdateVariantAsync(Guid tenantId, Guid variantId, UpdateVariantRequest request)
+    public async Task<GeneralResult<VariantResponse>> UpdateVariantAsync(Guid tenantId, Guid variantId, UpdateVariantRequest request)
     {
         var variant = await GetVariantOrThrowAsync(tenantId, variantId);
 
@@ -214,20 +211,20 @@ public class ProductCatalogOrchestrator : IProductCatalogOrchestrator
 
         await _unitOfWork.SaveChangesAsync();
 
-        return MapVariant(variant);
+        return GeneralResult<VariantResponse>.Ok(MapVariant(variant));
     }
 
-    public async Task<VariantResponse> ChangeVariantStatusAsync(Guid tenantId, Guid variantId, ChangeVariantStatusRequest request)
+    public async Task<GeneralResult<VariantResponse>> ChangeVariantStatusAsync(Guid tenantId, Guid variantId, ChangeVariantStatusRequest request)
     {
         var variant = await GetVariantOrThrowAsync(tenantId, variantId);
         variant.Status = request.Status;
 
         await _unitOfWork.SaveChangesAsync();
 
-        return MapVariant(variant);
+        return GeneralResult<VariantResponse>.Ok(MapVariant(variant));
     }
 
-    public async Task DeleteVariantAsync(Guid tenantId, Guid variantId)
+    public async Task<GeneralResult<bool>> DeleteVariantAsync(Guid tenantId, Guid variantId)
     {
         var variant = await GetVariantOrThrowAsync(tenantId, variantId);
         var siblings = await _unitOfWork.ProductVariants.GetByProductIdAsync(tenantId, variant.ProductId);
@@ -239,9 +236,10 @@ public class ProductCatalogOrchestrator : IProductCatalogOrchestrator
 
         await _unitOfWork.ProductVariants.SoftDeleteAsync(tenantId, variantId);
         await _unitOfWork.SaveChangesAsync();
+        return GeneralResult<bool>.Ok(true);
     }
 
-    public async Task<SizeStockResponse> AddSizeStockAsync(Guid tenantId, Guid variantId, SizeStockRequest request)
+    public async Task<GeneralResult<SizeStockResponse>> AddSizeStockAsync(Guid tenantId, Guid variantId, SizeStockRequest request)
     {
         var variant = await GetVariantOrThrowAsync(tenantId, variantId);
         await ThrowIfSizeLabelExistsAsync(tenantId, variantId, request.SizeLabel);
@@ -251,10 +249,10 @@ public class ProductCatalogOrchestrator : IProductCatalogOrchestrator
 
         await _unitOfWork.SaveChangesAsync();
 
-        return MapSizeStock(sizeStock);
+        return GeneralResult<SizeStockResponse>.Ok(MapSizeStock(sizeStock));
     }
 
-    public async Task<SizeStockResponse> UpdateSizeStockAsync(Guid tenantId, Guid sizeStockId, SizeStockRequest request)
+    public async Task<GeneralResult<SizeStockResponse>> UpdateSizeStockAsync(Guid tenantId, Guid sizeStockId, SizeStockRequest request)
     {
         var sizeStock = await GetSizeStockOrThrowAsync(tenantId, sizeStockId);
 
@@ -268,10 +266,10 @@ public class ProductCatalogOrchestrator : IProductCatalogOrchestrator
 
         await _unitOfWork.SaveChangesAsync();
 
-        return MapSizeStock(sizeStock);
+        return GeneralResult<SizeStockResponse>.Ok(MapSizeStock(sizeStock));
     }
 
-    public async Task DeleteSizeStockAsync(Guid tenantId, Guid sizeStockId)
+    public async Task<GeneralResult<bool>> DeleteSizeStockAsync(Guid tenantId, Guid sizeStockId)
     {
         var sizeStock = await GetSizeStockOrThrowAsync(tenantId, sizeStockId);
         var siblings = await _unitOfWork.ProductVariantSizeStocks.GetByVariantIdAsync(tenantId, sizeStock.ProductVariantId);
@@ -283,6 +281,7 @@ public class ProductCatalogOrchestrator : IProductCatalogOrchestrator
 
         _unitOfWork.ProductVariantSizeStocks.Remove(sizeStock);
         await _unitOfWork.SaveChangesAsync();
+        return GeneralResult<bool>.Ok(true);
     }
 
     private async Task<Category> GetCategoryOrThrowAsync(Guid tenantId, Guid id)

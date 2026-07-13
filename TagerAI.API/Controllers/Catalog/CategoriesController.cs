@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using TagerAI.BLL.DTOs.Catalog;
 using TagerAI.BLL.Extensions;
 using TagerAI.BLL.Services.Catalog;
+using TagerAI.Common.GeneralResult;
 
 namespace TagerAI.API.Controllers.Catalog;
 
@@ -19,9 +20,9 @@ public class CategoriesController : ControllerBase
     }
 
     [HttpGet]
-    [ProducesResponseType(typeof(List<CategoryResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(GeneralResult<List<CategoryResponse>>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<ActionResult<List<CategoryResponse>>> GetCategories()
+    public async Task<ActionResult<GeneralResult<List<CategoryResponse>>>> GetCategories()
     {
         var tenantId = User.GetTenantId();
         if (tenantId is null)
@@ -34,11 +35,11 @@ public class CategoriesController : ControllerBase
     }
 
     [HttpPost]
-    [ProducesResponseType(typeof(CategoryResponse), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(GeneralResult<CategoryResponse>), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
-    public async Task<ActionResult<CategoryResponse>> CreateCategory(
+    public async Task<ActionResult<GeneralResult<CategoryResponse>>> CreateCategory(
         [FromBody] CreateCategoryRequest request)
     {
         var tenantId = User.GetTenantId();
@@ -57,12 +58,12 @@ public class CategoriesController : ControllerBase
     }
 
     [HttpPut("{id:guid}")]
-    [ProducesResponseType(typeof(CategoryResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(GeneralResult<CategoryResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
-    public async Task<ActionResult<CategoryResponse>> UpdateCategory(
+    public async Task<ActionResult<GeneralResult<CategoryResponse>>> UpdateCategory(
         [FromRoute] Guid id,
         [FromBody] UpdateCategoryRequest request)
     {
@@ -82,11 +83,11 @@ public class CategoriesController : ControllerBase
     }
 
     [HttpDelete("{id:guid}")]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(GeneralResult<bool>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> DeleteCategory([FromRoute] Guid id)
+    public async Task<ActionResult<GeneralResult<bool>>> DeleteCategory([FromRoute] Guid id)
     {
         var tenantId = User.GetTenantId();
         if (tenantId is null)
@@ -99,7 +100,7 @@ public class CategoriesController : ControllerBase
             return Forbid();
         }
 
-        await _orchestrator.DeleteCategoryAsync(tenantId.Value, id);
-        return NoContent();
+        var response = await _orchestrator.DeleteCategoryAsync(tenantId.Value, id);
+        return Ok(response);
     }
 }

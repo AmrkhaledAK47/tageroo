@@ -27,6 +27,10 @@ public interface IChannelRepository
     /// </summary>
     Task<List<Channel>> GetAllForTenantAsync(Guid tenantId);
 
+    Task<List<Channel>> GetExpiringGloballyAsync(DateTimeOffset expiresBefore, CancellationToken cancellationToken = default);
+
+    Task<List<Channel>> GetLegacyTokenChannelsGloballyAsync(CancellationToken cancellationToken = default);
+
     /// <summary>
     /// Adds a channel to the current unit of work.
     /// </summary>

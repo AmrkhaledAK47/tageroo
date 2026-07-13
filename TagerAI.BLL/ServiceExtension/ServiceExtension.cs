@@ -19,18 +19,39 @@ public static class ServiceExtension
 {
     public static IServiceCollection AddBLL(this IServiceCollection services, IConfiguration configuration)
     {
-        services.Configure<InstagramSettings>(configuration.GetSection(InstagramSettings.SectionName));
+        services.AddOptions<InstagramSettings>()
+            .Bind(configuration.GetSection(InstagramSettings.SectionName))
+            .Validate(settings =>
+                !string.IsNullOrWhiteSpace(settings.AppId) &&
+                !string.IsNullOrWhiteSpace(settings.AppSecret) &&
+                !string.IsNullOrWhiteSpace(settings.GraphApiBaseUrl) &&
+                !string.IsNullOrWhiteSpace(settings.CallbackUrl) &&
+                !string.IsNullOrWhiteSpace(settings.FrontendCompletionUrl) &&
+                settings.SubscribedWebhookFields.Length > 0 &&
+                settings.SubscribedWebhookFields.All(field => !string.IsNullOrWhiteSpace(field)) &&
+                !string.IsNullOrWhiteSpace(settings.WebhookVerifyToken) &&
+                !string.IsNullOrWhiteSpace(settings.TokenEncryptionKey),
+                "Instagram configuration is incomplete.")
+            .ValidateOnStart();
 
         services.AddScoped<ITokenService, TokenService>();
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IEmailService, EmailService>();
         services.AddHttpClient<InstagramProvider>();
+        services.AddHttpClient<IInstagramOAuthClient, InstagramOAuthClient>();
+        services.AddHttpClient<IInstagramGraphApiClient, InstagramGraphApiClient>();
         services.AddScoped<IChannelProvider>(serviceProvider => serviceProvider.GetRequiredService<InstagramProvider>());
         services.AddScoped<IChannelProviderFactory, ChannelProviderFactory>();
         services.AddScoped<ICustomerResolver, CustomerResolver>();
         services.AddScoped<IConversationService, ConversationService>();
         services.AddScoped<IMessageService, MessageService>();
         services.AddScoped<IWebhookOrchestrator, WebhookOrchestrator>();
+        services.AddScoped<IWebhookDeliveryService, WebhookDeliveryService>();
+        services.AddScoped<IMessageStatusService, MessageStatusService>();
+        services.AddScoped<IInboxService, InboxService>();
+        services.AddScoped<IChannelTokenProtector, AesGcmChannelTokenProtector>();
+        services.AddScoped<IInstagramConnectionService, InstagramConnectionService>();
+        services.AddScoped<IChannelTokenRefreshService, ChannelTokenRefreshService>();
         services.AddScoped<IOrderStatusService, OrderStatusService>();
         services.AddScoped<IOrderService, OrderService>();
         services.AddScoped<IProductService, ProductService>();

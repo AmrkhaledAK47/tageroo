@@ -48,6 +48,26 @@ public class ChannelRepository : IChannelRepository
             .ToListAsync();
     }
 
+    public Task<List<Channel>> GetExpiringGloballyAsync(DateTimeOffset expiresBefore, CancellationToken cancellationToken = default)
+    {
+        return _context.Channels
+            .IgnoreQueryFilters()
+            .Where(channel =>
+                channel.DeletedAt == null &&
+                channel.Status == Data.Models.Messaging.Enums.ChannelStatuses.Connected &&
+                channel.TokenExpiresAt != null &&
+                channel.TokenExpiresAt <= expiresBefore)
+            .ToListAsync(cancellationToken);
+    }
+
+    public Task<List<Channel>> GetLegacyTokenChannelsGloballyAsync(CancellationToken cancellationToken = default)
+    {
+        return _context.Channels
+            .IgnoreQueryFilters()
+            .Where(channel => channel.DeletedAt == null && channel.Status == Data.Models.Messaging.Enums.ChannelStatuses.Connected && !channel.AccessToken.StartsWith("v1."))
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task<Channel> CreateAsync(Channel channel)
     {
         await _context.Channels.AddAsync(channel);

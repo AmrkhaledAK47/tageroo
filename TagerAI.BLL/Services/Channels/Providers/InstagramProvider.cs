@@ -20,7 +20,10 @@ public class InstagramProvider : IChannelProvider
     [
         TimeSpan.FromSeconds(1),
         TimeSpan.FromSeconds(2),
-        TimeSpan.FromSeconds(4)
+        TimeSpan.FromSeconds(4),
+        TimeSpan.FromSeconds(8),
+        TimeSpan.FromSeconds(16),
+        TimeSpan.FromSeconds(30)
     ];
 
     private readonly HttpClient _httpClient;
@@ -39,11 +42,11 @@ public class InstagramProvider : IChannelProvider
 
     public string ChannelType => ChannelTypes.Instagram;
 
-    public bool ValidateSignature(string payload, string signatureHeader)
+    public bool ValidateSignature(byte[] payload, string signatureHeader)
     {
         try
         {
-            if (string.IsNullOrWhiteSpace(payload) ||
+            if (payload.Length == 0 ||
                 string.IsNullOrWhiteSpace(signatureHeader) ||
                 string.IsNullOrWhiteSpace(_settings.AppSecret) ||
                 !signatureHeader.StartsWith("sha256=", StringComparison.OrdinalIgnoreCase))
@@ -54,10 +57,8 @@ public class InstagramProvider : IChannelProvider
             var signatureHex = signatureHeader["sha256=".Length..];
             var providedSignature = Convert.FromHexString(signatureHex);
             var secretBytes = Encoding.UTF8.GetBytes(_settings.AppSecret);
-            var payloadBytes = Encoding.UTF8.GetBytes(payload);
-
             using var hmac = new HMACSHA256(secretBytes);
-            var computedSignature = hmac.ComputeHash(payloadBytes);
+            var computedSignature = hmac.ComputeHash(payload);
 
             return providedSignature.Length == computedSignature.Length &&
                 CryptographicOperations.FixedTimeEquals(providedSignature, computedSignature);
@@ -68,13 +69,13 @@ public class InstagramProvider : IChannelProvider
         }
     }
 
-    public List<IncomingMessageDto> ParseWebhookPayload(string rawPayload)
+    public List<ChannelWebhookEventDto> ParseWebhookEvents(string rawPayload)
     {
         var messages = new List<IncomingMessageDto>();
 
         if (string.IsNullOrWhiteSpace(rawPayload))
         {
-            return messages;
+            return [];
         }
 
         try
@@ -84,7 +85,7 @@ public class InstagramProvider : IChannelProvider
             if (!document.RootElement.TryGetProperty("entry", out var entries) ||
                 entries.ValueKind != JsonValueKind.Array)
             {
-                return messages;
+                return [];
             }
 
             foreach (var entry in entries.EnumerateArray())
@@ -97,19 +98,27 @@ public class InstagramProvider : IChannelProvider
             _logger.LogWarning(exception, "Failed to parse Instagram webhook payload.");
         }
 
-        return messages;
+        var events = messages.Select(message => new ChannelWebhookEventDto
+        {
+            EventType = WebhookEventTypes.IncomingMessage,
+            IncomingMessage = message
+        }).ToList();
+
+        ParseStatusEvents(rawPayload, events);
+        return events;
     }
 
     public async Task<SendMessageResultDto> SendMessageAsync(
         string senderExternalAccountId,
         string recipientExternalId,
         string content,
-        string accessToken)
+        string accessToken,
+        CancellationToken cancellationToken = default)
     {
         for (var attempt = 0; attempt <= RetryDelays.Length; attempt++)
         {
             var endpoint = BuildMessagesEndpoint(senderExternalAccountId);
-            var response = await PostMessageAsync(endpoint, recipientExternalId, content, accessToken);
+            using var response = await PostMessageAsync(endpoint, recipientExternalId, content, accessToken, cancellationToken);
             var responseBody = await response.Content.ReadAsStringAsync();
             var graphError = TryReadGraphError(responseBody);
 
@@ -133,7 +142,10 @@ public class InstagramProvider : IChannelProvider
 
             if (response.StatusCode == HttpStatusCode.TooManyRequests && attempt < RetryDelays.Length)
             {
-                var delay = RetryDelays[attempt];
+                var retryAfter = response.Headers.RetryAfter?.Delta;
+                var delay = retryAfter.HasValue && retryAfter.Value > TimeSpan.Zero
+                    ? TimeSpan.FromSeconds(Math.Min(retryAfter.Value.TotalSeconds, 30))
+                    : RetryDelays[attempt];
                 _logger.LogWarning(
                     "Instagram rate limit. Endpoint: {Endpoint}, RecipientId: {RecipientId}, GraphApiVersion: {GraphApiVersion}, StatusCode: {StatusCode}, GraphErrorCode: {GraphErrorCode}, GraphErrorSubcode: {GraphErrorSubcode}, FbTraceId: {FbTraceId}, Attempt: {Attempt}, RetryingAfterSeconds: {DelaySeconds}",
                     endpoint,
@@ -146,7 +158,7 @@ public class InstagramProvider : IChannelProvider
                     attempt + 1,
                     delay.TotalSeconds);
 
-                await Task.Delay(delay);
+                await Task.Delay(delay, cancellationToken);
                 continue;
             }
 
@@ -179,10 +191,10 @@ public class InstagramProvider : IChannelProvider
         };
     }
 
-    public async Task<(string NewAccessToken, DateTimeOffset ExpiresAt)> RefreshAccessTokenAsync(string refreshToken)
+    public async Task<(string NewAccessToken, DateTimeOffset ExpiresAt)> RefreshAccessTokenAsync(string refreshToken, CancellationToken cancellationToken = default)
     {
         var requestUri = $"{TrimmedBaseUrl}/refresh_access_token?grant_type=ig_refresh_token&access_token={Uri.EscapeDataString(refreshToken)}";
-        var response = await _httpClient.GetAsync(requestUri);
+        using var response = await _httpClient.GetAsync(requestUri, cancellationToken);
         var responseBody = await response.Content.ReadAsStringAsync();
 
         if (!response.IsSuccessStatusCode)
@@ -295,6 +307,76 @@ public class InstagramProvider : IChannelProvider
         };
     }
 
+    private void ParseStatusEvents(string rawPayload, List<ChannelWebhookEventDto> events)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(rawPayload);
+            if (!document.RootElement.TryGetProperty("entry", out var entries) || entries.ValueKind != JsonValueKind.Array) return;
+
+            foreach (var entry in entries.EnumerateArray())
+            {
+                if (!entry.TryGetProperty("id", out var entryId) || entryId.GetString() is not { Length: > 0 } externalAccountId ||
+                    !entry.TryGetProperty("messaging", out var messagingEvents) || messagingEvents.ValueKind != JsonValueKind.Array) continue;
+
+                foreach (var messagingEvent in messagingEvents.EnumerateArray())
+                {
+                    var senderExternalId = messagingEvent.TryGetProperty("sender", out var sender) && sender.TryGetProperty("id", out var senderId)
+                        ? senderId.GetString()
+                        : null;
+
+                    if (messagingEvent.TryGetProperty("delivery", out var delivery))
+                    {
+                        events.Add(CreateStatusEvent(externalAccountId, senderExternalId, delivery, MessageDeliveryStatuses.Delivered, messagingEvent));
+                    }
+                    else if (messagingEvent.TryGetProperty("read", out var read))
+                    {
+                        events.Add(CreateStatusEvent(externalAccountId, senderExternalId, read, MessageDeliveryStatuses.Read, messagingEvent));
+                    }
+                }
+            }
+        }
+        catch (JsonException exception)
+        {
+            _logger.LogWarning(exception, "Failed to parse Instagram delivery status events.");
+        }
+    }
+
+    private static ChannelWebhookEventDto CreateStatusEvent(
+        string externalAccountId,
+        string? senderExternalId,
+        JsonElement statusElement,
+        string status,
+        JsonElement messagingEvent)
+    {
+        var messageIds = new List<string>();
+        if (statusElement.TryGetProperty("mids", out var mids) && mids.ValueKind == JsonValueKind.Array)
+        {
+            messageIds.AddRange(mids.EnumerateArray().Select(item => item.GetString()).OfType<string>());
+        }
+
+        var timestamp = TryReadTimestamp(messagingEvent);
+        if (statusElement.TryGetProperty("watermark", out var watermark) && watermark.TryGetInt64(out var watermarkValue))
+        {
+            timestamp = watermarkValue > 10_000_000_000
+                ? DateTimeOffset.FromUnixTimeMilliseconds(watermarkValue)
+                : DateTimeOffset.FromUnixTimeSeconds(watermarkValue);
+        }
+
+        return new ChannelWebhookEventDto
+        {
+            EventType = WebhookEventTypes.MessageStatus,
+            StatusUpdate = new MessageStatusUpdateDto
+            {
+                ExternalAccountId = externalAccountId,
+                SenderExternalId = senderExternalId,
+                ChannelMessageIds = messageIds,
+                DeliveryStatus = status,
+                Timestamp = timestamp
+            }
+        };
+    }
+
     private string BuildMessagesEndpoint(string senderExternalAccountId)
     {
         return $"{TrimmedBaseUrl}/{Uri.EscapeDataString(senderExternalAccountId)}/messages";
@@ -304,7 +386,8 @@ public class InstagramProvider : IChannelProvider
         string endpoint,
         string recipientExternalId,
         string content,
-        string accessToken)
+        string accessToken,
+        CancellationToken cancellationToken)
     {
         var requestUri = $"{endpoint}?access_token={Uri.EscapeDataString(accessToken)}";
         var payload = new
@@ -319,7 +402,7 @@ public class InstagramProvider : IChannelProvider
             }
         };
 
-        return await _httpClient.PostAsJsonAsync(requestUri, payload, JsonOptions);
+        return await _httpClient.PostAsJsonAsync(requestUri, payload, JsonOptions, cancellationToken);
     }
 
     private static string? ReadStringProperty(string responseBody, string propertyName)

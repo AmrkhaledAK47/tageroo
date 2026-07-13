@@ -9,6 +9,7 @@ using Serilog;
 using System.Text;
 using System.Threading.RateLimiting;
 using TagerAI.API.Hubs;
+using TagerAI.API.BackgroundServices;
 using TagerAI.API.Middleware;
 using TagerAI.API.ServiceExtensions;
 using TagerAI.API.Validators;
@@ -41,6 +42,8 @@ public class Program
         builder.Services.AddBLL(builder.Configuration);
         builder.Services.AddSignalR();
         builder.Services.AddScoped<IInboxHubService, InboxHubService>();
+        builder.Services.AddHostedService<WebhookDeliveryWorker>();
+        builder.Services.AddHostedService<ChannelTokenRefreshWorker>();
 
         var jwtSettings = builder.Configuration.GetSection("JwtSettings");
         var secretKey = jwtSettings["SecretKey"]
@@ -67,6 +70,19 @@ public class Program
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey)),
             ClockSkew = TimeSpan.Zero,
             RoleClaimType = "platform_role"
+        };
+        options.Events = new JwtBearerEvents
+        {
+            OnMessageReceived = context =>
+            {
+                var accessToken = context.Request.Query["access_token"];
+                if (!string.IsNullOrWhiteSpace(accessToken) && context.HttpContext.Request.Path.StartsWithSegments("/hubs/inbox"))
+                {
+                    context.Token = accessToken;
+                }
+
+                return Task.CompletedTask;
+            }
         };
     });
         // IP-based rate limiting for auth endpoints

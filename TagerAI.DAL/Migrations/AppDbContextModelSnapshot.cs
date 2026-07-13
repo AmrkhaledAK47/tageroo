@@ -998,6 +998,63 @@ namespace TagerAI.DAL.Migrations
                         });
                 });
 
+            modelBuilder.Entity("TagerAI.DAL.Data.Models.ChannelOAuthState", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("ConsumedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("consumed_at");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("provider");
+
+                    b.Property<string>("StateHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("state_hash");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_channel_oauth_states");
+
+                    b.HasIndex("StateHash")
+                        .IsUnique()
+                        .HasDatabaseName("UX_channel_oauth_states_state_hash");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_channel_oauth_states_user_id");
+
+                    b.HasIndex("TenantId", "Provider", "ExpiresAt")
+                        .HasDatabaseName("IX_channel_oauth_states_tenant_provider_expires");
+
+                    b.ToTable("channel_oauth_states", (string)null);
+                });
+
             modelBuilder.Entity("TagerAI.DAL.Data.Models.Conversation", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1100,6 +1157,10 @@ namespace TagerAI.DAL.Migrations
 
                     b.HasIndex("TenantId", "CustomerId")
                         .HasDatabaseName("IX_conversations_tenant_customer");
+
+                    b.HasIndex("TenantId", "LastMessageAt", "Id")
+                        .IsDescending(false, true, true)
+                        .HasDatabaseName("IX_conversations_tenant_last_message_at_id");
 
                     b.HasIndex("TenantId", "Status", "LastMessageAt")
                         .IsDescending(false, false, true)
@@ -2085,6 +2146,10 @@ namespace TagerAI.DAL.Migrations
                         .HasColumnType("character varying(255)")
                         .HasColumnName("channel_message_id");
 
+                    b.Property<Guid?>("ClientMessageId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_message_id");
+
                     b.Property<string>("Content")
                         .IsRequired()
                         .HasColumnType("text")
@@ -2116,6 +2181,10 @@ namespace TagerAI.DAL.Migrations
                         .HasDefaultValue("pending")
                         .HasColumnName("delivery_status");
 
+                    b.Property<string>("LastError")
+                        .HasColumnType("text")
+                        .HasColumnName("last_error");
+
                     b.Property<string>("Metadata")
                         .HasColumnType("jsonb")
                         .HasColumnName("metadata");
@@ -2137,8 +2206,8 @@ namespace TagerAI.DAL.Migrations
                     b.HasKey("Id")
                         .HasName("pk_messages");
 
-                    b.HasIndex("ChannelMessageId")
-                        .HasDatabaseName("IX_messages_channel_message_id");
+                    b.HasIndex("ConversationId")
+                        .HasDatabaseName("ix_messages_conversation_id");
 
                     b.HasIndex("SenderId")
                         .HasDatabaseName("ix_messages_sender_id");
@@ -2146,9 +2215,19 @@ namespace TagerAI.DAL.Migrations
                     b.HasIndex("TenantId")
                         .HasDatabaseName("IX_messages_tenant_id");
 
-                    b.HasIndex("ConversationId", "CreatedAt")
-                        .IsDescending(false, true)
-                        .HasDatabaseName("IX_messages_conversation_created_at");
+                    b.HasIndex("TenantId", "ClientMessageId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_messages_tenant_client_message")
+                        .HasFilter("client_message_id IS NOT NULL");
+
+                    b.HasIndex("TenantId", "ConversationId", "ChannelMessageId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_messages_tenant_conversation_channel_message")
+                        .HasFilter("channel_message_id IS NOT NULL");
+
+                    b.HasIndex("TenantId", "ConversationId", "CreatedAt", "Id")
+                        .IsDescending(false, false, true, true)
+                        .HasDatabaseName("IX_messages_tenant_conversation_created_at_id");
 
                     b.ToTable("messages", (string)null);
 
@@ -4865,6 +4944,88 @@ namespace TagerAI.DAL.Migrations
                         });
                 });
 
+            modelBuilder.Entity("TagerAI.DAL.Data.Models.WebhookDelivery", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("AttemptCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("attempt_count");
+
+                    b.Property<string>("BodyHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("body_hash");
+
+                    b.Property<string>("LastError")
+                        .HasColumnType("text")
+                        .HasColumnName("last_error");
+
+                    b.Property<DateTimeOffset?>("LeaseExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("lease_expires_at");
+
+                    b.Property<Guid?>("LeaseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("lease_id");
+
+                    b.Property<DateTimeOffset?>("NextAttemptAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("next_attempt_at");
+
+                    b.Property<string>("Payload")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("payload");
+
+                    b.Property<DateTimeOffset?>("ProcessedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("processed_at");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("provider");
+
+                    b.Property<DateTimeOffset>("ReceivedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("received_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<Guid?>("ResolvedTenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("resolved_tenant_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasDefaultValue("pending")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id")
+                        .HasName("pk_webhook_deliveries");
+
+                    b.HasIndex("ResolvedTenantId")
+                        .HasDatabaseName("ix_webhook_deliveries_resolved_tenant_id");
+
+                    b.HasIndex("Provider", "BodyHash")
+                        .IsUnique()
+                        .HasDatabaseName("UX_webhook_deliveries_provider_body_hash");
+
+                    b.HasIndex("Status", "NextAttemptAt", "ReceivedAt")
+                        .HasDatabaseName("IX_webhook_deliveries_processing");
+
+                    b.ToTable("webhook_deliveries", (string)null);
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole<System.Guid>", null)
@@ -4997,6 +5158,23 @@ namespace TagerAI.DAL.Migrations
                         .HasConstraintName("fk_channels_users_updated_by");
 
                     b.Navigation("Tenant");
+                });
+
+            modelBuilder.Entity("TagerAI.DAL.Data.Models.ChannelOAuthState", b =>
+                {
+                    b.HasOne("TagerAI.DAL.Data.Models.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_channel_oauth_states_tenants_tenant_id");
+
+                    b.HasOne("TagerAI.DAL.Data.Models.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_channel_oauth_states_users_user_id");
                 });
 
             modelBuilder.Entity("TagerAI.DAL.Data.Models.Conversation", b =>
@@ -5503,6 +5681,15 @@ namespace TagerAI.DAL.Migrations
                     b.Navigation("Tenant");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("TagerAI.DAL.Data.Models.WebhookDelivery", b =>
+                {
+                    b.HasOne("TagerAI.DAL.Data.Models.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("ResolvedTenantId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_webhook_deliveries_tenants_resolved_tenant_id");
                 });
 
             modelBuilder.Entity("TagerAI.DAL.Data.Models.ApplicationUser", b =>

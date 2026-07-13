@@ -177,6 +177,9 @@ public class Program
         if (value.Contains("/api/auth/forgot-password")) return ErrorCodes.Auth.ForgotPassword.Request.Invalid;
         if (value.Contains("/api/auth/reset-password")) return ErrorCodes.Auth.ResetPassword.Request.Invalid;
 
+        if (value.Contains("/api/orders")) return "Orders.Request.Invalid";
+        if (value.Contains("/api/products")) return "Products.Request.Invalid";
+
         return ErrorCodes.Auth.Request.Invalid;
     }
 }

@@ -3,6 +3,7 @@ using Npgsql;
 using TagerAI.DAL.Data.Context;
 using TagerAI.DAL.Data.Models;
 using TagerAI.DAL.Exceptions;
+using TagerAI.DAL.Repositories.Catalog;
 using TagerAI.DAL.Repositories.Customers;
 using TagerAI.DAL.Repositories.GenericRepository;
 using TagerAI.DAL.Repositories.Messaging;
@@ -30,6 +31,10 @@ public class UnitOfWork : IUnitOfWork
         CustomerChannels = new CustomerChannelRepository(context);
         Orders = new GenericRepository<Order>(context);
         OrderStatusHistories = new GenericRepository<OrderStatusHistory>(context);
+        Categories = new CategoryRepository(context);
+        Products = new ProductRepository(context);
+        ProductVariants = new ProductVariantRepository(context);
+        ProductVariantSizeStocks = new ProductVariantSizeStockRepository(context);
     }
 
     public IGenericRepository<Tenant> Tenants { get; }
@@ -56,6 +61,14 @@ public class UnitOfWork : IUnitOfWork
     public IGenericRepository<Order> Orders { get; }
 
     public IGenericRepository<OrderStatusHistory> OrderStatusHistories { get; }
+
+    public ICategoryRepository Categories { get; }
+
+    public IProductRepository Products { get; }
+
+    public IProductVariantRepository ProductVariants { get; }
+
+    public IProductVariantSizeStockRepository ProductVariantSizeStocks { get; }
 
     public async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {

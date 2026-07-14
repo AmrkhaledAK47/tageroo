@@ -1,0 +1,38 @@
+using TagerAI.DAL.Data.Models;
+
+namespace TagerAI.DAL.Repositories.Catalog;
+
+public interface IProductVariantRepository
+{
+    /// <summary>
+    /// Gets a single variant with its size stocks loaded.
+    /// Tracked: the orchestrator may mutate the returned variant in the same unit of work.
+    /// </summary>
+    Task<ProductVariant?> GetByIdAsync(Guid tenantId, Guid id);
+
+    /// <summary>
+    /// Gets all variants for a product within the tenant.
+    /// Read-only: query is not tracked.
+    /// </summary>
+    Task<List<ProductVariant>> GetByProductIdAsync(Guid tenantId, Guid productId);
+
+    /// <summary>
+    /// Adds a variant to the current unit of work. Does not call SaveChangesAsync.
+    /// </summary>
+    Task AddAsync(ProductVariant variant);
+
+    /// <summary>
+    /// Soft-deletes a single variant by fetching the tracked entity and setting DeletedAt = now.
+    /// Per the ExecuteUpdateAsync lesson: never bulk-update; mutate the tracked entity directly.
+    /// Does not call SaveChangesAsync.
+    /// </summary>
+    Task SoftDeleteAsync(Guid tenantId, Guid id);
+
+    /// <summary>
+    /// Soft-deletes every variant belonging to a product by fetching all tracked variants and
+    /// setting DeletedAt on each in a loop (tracked mutation, not ExecuteUpdateAsync).
+    /// Called by the orchestrator when soft-deleting a product, inside the same transaction.
+    /// Does not call SaveChangesAsync.
+    /// </summary>
+    Task SoftDeleteAllForProductAsync(Guid tenantId, Guid productId);
+}

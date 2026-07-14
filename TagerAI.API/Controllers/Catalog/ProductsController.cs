@@ -1,160 +1,152 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using System.Security.Claims;
 using TagerAI.BLL.DTOs.Catalog;
+using TagerAI.BLL.Extensions;
 using TagerAI.BLL.Services.Catalog;
+using TagerAI.Common.DTOs.Catalog;
 using TagerAI.Common.GeneralResult;
 
 namespace TagerAI.API.Controllers.Catalog;
 
-[Route("api/[controller]")]
 [ApiController]
 [Authorize]
+[Route("api/products")]
 public class ProductsController : ControllerBase
 {
-    private readonly IProductService _productService;
+    private readonly IProductCatalogOrchestrator _orchestrator;
 
-    public ProductsController(IProductService productService)
+    public ProductsController(IProductCatalogOrchestrator orchestrator)
     {
-        _productService = productService;
+        _orchestrator = orchestrator;
     }
 
-    private (Guid? TenantId, Guid? UserId, string? Role) ExtractClaims()
+    [HttpGet]
+    [ProducesResponseType(typeof(GeneralResult<PaginatedList<ProductListItemResponse>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult<GeneralResult<PaginatedList<ProductListItemResponse>>>> GetProducts(
+        [FromQuery] ProductQueryParameters query)
     {
-        var tenantIdClaim = User.FindFirst("tenant_id")?.Value ?? User.FindFirst("TenantId")?.Value;
-        var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-        var roleClaim = User.FindFirst(ClaimTypes.Role)?.Value;
+        var tenantId = User.GetTenantId();
+        if (tenantId is null)
+        {
+            return Unauthorized();
+        }
 
-        Guid? tenantId = Guid.TryParse(tenantIdClaim, out var t) ? t : null;
-        Guid? userId = Guid.TryParse(userIdClaim, out var u) ? u : null;
-
-        return (tenantId, userId, roleClaim);
-    }
-
-    [HttpGet("categories")]
-    [ProducesResponseType(typeof(GeneralResult<List<CategoryDto>>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetCategories()
-    {
-        var (tenantId, _, _) = ExtractClaims();
-        if (tenantId == null) return Unauthorized();
-
-        var result = await _productService.GetCategoriesAsync(tenantId.Value);
-        return Ok(result);
-    }
-
-    [HttpGet("search")]
-    [ProducesResponseType(typeof(GeneralResult<PaginatedList<ProductDto>>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> SearchProducts([FromQuery] string? search, [FromQuery] int pageNumber = 1, [FromQuery] int pageSize = 50)
-    {
-        var (tenantId, _, _) = ExtractClaims();
-        if (tenantId == null) return Unauthorized();
-
-        var result = await _productService.SearchProductsAsync(tenantId.Value, search, pageNumber, pageSize);
-        return Ok(result);
+        var response = await _orchestrator.GetProductsAsync(tenantId.Value, query);
+        return Ok(response);
     }
 
     [HttpGet("{id:guid}")]
-    [ProducesResponseType(typeof(GeneralResult<ProductDto>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetProduct(Guid id)
+    [ProducesResponseType(typeof(GeneralResult<ProductDetailResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<GeneralResult<ProductDetailResponse>>> GetProduct([FromRoute] Guid id)
     {
-        var (tenantId, _, _) = ExtractClaims();
-        if (tenantId == null) return Unauthorized();
+        var tenantId = User.GetTenantId();
+        if (tenantId is null)
+        {
+            return Unauthorized();
+        }
 
-        var result = await _productService.GetProductByIdAsync(id, tenantId.Value);
-        if (!result.Success) return NotFound(result);
-
-        return Ok(result);
+        var response = await _orchestrator.GetProductByIdAsync(tenantId.Value, id);
+        return Ok(response);
     }
 
     [HttpPost]
-    [ProducesResponseType(typeof(GeneralResult<Guid>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> CreateProduct([FromBody] CreateProductDto dto)
+    [ProducesResponseType(typeof(GeneralResult<ProductDetailResponse>), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<GeneralResult<ProductDetailResponse>>> CreateProduct(
+        [FromBody] CreateProductRequest request)
     {
-        var (tenantId, userId, _) = ExtractClaims();
-        if (tenantId == null || userId == null) return Unauthorized();
+        var tenantId = GetTenantIdOrUnauthorized();
+        if (tenantId is null)
+        {
+            return Unauthorized();
+        }
 
-        var result = await _productService.CreateProductAsync(dto, tenantId.Value, userId.Value);
-        return Ok(result);
+        if (!User.IsAgentOrAbove())
+        {
+            return Forbid();
+        }
+
+        var response = await _orchestrator.CreateProductAsync(tenantId.Value, request);
+        return CreatedAtAction(nameof(GetProduct), new { id = response.Data!.Id }, response);
     }
 
     [HttpPut("{id:guid}")]
-    [ProducesResponseType(typeof(GeneralResult<bool>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> UpdateProduct(Guid id, [FromBody] CreateProductDto dto)
+    [ProducesResponseType(typeof(GeneralResult<ProductDetailResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<GeneralResult<ProductDetailResponse>>> UpdateProduct(
+        [FromRoute] Guid id,
+        [FromBody] UpdateProductRequest request)
     {
-        var (tenantId, userId, _) = ExtractClaims();
-        if (tenantId == null || userId == null) return Unauthorized();
+        var tenantId = GetTenantIdOrUnauthorized();
+        if (tenantId is null)
+        {
+            return Unauthorized();
+        }
 
-        var result = await _productService.UpdateProductAsync(id, dto, tenantId.Value, userId.Value);
-        if (!result.Success) return BadRequest(result);
+        if (!User.IsAgentOrAbove())
+        {
+            return Forbid();
+        }
 
-        return Ok(result);
+        var response = await _orchestrator.UpdateProductAsync(tenantId.Value, id, request);
+        return Ok(response);
     }
 
     [HttpDelete("{id:guid}")]
     [ProducesResponseType(typeof(GeneralResult<bool>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> DeleteProduct(Guid id)
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<GeneralResult<bool>>> DeleteProduct([FromRoute] Guid id)
     {
-        var (tenantId, _, _) = ExtractClaims();
-        if (tenantId == null) return Unauthorized();
+        var tenantId = GetTenantIdOrUnauthorized();
+        if (tenantId is null)
+        {
+            return Unauthorized();
+        }
 
-        var result = await _productService.DeleteProductAsync(id, tenantId.Value);
-        if (!result.Success) return BadRequest(result);
+        if (!User.IsAgentOrAbove())
+        {
+            return Forbid();
+        }
 
-        return Ok(result);
+        var response = await _orchestrator.DeleteProductAsync(tenantId.Value, id);
+        return Ok(response);
     }
 
-    // ── Variants ──────────────────────────────────────────────────────────────
-    [HttpPost("variants")]
-    [ProducesResponseType(typeof(GeneralResult<ProductVariantDto>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> AddVariant([FromBody] CreateProductVariantDto dto)
+    [HttpPost("{id:guid}/duplicate")]
+    [ProducesResponseType(typeof(GeneralResult<ProductDetailResponse>), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<GeneralResult<ProductDetailResponse>>> DuplicateProduct([FromRoute] Guid id)
     {
-        var (tenantId, userId, _) = ExtractClaims();
-        if (tenantId == null || userId == null) return Unauthorized();
+        var tenantId = GetTenantIdOrUnauthorized();
+        if (tenantId is null)
+        {
+            return Unauthorized();
+        }
 
-        var result = await _productService.AddVariantAsync(dto, tenantId.Value, userId.Value);
-        if (!result.Success) return BadRequest(result);
+        if (!User.IsAgentOrAbove())
+        {
+            return Forbid();
+        }
 
-        return Ok(result);
+        var response = await _orchestrator.DuplicateProductAsync(tenantId.Value, id);
+        return CreatedAtAction(nameof(GetProduct), new { id = response.Data!.Id }, response);
     }
 
-    [HttpDelete("variants/{variantId:guid}")]
-    [ProducesResponseType(typeof(GeneralResult<bool>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> DeleteVariant(Guid variantId)
+    private Guid? GetTenantIdOrUnauthorized()
     {
-        var (tenantId, _, _) = ExtractClaims();
-        if (tenantId == null) return Unauthorized();
-
-        var result = await _productService.DeleteVariantAsync(variantId, tenantId.Value);
-        if (!result.Success) return BadRequest(result);
-
-        return Ok(result);
-    }
-
-    // ── Sizes ─────────────────────────────────────────────────────────────────
-    [HttpPost("variants/sizes")]
-    [ProducesResponseType(typeof(GeneralResult<ProductVariantSizeDto>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> AddSize([FromBody] CreateProductVariantSizeDto dto)
-    {
-        var (tenantId, _, _) = ExtractClaims();
-        if (tenantId == null) return Unauthorized();
-
-        var result = await _productService.AddSizeAsync(dto, tenantId.Value);
-        if (!result.Success) return BadRequest(result);
-
-        return Ok(result);
-    }
-
-    [HttpDelete("variants/sizes/{sizeId:guid}")]
-    [ProducesResponseType(typeof(GeneralResult<bool>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> DeleteSize(Guid sizeId)
-    {
-        var (tenantId, _, _) = ExtractClaims();
-        if (tenantId == null) return Unauthorized();
-
-        var result = await _productService.DeleteSizeAsync(sizeId, tenantId.Value);
-        if (!result.Success) return BadRequest(result);
-
-        return Ok(result);
+        return User.GetTenantId();
     }
 }
-

@@ -6,15 +6,15 @@ namespace TagerAI.BLL.Validators.Catalog;
 
 public class ProductQueryParametersValidator : AbstractValidator<ProductQueryParameters>
 {
-    private static readonly string[] AllowedStatuses = Enum.GetNames(typeof(ProductStatuses));
+    private static readonly string[] AllowedStatuses = [ProductStatuses.Active, ProductStatuses.Inactive, ProductStatuses.Draft];
 
     public ProductQueryParametersValidator()
     {
         RuleFor(x => x.Page)
             .GreaterThanOrEqualTo(1);
 
-        RuleFor(x => x.PageSize)
-            .InclusiveBetween(1, 100);
+        //RuleFor(x => x.PageSize)
+        //    .InclusiveBetween(1, 100);
 
         RuleFor(x => x.Status)
             .Must(s => AllowedStatuses.Contains(s))

@@ -6,7 +6,7 @@ namespace TagerAI.BLL.Validators.Catalog;
 
 public class CreateProductRequestValidator : AbstractValidator<CreateProductRequest>
 {
-    private static readonly string[] AllowedStatuses = Enum.GetNames(typeof(ProductStatuses));
+    private static readonly string[] AllowedStatuses = [ProductStatuses.Active, ProductStatuses.Inactive, ProductStatuses.Draft];
 
     public CreateProductRequestValidator()
     {
@@ -32,7 +32,7 @@ public class CreateProductRequestValidator : AbstractValidator<CreateProductRequ
 
 public class UpdateProductRequestValidator : AbstractValidator<UpdateProductRequest>
 {
-    private static readonly string[] AllowedStatuses = Enum.GetNames(typeof(ProductStatuses));
+    private static readonly string[] AllowedStatuses = [ProductStatuses.Active, ProductStatuses.Inactive, ProductStatuses.Draft];
 
     public UpdateProductRequestValidator()
     {

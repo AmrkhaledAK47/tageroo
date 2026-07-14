@@ -21,6 +21,7 @@ using TagerAI.Common.GeneralResult;
 using TagerAI.DAL.Data.Context;
 using TagerAI.DAL.SeedDataProvider;
 using TagerAI.DAL.ServiceExtension;
+using Microsoft.Extensions.Options;
 
 namespace TagerAI.API;
 
@@ -100,7 +101,6 @@ public class Program
         builder.Services.AddScoped<IHmacValidator, HmacValidator>();
         builder.Services.AddControllers();
         builder.Services.AddFluentValidationAutoValidation();
-
         builder.Services.Configure<ApiBehaviorOptions>(options =>
         {
             options.InvalidModelStateResponseFactory = context =>
@@ -177,9 +177,13 @@ public class Program
         if (value.Contains("/api/auth/forgot-password")) return ErrorCodes.Auth.ForgotPassword.Request.Invalid;
         if (value.Contains("/api/auth/reset-password")) return ErrorCodes.Auth.ResetPassword.Request.Invalid;
 
-        if (value.Contains("/api/orders")) return "Orders.Request.Invalid";
-        if (value.Contains("/api/products")) return "Products.Request.Invalid";
+        // Every other feature: derive a generic code from the route segment
+        // instead of silently defaulting to Auth's code.
+        var segments = path.Value?.Split('/', StringSplitOptions.RemoveEmptyEntries) ?? [];
+        var feature = segments.Length > 1
+            ? char.ToUpperInvariant(segments[1][0]) + segments[1][1..]
+            : "General";
 
-        return ErrorCodes.Auth.Request.Invalid;
+        return $"{feature}.Request.Invalid";
     }
 }

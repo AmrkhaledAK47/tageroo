@@ -1,8 +1,11 @@
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 using System.Diagnostics;
 using System.Text.Json;
-using Microsoft.AspNetCore.Mvc;
 using TagerAI.BLL.Exceptions;
 using TagerAI.BLL.Services.Channels.Exceptions;
+using TagerAI.Common.Constants;
+using TagerAI.Common.GeneralResult;
 
 namespace TagerAI.API.Middleware;
 
@@ -11,15 +14,18 @@ public class ExceptionHandlingMiddleware
     private readonly RequestDelegate _next;
     private readonly ILogger<ExceptionHandlingMiddleware> _logger;
     private readonly IHostEnvironment _environment;
+    private readonly JsonSerializerOptions _jsonOptions;
 
     public ExceptionHandlingMiddleware(
         RequestDelegate next,
         ILogger<ExceptionHandlingMiddleware> logger,
-        IHostEnvironment environment)
+        IHostEnvironment environment,
+        IOptions<JsonOptions> jsonOptions   )
     {
         _next = next;
         _logger = logger;
         _environment = environment;
+        _jsonOptions = jsonOptions.Value.JsonSerializerOptions;
     }
 
     public async Task InvokeAsync(HttpContext context)
@@ -30,9 +36,10 @@ public class ExceptionHandlingMiddleware
         }
         catch (Exception exception)
         {
-            var problemDetails = CreateProblemDetails(context, exception);
 
-            if (problemDetails.Status == StatusCodes.Status500InternalServerError)
+            var (statusCode, result) = BuildErrorResult(context, exception);
+
+            if (statusCode == StatusCodes.Status500InternalServerError)
             {
                 _logger.LogError(exception, "Unhandled exception occurred.");
             }
@@ -41,59 +48,42 @@ public class ExceptionHandlingMiddleware
                 _logger.LogWarning(exception, "Handled request exception occurred.");
             }
 
-            context.Response.StatusCode = problemDetails.Status!.Value;
-            context.Response.ContentType = "application/problem+json";
+            context.Response.StatusCode = statusCode;
+            context.Response.ContentType = "application/json";
 
-            var json = JsonSerializer.Serialize(problemDetails);
+            var json = JsonSerializer.Serialize(result, _jsonOptions);
             await context.Response.WriteAsync(json);
         }
     }
-
-    private ProblemDetails CreateProblemDetails(HttpContext context, Exception exception)
+    
+    private (int StatusCode, GeneralResult<bool> Result) BuildErrorResult(HttpContext context, Exception exception)
     {
-        var problemDetails = exception switch
+        return exception switch
         {
-            NotFoundException => new ProblemDetails
-            {
-                Status = StatusCodes.Status404NotFound,
-                Title = "Resource not found",
-                Detail = exception.Message,
-                Instance = context.Request.Path
-            },
-            ChannelNotFoundException => new ProblemDetails
-            {
-                Status = StatusCodes.Status404NotFound,
-                Title = "Resource not found",
-                Detail = exception.Message,
-                Instance = context.Request.Path
-            },
-            ConflictException => new ProblemDetails
-            {
-                Status = StatusCodes.Status409Conflict,
-                Title = "Conflict",
-                Detail = exception.Message,
-                Instance = context.Request.Path
-            },
-            DomainValidationException => new ProblemDetails
-            {
-                Status = StatusCodes.Status400BadRequest,
-                Title = "Validation failed",
-                Detail = exception.Message,
-                Instance = context.Request.Path
-            },
-            _ => new ProblemDetails
-            {
-                Status = StatusCodes.Status500InternalServerError,
-                Title = "An unexpected error occurred",
-                Detail = _environment.IsDevelopment() ? exception.Message : null,
-                Instance = context.Request.Path
-            }
+            NotFoundException or ChannelNotFoundException => (
+                StatusCodes.Status404NotFound,
+                GeneralResult<bool>.Fail(new[] { Errors.NotFound(exception.Message, ErrorCodes.Resource.NotFound) })
+            ),
+            ConflictException => (
+                StatusCodes.Status409Conflict,
+                GeneralResult<bool>.Fail(new[] { Errors.Conflict(exception.Message, ErrorCodes.Resource.Conflict) })
+            ),
+            DomainValidationException => (
+                StatusCodes.Status400BadRequest,
+                GeneralResult<bool>.Fail(new[] { Errors.Validation(exception.Message, ErrorCodes.Domain.Invalid) })
+            ),
+            _ => (
+                StatusCodes.Status500InternalServerError,
+                GeneralResult<bool>.Fail(new[]
+                {
+                Errors.Failure(
+                    _environment.IsDevelopment() ? exception.Message : "An unexpected error occurred.",
+                    ErrorCodes.Server.Unexpected)
+                })
+            )
         };
-
-        problemDetails.Extensions["traceId"] = Activity.Current?.Id ?? context.TraceIdentifier;
-
-        return problemDetails;
     }
+  
 }
 
 public static class ExceptionHandlingMiddlewareExtensions

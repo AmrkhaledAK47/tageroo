@@ -12,8 +12,8 @@ using TagerAI.DAL.Data.Context;
 namespace TagerAI.DAL.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20260714115950_AddDurableConversationReadReceipts")]
-    partial class AddDurableConversationReadReceipts
+    [Migration("20260714203234_InitialCreate")]
+    partial class InitialCreate
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -933,9 +933,10 @@ namespace TagerAI.DAL.Migrations
                     b.HasIndex("UpdatedBy")
                         .HasDatabaseName("ix_channels_updated_by");
 
-                    b.HasIndex("TenantId", "Type", "ExternalAccountId")
+                    b.HasIndex("Type", "ExternalAccountId")
                         .IsUnique()
-                        .HasDatabaseName("IX_channels_tenant_type_external_account");
+                        .HasDatabaseName("UX_channels_type_external_account_active")
+                        .HasFilter("deleted_at IS NULL");
 
                     b.ToTable("channels", (string)null);
 

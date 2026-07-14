@@ -1,4 +1,5 @@
 using TagerAI.DAL.Data.Models;
+using TagerAI.DAL.Repositories.Catalog;
 using TagerAI.DAL.Repositories.Customers;
 using TagerAI.DAL.Repositories.GenericRepository;
 using TagerAI.DAL.Repositories.Messaging;
@@ -30,6 +31,14 @@ public interface IUnitOfWork
     IGenericRepository<Order> Orders { get; }
 
     IGenericRepository<OrderStatusHistory> OrderStatusHistories { get; }
+
+    ICategoryRepository Categories { get; }
+
+    IProductRepository Products { get; }
+
+    IProductVariantRepository ProductVariants { get; }
+
+    IProductVariantSizeStockRepository ProductVariantSizeStocks { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

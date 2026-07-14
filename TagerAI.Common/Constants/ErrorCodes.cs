@@ -131,4 +131,20 @@ public static class ErrorCodes
             }
         }
     }
+
+    public static class Resource
+    {
+        public const string NotFound = "Resource.NotFound";
+        public const string Conflict = "Resource.Conflict";
+    }
+
+    public static class Domain
+    {
+        public const string Invalid = "Domain.Invalid";
+    }
+
+    public static class Server
+    {
+        public const string Unexpected = "Server.Unexpected";
+    }
 }

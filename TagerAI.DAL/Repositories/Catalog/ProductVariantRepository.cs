@@ -1,0 +1,75 @@
+using Microsoft.EntityFrameworkCore;
+using TagerAI.DAL.Data.Context;
+using TagerAI.DAL.Data.Models;
+
+namespace TagerAI.DAL.Repositories.Catalog;
+
+public class ProductVariantRepository : IProductVariantRepository
+{
+    private readonly AppDbContext _context;
+
+    public ProductVariantRepository(AppDbContext context)
+    {
+        _context = context;
+    }
+
+    public async Task<ProductVariant?> GetByIdAsync(Guid tenantId, Guid id)
+    {
+        return await _context.ProductVariants
+            .Include(variant => variant.SizeStocks)
+            .FirstOrDefaultAsync(variant => variant.TenantId == tenantId && variant.Id == id);
+    }
+
+    public async Task<List<ProductVariant>> GetByProductIdAsync(Guid tenantId, Guid productId)
+    {
+        return await _context.ProductVariants
+            .Where(variant => variant.TenantId == tenantId && variant.ProductId == productId)
+            .OrderBy(variant => variant.CreatedAt)
+            .AsNoTracking()
+            .ToListAsync();
+    }
+
+    public async Task AddAsync(ProductVariant variant)
+    {
+        await _context.ProductVariants.AddAsync(variant);
+    }
+
+    public async Task SoftDeleteAsync(Guid tenantId, Guid id)
+    {
+        var variant = await FindTrackedOrStoredAsync(tenantId, id);
+
+        if (variant is null)
+        {
+            return;
+        }
+
+        variant.DeletedAt = DateTimeOffset.UtcNow;
+    }
+
+    public async Task SoftDeleteAllForProductAsync(Guid tenantId, Guid productId)
+    {
+        var variants = await _context.ProductVariants
+            .Where(variant => variant.TenantId == tenantId && variant.ProductId == productId)
+            .ToListAsync();
+
+        var utcNow = DateTimeOffset.UtcNow;
+        foreach (var variant in variants)
+        {
+            variant.DeletedAt = utcNow;
+        }
+    }
+
+    private async Task<ProductVariant?> FindTrackedOrStoredAsync(Guid tenantId, Guid id)
+    {
+        var trackedVariant = _context.ProductVariants.Local
+            .FirstOrDefault(variant => variant.TenantId == tenantId && variant.Id == id);
+
+        return trackedVariant ?? await GetByIdWithoutIncludesAsync(tenantId, id);
+    }
+
+    private async Task<ProductVariant?> GetByIdWithoutIncludesAsync(Guid tenantId, Guid id)
+    {
+        return await _context.ProductVariants
+            .FirstOrDefaultAsync(variant => variant.TenantId == tenantId && variant.Id == id);
+    }
+}

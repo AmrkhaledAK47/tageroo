@@ -30,7 +30,7 @@ public class OrderService : IOrderService
         if (!string.IsNullOrWhiteSpace(search))
         {
             var s = search.Trim().ToLower();
-            query = query.Where(o => o.OrderNumber.ToLower().Contains(s) || o.Customer.Name.ToLower().Contains(s));
+            query = query.Where(o => o.OrderNumber.ToLower().Contains(s) || o.Customer.Name!.ToLower().Contains(s));
         }
 
         if (!string.IsNullOrWhiteSpace(status))

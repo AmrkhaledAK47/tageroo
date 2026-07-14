@@ -4,6 +4,8 @@ using Microsoft.AspNetCore.WebUtilities;
 using TagerAI.BLL.DTOs.Channels;
 using TagerAI.BLL.Services.Channels.Interfaces;
 using TagerAI.Common.GeneralResult;
+using TagerAI.DAL.Data.Models;
+using TagerAI.DAL.Data.Models.Messaging.Enums;
 using TagerAI.DAL.UnitOfWork;
 
 namespace TagerAI.BLL.Services.Channels;
@@ -87,7 +89,42 @@ public sealed class InboxService : IInboxService
 
     public async Task<GeneralResult<ConversationReadDto>> MarkReadAsync(Guid tenantId, Guid conversationId, CancellationToken cancellationToken = default)
     {
-        if (!await _unitOfWork.Conversations.MarkReadAsync(tenantId, conversationId, cancellationToken))
+        var conversation = await _unitOfWork.Conversations.GetDetailsAsync(tenantId, conversationId, cancellationToken);
+        if (conversation is null)
+        {
+            return GeneralResult<ConversationReadDto>.Fail(Errors.NotFound("Conversation was not found.", "ConversationNotFound"));
+        }
+
+        var delivery = new ChannelActionDelivery
+        {
+            Id = Guid.NewGuid(),
+            TenantId = tenantId,
+            ChannelId = conversation.ChannelId,
+            ConversationId = conversation.Id,
+            Provider = conversation.Channel.Type,
+            ActionType = ChannelActionTypes.MarkSeen,
+            RecipientExternalId = conversation.CustomerChannelHandle,
+            Status = ChannelActionDeliveryStatuses.Pending,
+            CreatedAt = DateTimeOffset.UtcNow
+        };
+
+        var markedRead = await _unitOfWork.ExecuteInTransactionAsync(async transactionCancellationToken =>
+        {
+            if (!await _unitOfWork.Conversations.MarkReadAsync(
+                    tenantId,
+                    conversationId,
+                    transactionCancellationToken))
+            {
+                return false;
+            }
+
+            await _unitOfWork.ChannelActionDeliveries.EnqueueIfAbsentAsync(
+                delivery,
+                transactionCancellationToken);
+            return true;
+        }, cancellationToken);
+
+        if (!markedRead)
         {
             return GeneralResult<ConversationReadDto>.Fail(Errors.NotFound("Conversation was not found.", "ConversationNotFound"));
         }

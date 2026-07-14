@@ -35,6 +35,15 @@ public interface IChannelProvider
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Marks the recipient's messages as seen on the external channel.
+    /// </summary>
+    Task MarkSeenAsync(
+        string senderExternalAccountId,
+        string recipientExternalId,
+        string accessToken,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Refreshes an expiring access token. Returns the new token and its expiry.
     /// Throws NotSupportedException for channels that do not support token refresh.
     /// </summary>

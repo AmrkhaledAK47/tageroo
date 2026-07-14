@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text;
@@ -231,6 +232,87 @@ public class InstagramProvider : IChannelProvider
         }
     }
 
+    public async Task MarkSeenAsync(
+        string senderExternalAccountId,
+        string recipientExternalId,
+        string accessToken,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(senderExternalAccountId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(recipientExternalId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(accessToken);
+
+        var endpoint = BuildMessagesEndpoint(senderExternalAccountId);
+        using var request = new HttpRequestMessage(HttpMethod.Post, endpoint)
+        {
+            Content = JsonContent.Create(new
+            {
+                recipient = new { id = recipientExternalId },
+                sender_action = ChannelActionTypes.MarkSeen
+            }, options: JsonOptions)
+        };
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+
+        HttpResponseMessage response;
+        try
+        {
+            response = await _httpClient.SendAsync(request, cancellationToken);
+        }
+        catch (HttpRequestException exception)
+        {
+            throw new ChannelProviderException(
+                "Instagram mark-seen request could not reach the provider.",
+                null,
+                isTransient: true,
+                innerException: exception);
+        }
+        catch (OperationCanceledException exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            throw new ChannelProviderException(
+                "Instagram mark-seen request timed out.",
+                null,
+                isTransient: true,
+                innerException: exception);
+        }
+
+        using (response)
+        {
+            if (response.IsSuccessStatusCode)
+            {
+                _logger.LogInformation(
+                    "Instagram conversation marked seen. SenderAccountId: {SenderAccountId}, RecipientId: {RecipientId}, StatusCode: {StatusCode}",
+                    senderExternalAccountId,
+                    recipientExternalId,
+                    (int)response.StatusCode);
+                return;
+            }
+
+            var responseBody = await response.Content.ReadAsStringAsync(cancellationToken);
+            var graphError = TryReadGraphError(responseBody);
+            var isAuthenticationFailure = response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden ||
+                graphError?.Code == 190;
+            var isTransient = response.StatusCode == HttpStatusCode.TooManyRequests ||
+                (int)response.StatusCode >= 500;
+            var retryAfter = GetRetryAfter(response);
+
+            _logger.LogError(
+                "Instagram mark-seen failed. SenderAccountId: {SenderAccountId}, RecipientId: {RecipientId}, StatusCode: {StatusCode}, GraphErrorCode: {GraphErrorCode}, GraphErrorSubcode: {GraphErrorSubcode}, FbTraceId: {FbTraceId}",
+                senderExternalAccountId,
+                recipientExternalId,
+                (int)response.StatusCode,
+                graphError?.Code,
+                graphError?.ErrorSubcode,
+                graphError?.FbTraceId);
+
+            throw new ChannelProviderException(
+                $"Instagram mark-seen failed with status {(int)response.StatusCode}.",
+                response.StatusCode,
+                isTransient,
+                isAuthenticationFailure,
+                retryAfter);
+        }
+    }
+
     private string TrimmedBaseUrl => _settings.GraphApiBaseUrl.TrimEnd('/');
 
     private string GraphApiVersion
@@ -383,6 +465,22 @@ public class InstagramProvider : IChannelProvider
     private string BuildMessagesEndpoint(string senderExternalAccountId)
     {
         return $"{TrimmedBaseUrl}/{Uri.EscapeDataString(senderExternalAccountId)}/messages";
+    }
+
+    private static TimeSpan? GetRetryAfter(HttpResponseMessage response)
+    {
+        if (response.Headers.RetryAfter?.Delta is { } delta && delta > TimeSpan.Zero)
+        {
+            return delta;
+        }
+
+        if (response.Headers.RetryAfter?.Date is { } date)
+        {
+            var delay = date - DateTimeOffset.UtcNow;
+            return delay > TimeSpan.Zero ? delay : null;
+        }
+
+        return null;
     }
 
     private async Task<HttpResponseMessage> PostMessageAsync(

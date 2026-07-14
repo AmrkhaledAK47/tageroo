@@ -47,6 +47,7 @@ public static class ServiceExtension
         services.AddScoped<IMessageService, MessageService>();
         services.AddScoped<IWebhookOrchestrator, WebhookOrchestrator>();
         services.AddScoped<IWebhookDeliveryService, WebhookDeliveryService>();
+        services.AddScoped<IChannelActionDeliveryService, ChannelActionDeliveryService>();
         services.AddScoped<IMessageStatusService, MessageStatusService>();
         services.AddScoped<IInboxService, InboxService>();
         services.AddScoped<IChannelTokenProtector, AesGcmChannelTokenProtector>();

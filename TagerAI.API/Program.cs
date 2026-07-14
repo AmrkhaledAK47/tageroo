@@ -43,6 +43,7 @@ public class Program
         builder.Services.AddSignalR();
         builder.Services.AddScoped<IInboxHubService, InboxHubService>();
         builder.Services.AddHostedService<WebhookDeliveryWorker>();
+        builder.Services.AddHostedService<ChannelActionDeliveryWorker>();
         builder.Services.AddHostedService<ChannelTokenRefreshWorker>();
 
         var jwtSettings = builder.Configuration.GetSection("JwtSettings");

@@ -7,7 +7,10 @@ public interface IChannelRepository
     /// <summary>
     /// Gets a channel by its identifier within the specified tenant.
     /// </summary>
-    Task<Channel?> GetByIdAsync(Guid tenantId, Guid channelId);
+    Task<Channel?> GetByIdAsync(
+        Guid tenantId,
+        Guid channelId,
+        CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Finds a channel by type and external account ID across ALL tenants.

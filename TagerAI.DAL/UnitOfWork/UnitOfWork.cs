@@ -20,6 +20,7 @@ public class UnitOfWork : IUnitOfWork
         TenantMemberships  =new GenericRepository<TenantMembership>(context);
         TenantFeatures = new GenericRepository<TenantFeature>(context);
         Channels = new ChannelRepository(context);
+        ChannelActionDeliveries = new ChannelActionDeliveryRepository(context);
         Conversations = new ConversationRepository(context);
         Messages = new MessageRepository(context);
         Customers = new CustomerRepository(context);
@@ -39,6 +40,8 @@ public class UnitOfWork : IUnitOfWork
     public IGenericRepository<TenantFeature> TenantFeatures { get; }
     public IChannelRepository Channels { get; }
 
+    public IChannelActionDeliveryRepository ChannelActionDeliveries { get; }
+
     public IConversationRepository Conversations { get; }
 
     public IMessageRepository Messages { get; }
@@ -54,5 +57,25 @@ public class UnitOfWork : IUnitOfWork
     public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
         return _context.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<T> ExecuteInTransactionAsync<T>(
+        Func<CancellationToken, Task<T>> operation,
+        CancellationToken cancellationToken = default)
+    {
+        await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
+
+        try
+        {
+            var result = await operation(cancellationToken);
+            await _context.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return result;
+        }
+        catch
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            throw;
+        }
     }
 }

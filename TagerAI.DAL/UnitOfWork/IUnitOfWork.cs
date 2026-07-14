@@ -16,6 +16,8 @@ public interface IUnitOfWork
 
     IChannelRepository Channels { get; }
 
+    IChannelActionDeliveryRepository ChannelActionDeliveries { get; }
+
     IConversationRepository Conversations { get; }
 
     IMessageRepository Messages { get; }
@@ -32,4 +34,8 @@ public interface IUnitOfWork
     IGenericRepository<OrderStatusHistory> OrderStatusHistories { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
+
+    Task<T> ExecuteInTransactionAsync<T>(
+        Func<CancellationToken, Task<T>> operation,
+        CancellationToken cancellationToken = default);
 }

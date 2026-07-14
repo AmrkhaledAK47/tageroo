@@ -13,10 +13,15 @@ public class ChannelRepository : IChannelRepository
         _context = context;
     }
 
-    public async Task<Channel?> GetByIdAsync(Guid tenantId, Guid channelId)
+    public async Task<Channel?> GetByIdAsync(
+        Guid tenantId,
+        Guid channelId,
+        CancellationToken cancellationToken = default)
     {
         return await _context.Channels
-            .FirstOrDefaultAsync(channel => channel.TenantId == tenantId && channel.Id == channelId);
+            .FirstOrDefaultAsync(
+                channel => channel.TenantId == tenantId && channel.Id == channelId,
+                cancellationToken);
     }
 
     public async Task<Channel?> GetByExternalAccountIdGloballyAsync(string channelType, string externalAccountId)

@@ -37,6 +37,7 @@ public static class ServiceExtension
         services.AddScoped<IConversationRepository, ConversationRepository>();
         services.AddScoped<IMessageRepository, MessageRepository>();
         services.AddScoped<IWebhookDeliveryRepository, WebhookDeliveryRepository>();
+        services.AddScoped<IChannelActionDeliveryRepository, ChannelActionDeliveryRepository>();
         services.AddScoped<IChannelOAuthStateRepository, ChannelOAuthStateRepository>();
         services.AddScoped<INotificationRepository, NotificationRepository>();
         services.AddScoped<ICustomerRepository, CustomerRepository>();

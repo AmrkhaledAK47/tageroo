@@ -13,6 +13,8 @@ namespace TagerAI.DAL.SeedDataProvider;
 
 public static class SeedDataProvider
 {
+    private const string ProtectedTokenPrefix = "v1.";
+
     private static readonly Guid AdminTenantId = Guid.Parse("11111111-1111-1111-1111-111111111111");
     private static readonly Guid AdminTenantUserId = Guid.Parse("22222222-2222-2222-2222-222222222222");
     private static readonly Guid AdminTenantMembershipId = Guid.Parse("33333333-3333-3333-3333-333333333333");
@@ -179,7 +181,7 @@ public static class SeedDataProvider
             AdminTenantInstagramChannelId1,
             AdminTenantId,
             "17841470838562353",
-            "IGAANKTEoHwTNBZAGEwZAkdpUUN2R2RnX0tpT1VaU3NzTjFiODgycDlLMjVMTnppcUZAjVEJnLXZAWdUowWnA3dmtUUlZAqd3hMclVSWXN4MEJRVG9JZADJxM3FfWm9OM2xoQTF2MFZA2LXdyTzFJWVE0ZAk9vMXQzaDR1dU81MkRBMzZAObwZDZD",
+            "v1.g/ty73ecL1Yso4DaiaZcF8Q3nUKvPVvWj9aoOjL8Jv6TNx4umFI0Rtcm1lkQXkbD3t5Px1ABWnW7zEP9XsdCTrUEXm/6A1kfSEsp4D+hD/xvQHwVxH9muQ1pJ/uPzQJThv7iq9ElsmO31wDNj7+El/a16+vq9/nqLwk8FCSFQQpqaqYBhR7Gd4FVN663HGamK00bo8gTVlH4VnahCfh+rshMmiTir5TSJsRVBzffvL2pVZq8KfDurUtnqnblIgWDxqAPGBcsgkiLlCMOiB08g9C0qQX4",
             user.Id,
             now);
 
@@ -205,12 +207,20 @@ public static class SeedDataProvider
         Guid userId,
         DateTimeOffset now)
     {
-        var channelExists = await dbContext.Channels
+        var channel = await dbContext.Channels
             .IgnoreQueryFilters()
-            .AnyAsync(channel => channel.Id == channelId);
+            .SingleOrDefaultAsync(channel => channel.Id == channelId);
 
-        if (channelExists)
+        if (channel is not null)
         {
+            if (accessToken.StartsWith(ProtectedTokenPrefix, StringComparison.Ordinal)
+                && !channel.AccessToken.StartsWith(ProtectedTokenPrefix, StringComparison.Ordinal))
+            {
+                channel.AccessToken = accessToken;
+                channel.UpdatedAt = now;
+                channel.UpdatedBy = userId;
+            }
+
             return;
         }
 

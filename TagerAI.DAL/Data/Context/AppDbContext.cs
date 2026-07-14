@@ -36,6 +36,12 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
 
     public DbSet<Channel> Channels => Set<Channel>();
 
+    public DbSet<ChannelOAuthState> ChannelOAuthStates => Set<ChannelOAuthState>();
+
+    public DbSet<WebhookDelivery> WebhookDeliveries => Set<WebhookDelivery>();
+
+    public DbSet<ChannelActionDelivery> ChannelActionDeliveries => Set<ChannelActionDelivery>();
+
     public DbSet<Customer> Customers => Set<Customer>();
 
     public DbSet<CustomerChannel> CustomerChannels => Set<CustomerChannel>();

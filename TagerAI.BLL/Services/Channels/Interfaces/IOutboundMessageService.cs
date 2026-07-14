@@ -23,5 +23,8 @@ public interface IOutboundMessageService
         Guid conversationId,
         string content,
         Guid agentId,
+        Guid clientMessageId,
         CancellationToken cancellationToken = default);
+
+    Task<SendMessageResponse> RetryAsync(Guid tenantId, Guid messageId, Guid agentId, CancellationToken cancellationToken = default);
 }

@@ -30,6 +30,7 @@ public class ConversationConfiguration : IEntityTypeConfiguration<Conversation>
         builder.ConfigureTimestamps();
         builder.HasIndex(conversation => conversation.TenantId).HasDatabaseName("IX_conversations_tenant_id");
         builder.HasIndex(conversation => new { conversation.TenantId, conversation.Status, conversation.LastMessageAt }).IsDescending(false, false, true).HasDatabaseName("IX_conversations_tenant_status_last_message_at");
+        builder.HasIndex(conversation => new { conversation.TenantId, conversation.LastMessageAt, conversation.Id }).IsDescending(false, true, true).HasDatabaseName("IX_conversations_tenant_last_message_at_id");
         builder.HasIndex(conversation => new { conversation.TenantId, conversation.CustomerId }).HasDatabaseName("IX_conversations_tenant_customer");
         builder.HasIndex(conversation => new { conversation.TenantId, conversation.AssignedTo }).HasDatabaseName("IX_conversations_tenant_assigned_to");
         builder.HasOne(conversation => conversation.Tenant).WithMany(tenant => tenant.Conversations).HasForeignKey(conversation => conversation.TenantId).OnDelete(DeleteBehavior.Cascade);

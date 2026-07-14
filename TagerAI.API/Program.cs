@@ -9,6 +9,7 @@ using Serilog;
 using System.Text;
 using System.Threading.RateLimiting;
 using TagerAI.API.Hubs;
+using TagerAI.API.BackgroundServices;
 using TagerAI.API.Middleware;
 using TagerAI.API.ServiceExtensions;
 using TagerAI.API.Validators;
@@ -42,10 +43,17 @@ public class Program
         builder.Services.AddBLL(builder.Configuration);
         builder.Services.AddSignalR();
         builder.Services.AddScoped<IInboxHubService, InboxHubService>();
+        builder.Services.AddHostedService<WebhookDeliveryWorker>();
+        builder.Services.AddHostedService<ChannelActionDeliveryWorker>();
+        builder.Services.AddHostedService<ChannelTokenRefreshWorker>();
 
         var jwtSettings = builder.Configuration.GetSection("JwtSettings");
         var secretKey = jwtSettings["SecretKey"]
             ?? throw new InvalidOperationException("JwtSettings:SecretKey was not found.");
+        if (string.IsNullOrWhiteSpace(secretKey) || Encoding.UTF8.GetByteCount(secretKey) < 32)
+        {
+            throw new InvalidOperationException("JwtSettings:SecretKey must contain at least 32 bytes.");
+        }
 
         builder.Services
     .AddAuthentication(options =>
@@ -68,6 +76,19 @@ public class Program
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey)),
             ClockSkew = TimeSpan.Zero,
             RoleClaimType = "platform_role"
+        };
+        options.Events = new JwtBearerEvents
+        {
+            OnMessageReceived = context =>
+            {
+                var accessToken = context.Request.Query["access_token"];
+                if (!string.IsNullOrWhiteSpace(accessToken) && context.HttpContext.Request.Path.StartsWithSegments("/hubs/inbox"))
+                {
+                    context.Token = accessToken;
+                }
+
+                return Task.CompletedTask;
+            }
         };
     });
         // IP-based rate limiting for auth endpoints
@@ -125,10 +146,21 @@ public class Program
 
         builder.Services.AddCors(options =>
         {
+            var allowedOrigins = builder.Configuration
+                .GetSection("Cors:AllowedOrigins")
+                .Get<string[]>()?
+                .Where(origin => !string.IsNullOrWhiteSpace(origin))
+                .ToArray() ?? [];
+
+            if (allowedOrigins.Length == 0)
+            {
+                throw new InvalidOperationException("At least one Cors:AllowedOrigins entry must be configured.");
+            }
+
             options.AddPolicy("AllowAngular", policy =>
             {
                 policy
-                    .WithOrigins("http://localhost:4200")
+                    .WithOrigins(allowedOrigins)
                     .AllowAnyHeader()
                     .AllowAnyMethod()
                     .AllowCredentials();
@@ -152,13 +184,17 @@ public class Program
         app.UseCurrentTenant();
         app.UseAuthorization();
 
-        using (var scope = app.Services.CreateScope())
+        if (app.Configuration.GetValue<bool>("Database:ApplyMigrationsOnStartup"))
         {
+            using var scope = app.Services.CreateScope();
             var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             dbContext.Database.Migrate();
         }
-        
-        SeedDataProvider.SeedAsync(app.Services).GetAwaiter().GetResult();
+
+        if (app.Configuration.GetValue<bool>("SeedData:Enabled"))
+        {
+            SeedDataProvider.SeedAsync(app.Services).GetAwaiter().GetResult();
+        }
 
         app.MapControllers();
         app.MapHub<InboxHub>("/hubs/inbox");

@@ -16,6 +16,8 @@ public class Message : ITenantScoped
 
     public string? ChannelMessageId { get; set; }
 
+    public Guid? ClientMessageId { get; set; }
+
     public string Content { get; set; } = null!;
 
     public string ContentType { get; set; } = MessageContentTypes.Text;
@@ -23,6 +25,8 @@ public class Message : ITenantScoped
     public bool AiGenerated { get; set; }
 
     public string DeliveryStatus { get; set; } = MessageDeliveryStatuses.Pending;
+
+    public string? LastError { get; set; }
 
     public string? Metadata { get; set; }
 

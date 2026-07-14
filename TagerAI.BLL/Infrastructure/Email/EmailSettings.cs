@@ -11,6 +11,8 @@ namespace TagerAI.BLL.Infrastructure.Email
 
         public string From { get; set; } = default!;
 
+        public string FrontendBaseUrl { get; set; } = default!;
+
         public string? Username { get; set; }
 
         public string? Password { get; set; }

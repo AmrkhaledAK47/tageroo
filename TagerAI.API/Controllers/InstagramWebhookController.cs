@@ -2,10 +2,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using TagerAI.API.Validators;
-using TagerAI.BLL.Services.Channels.Exceptions;
 using TagerAI.BLL.Services.Channels.Interfaces;
 using TagerAI.BLL.Settings;
-using TagerAI.DAL.UnitOfWork;
 
 namespace TagerAI.API.Controllers;
 
@@ -20,24 +18,18 @@ public class InstagramWebhookController : ControllerBase
     private const string HubChallengeQueryKey = "hub.challenge";
 
     private readonly IHmacValidator _hmacValidator;
-    private readonly IChannelProviderFactory _factory;
-    private readonly IWebhookOrchestrator _orchestrator;
-    private readonly IUnitOfWork _unitOfWork;
+    private readonly IWebhookDeliveryService _deliveryService;
     private readonly InstagramSettings _settings;
     private readonly ILogger<InstagramWebhookController> _logger;
 
     public InstagramWebhookController(
         IHmacValidator hmacValidator,
-        IChannelProviderFactory factory,
-        IWebhookOrchestrator orchestrator,
-        IUnitOfWork unitOfWork,
+        IWebhookDeliveryService deliveryService,
         IOptions<InstagramSettings> options,
         ILogger<InstagramWebhookController> logger)
     {
         _hmacValidator = hmacValidator;
-        _factory = factory;
-        _orchestrator = orchestrator;
-        _unitOfWork = unitOfWork;
+        _deliveryService = deliveryService;
         _settings = options.Value;
         _logger = logger;
     }
@@ -77,64 +69,13 @@ public class InstagramWebhookController : ControllerBase
 
         try
         {
-            var provider = _factory.GetProvider(ChannelType);
-            var messages = provider.ParseWebhookPayload(rawBody);
-
-            if (messages.Count == 0)
-            {
-                _logger.LogInformation("Instagram webhook received with no actionable messages");
-                return Ok();
-            }
-
-            foreach (var message in messages)
-            {
-                var channel = await _unitOfWork.Channels.GetByExternalAccountIdGloballyAsync(
-                    ChannelType,
-                    message.ExternalAccountId);
-
-                if (channel is null)
-                {
-                    _logger.LogError(
-                        "Channel not found for ExternalAccountId {ExternalAccountId} - webhook may be misconfigured",
-                        message.ExternalAccountId);
-
-                    continue;
-                }
-
-                try
-                {
-                    var result = await _orchestrator.HandleIncomingMessageAsync(
-                        channel.TenantId,
-                        message,
-                        HttpContext.RequestAborted);
-
-                    if (!result)
-                    {
-                        _logger.LogInformation(
-                            "Duplicate message skipped: {ChannelMessageId}",
-                            message.ChannelMessageId);
-                    }
-                }
-                catch (ChannelNotFoundException)
-                {
-                    _logger.LogError(
-                        "Channel not found for ExternalAccountId {ExternalAccountId} - webhook may be misconfigured",
-                        message.ExternalAccountId);
-                }
-                catch (Exception exception)
-                {
-                    _logger.LogError(
-                        exception,
-                        "Unhandled error processing message {ChannelMessageId}",
-                        message.ChannelMessageId);
-                }
-            }
+            var created = await _deliveryService.EnqueueAsync(ChannelType, rawBody, HttpContext.RequestAborted);
+            return Ok(new { accepted = true, duplicate = !created });
         }
         catch (Exception exception)
         {
-            _logger.LogError(exception, "Unhandled error receiving Instagram webhook");
+            _logger.LogError(exception, "Unable to persist Instagram webhook delivery");
+            return StatusCode(StatusCodes.Status500InternalServerError);
         }
-
-        return Ok();
     }
 }

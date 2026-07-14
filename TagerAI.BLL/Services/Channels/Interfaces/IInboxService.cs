@@ -1,0 +1,13 @@
+using TagerAI.BLL.DTOs.Channels;
+using TagerAI.Common.GeneralResult;
+
+namespace TagerAI.BLL.Services.Channels.Interfaces;
+
+public interface IInboxService
+{
+    Task<GeneralResult<PaginatedList<ConversationSummaryDto>>> GetConversationsAsync(Guid tenantId, int pageNumber, int pageSize, CancellationToken cancellationToken = default);
+    Task<GeneralResult<UnreadCountDto>> GetUnreadCountAsync(Guid tenantId, CancellationToken cancellationToken = default);
+    Task<GeneralResult<ConversationDetailsDto>> GetConversationAsync(Guid tenantId, Guid conversationId, CancellationToken cancellationToken = default);
+    Task<GeneralResult<CursorPage<MessageDto>>> GetMessagesAsync(Guid tenantId, Guid conversationId, string? before, int pageSize, CancellationToken cancellationToken = default);
+    Task<GeneralResult<ConversationReadDto>> MarkReadAsync(Guid tenantId, Guid conversationId, CancellationToken cancellationToken = default);
+}

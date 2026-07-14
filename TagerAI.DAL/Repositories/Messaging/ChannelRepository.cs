@@ -13,23 +13,30 @@ public class ChannelRepository : IChannelRepository
         _context = context;
     }
 
-    public async Task<Channel?> GetByIdAsync(Guid tenantId, Guid channelId)
+    public async Task<Channel?> GetByIdAsync(
+        Guid tenantId,
+        Guid channelId,
+        CancellationToken cancellationToken = default)
     {
         return await _context.Channels
-            .FirstOrDefaultAsync(channel => channel.TenantId == tenantId && channel.Id == channelId);
+            .FirstOrDefaultAsync(
+                channel => channel.TenantId == tenantId && channel.Id == channelId,
+                cancellationToken);
     }
 
-    public async Task<Channel?> GetByExternalAccountIdGloballyAsync(string channelType, string externalAccountId)
+    public async Task<Channel?> GetByExternalAccountIdGloballyAsync(
+        string channelType,
+        string externalAccountId,
+        CancellationToken cancellationToken = default)
     {
-        // Intentional cross-tenant lookup for webhook ingestion only. The webhook payload
-        // carries the external account ID, and this query discovers the tenant from it.
+        // Intentional cross-tenant lookup for webhook routing and OAuth ownership checks.
         return await _context.Channels
             .IgnoreQueryFilters()
             .Where(channel =>
                 channel.Type == channelType &&
                 channel.ExternalAccountId == externalAccountId &&
                 channel.DeletedAt == null)
-            .FirstOrDefaultAsync();
+            .SingleOrDefaultAsync(cancellationToken);
     }
 
     public async Task<Channel?> GetByExternalAccountAsync(Guid tenantId, string channelType, string externalAccountId)
@@ -46,6 +53,26 @@ public class ChannelRepository : IChannelRepository
         return await _context.Channels
             .Where(channel => channel.TenantId == tenantId)
             .ToListAsync();
+    }
+
+    public Task<List<Channel>> GetExpiringGloballyAsync(DateTimeOffset expiresBefore, CancellationToken cancellationToken = default)
+    {
+        return _context.Channels
+            .IgnoreQueryFilters()
+            .Where(channel =>
+                channel.DeletedAt == null &&
+                channel.Status == Data.Models.Messaging.Enums.ChannelStatuses.Connected &&
+                channel.TokenExpiresAt != null &&
+                channel.TokenExpiresAt <= expiresBefore)
+            .ToListAsync(cancellationToken);
+    }
+
+    public Task<List<Channel>> GetLegacyTokenChannelsGloballyAsync(CancellationToken cancellationToken = default)
+    {
+        return _context.Channels
+            .IgnoreQueryFilters()
+            .Where(channel => channel.DeletedAt == null && channel.Status == Data.Models.Messaging.Enums.ChannelStatuses.Connected && !channel.AccessToken.StartsWith("v1."))
+            .ToListAsync(cancellationToken);
     }
 
     public async Task<Channel> CreateAsync(Channel channel)

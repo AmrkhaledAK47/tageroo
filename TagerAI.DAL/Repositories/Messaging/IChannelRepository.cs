@@ -14,11 +14,13 @@ public interface IChannelRepository
 
     /// <summary>
     /// Finds a channel by type and external account ID across ALL tenants.
-    /// Intentional cross-tenant query - used exclusively by webhook ingestion
-    /// to resolve tenantId from the payload before tenant context is established.
-    /// Do NOT use this method anywhere else in the codebase.
+    /// Intentional cross-tenant query used only by trusted infrastructure flows:
+    /// webhook tenant resolution and OAuth channel ownership validation.
     /// </summary>
-    Task<Channel?> GetByExternalAccountIdGloballyAsync(string channelType, string externalAccountId);
+    Task<Channel?> GetByExternalAccountIdGloballyAsync(
+        string channelType,
+        string externalAccountId,
+        CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets a channel by its external platform account identifier within the specified tenant.

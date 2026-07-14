@@ -24,17 +24,19 @@ public class ChannelRepository : IChannelRepository
                 cancellationToken);
     }
 
-    public async Task<Channel?> GetByExternalAccountIdGloballyAsync(string channelType, string externalAccountId)
+    public async Task<Channel?> GetByExternalAccountIdGloballyAsync(
+        string channelType,
+        string externalAccountId,
+        CancellationToken cancellationToken = default)
     {
-        // Intentional cross-tenant lookup for webhook ingestion only. The webhook payload
-        // carries the external account ID, and this query discovers the tenant from it.
+        // Intentional cross-tenant lookup for webhook routing and OAuth ownership checks.
         return await _context.Channels
             .IgnoreQueryFilters()
             .Where(channel =>
                 channel.Type == channelType &&
                 channel.ExternalAccountId == externalAccountId &&
                 channel.DeletedAt == null)
-            .FirstOrDefaultAsync();
+            .SingleOrDefaultAsync(cancellationToken);
     }
 
     public async Task<Channel?> GetByExternalAccountAsync(Guid tenantId, string channelType, string externalAccountId)

@@ -930,9 +930,10 @@ namespace TagerAI.DAL.Migrations
                     b.HasIndex("UpdatedBy")
                         .HasDatabaseName("ix_channels_updated_by");
 
-                    b.HasIndex("TenantId", "Type", "ExternalAccountId")
+                    b.HasIndex("Type", "ExternalAccountId")
                         .IsUnique()
-                        .HasDatabaseName("IX_channels_tenant_type_external_account");
+                        .HasDatabaseName("UX_channels_type_external_account_active")
+                        .HasFilter("deleted_at IS NULL");
 
                     b.ToTable("channels", (string)null);
 

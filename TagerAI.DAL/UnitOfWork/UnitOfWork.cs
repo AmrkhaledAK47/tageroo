@@ -1,5 +1,8 @@
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using TagerAI.DAL.Data.Context;
 using TagerAI.DAL.Data.Models;
+using TagerAI.DAL.Exceptions;
 using TagerAI.DAL.Repositories.Customers;
 using TagerAI.DAL.Repositories.GenericRepository;
 using TagerAI.DAL.Repositories.Messaging;
@@ -54,9 +57,21 @@ public class UnitOfWork : IUnitOfWork
 
     public IGenericRepository<OrderStatusHistory> OrderStatusHistories { get; }
 
-    public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    public async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
-        return _context.SaveChangesAsync(cancellationToken);
+        try
+        {
+            return await _context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (
+            exception.InnerException is PostgresException
+            {
+                SqlState: PostgresErrorCodes.UniqueViolation,
+                ConstraintName: "UX_channels_type_external_account_active"
+            })
+        {
+            throw new ChannelExternalAccountConflictException(exception);
+        }
     }
 
     public async Task<T> ExecuteInTransactionAsync<T>(

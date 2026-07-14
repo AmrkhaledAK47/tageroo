@@ -24,7 +24,10 @@ public class ChannelConfiguration : IEntityTypeConfiguration<Channel>
         builder.Property(channel => channel.DeletedAt).HasColumnName("deleted_at").HasColumnType("timestamp with time zone");
         builder.ConfigureAudit();
         builder.HasIndex(channel => channel.TenantId).HasDatabaseName("IX_channels_tenant_id");
-        builder.HasIndex(channel => new { channel.TenantId, channel.Type, channel.ExternalAccountId }).IsUnique().HasDatabaseName("IX_channels_tenant_type_external_account");
+        builder.HasIndex(channel => new { channel.Type, channel.ExternalAccountId })
+            .IsUnique()
+            .HasFilter("deleted_at IS NULL")
+            .HasDatabaseName("UX_channels_type_external_account_active");
         builder.HasOne(channel => channel.Tenant).WithMany(tenant => tenant.Channels).HasForeignKey(channel => channel.TenantId).OnDelete(DeleteBehavior.Cascade);
         builder.HasQueryFilter("SoftDelete", channel => channel.DeletedAt == null);
         builder.HasData(ChannelSeed.Data);

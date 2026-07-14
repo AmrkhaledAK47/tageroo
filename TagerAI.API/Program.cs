@@ -49,6 +49,10 @@ public class Program
         var jwtSettings = builder.Configuration.GetSection("JwtSettings");
         var secretKey = jwtSettings["SecretKey"]
             ?? throw new InvalidOperationException("JwtSettings:SecretKey was not found.");
+        if (string.IsNullOrWhiteSpace(secretKey) || Encoding.UTF8.GetByteCount(secretKey) < 32)
+        {
+            throw new InvalidOperationException("JwtSettings:SecretKey must contain at least 32 bytes.");
+        }
 
         builder.Services
     .AddAuthentication(options =>
@@ -142,10 +146,21 @@ public class Program
 
         builder.Services.AddCors(options =>
         {
+            var allowedOrigins = builder.Configuration
+                .GetSection("Cors:AllowedOrigins")
+                .Get<string[]>()?
+                .Where(origin => !string.IsNullOrWhiteSpace(origin))
+                .ToArray() ?? [];
+
+            if (allowedOrigins.Length == 0)
+            {
+                throw new InvalidOperationException("At least one Cors:AllowedOrigins entry must be configured.");
+            }
+
             options.AddPolicy("AllowAngular", policy =>
             {
                 policy
-                    .WithOrigins("http://localhost:4200")
+                    .WithOrigins(allowedOrigins)
                     .AllowAnyHeader()
                     .AllowAnyMethod()
                     .AllowCredentials();
@@ -169,13 +184,17 @@ public class Program
         app.UseCurrentTenant();
         app.UseAuthorization();
 
-        using (var scope = app.Services.CreateScope())
+        if (app.Configuration.GetValue<bool>("Database:ApplyMigrationsOnStartup"))
         {
+            using var scope = app.Services.CreateScope();
             var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             dbContext.Database.Migrate();
         }
-        
-        SeedDataProvider.SeedAsync(app.Services).GetAwaiter().GetResult();
+
+        if (app.Configuration.GetValue<bool>("SeedData:Enabled"))
+        {
+            SeedDataProvider.SeedAsync(app.Services).GetAwaiter().GetResult();
+        }
 
         app.MapControllers();
         app.MapHub<InboxHub>("/hubs/inbox");

@@ -9,6 +9,7 @@ using TagerAI.Common.GeneralResult;
 using TagerAI.Common.Tenancy;
 using TagerAI.DAL.Data.Models;
 using TagerAI.DAL.Data.Models.Messaging.Enums;
+using TagerAI.DAL.Exceptions;
 using TagerAI.DAL.Repositories.Messaging;
 using TagerAI.DAL.UnitOfWork;
 
@@ -79,9 +80,26 @@ public sealed class InstagramConnectionService : IInstagramConnectionService
         {
             var token = await _oauthClient.ExchangeCodeAsync(code, cancellationToken);
             var account = await _graphApiClient.GetAccountAsync(token.AccessToken, cancellationToken);
+            var existingChannel = await _unitOfWork.Channels.GetByExternalAccountIdGloballyAsync(
+                Provider,
+                account.Id,
+                cancellationToken);
+
+            if (existingChannel is not null && existingChannel.TenantId != storedState.TenantId)
+            {
+                _logger.LogWarning(
+                    "Instagram account {InstagramAccountId} is already connected to another tenant; connection rejected for tenant {TenantId}",
+                    account.Id,
+                    storedState.TenantId);
+                return (false, AddResult(redirectBase, "error", "instagram_account_already_connected"));
+            }
+
             await _graphApiClient.SubscribeToWebhooksAsync(account.Id, token.AccessToken, cancellationToken);
             using var tenantScope = _tenantAccessor.UseTenant(storedState.TenantId, storedState.UserId);
-            var channel = await _unitOfWork.Channels.GetByExternalAccountAsync(storedState.TenantId, Provider, account.Id);
+            var channel = existingChannel ?? await _unitOfWork.Channels.GetByExternalAccountAsync(
+                storedState.TenantId,
+                Provider,
+                account.Id);
             var now = DateTimeOffset.UtcNow;
 
             if (channel is null)
@@ -111,6 +129,14 @@ public sealed class InstagramConnectionService : IInstagramConnectionService
                 account.Id,
                 storedState.TenantId);
             return (true, AddResult(redirectBase, "connected", null));
+        }
+        catch (ChannelExternalAccountConflictException exception)
+        {
+            _logger.LogWarning(
+                exception,
+                "Instagram channel connection rejected because its external account is already active for another tenant; tenant {TenantId}",
+                storedState.TenantId);
+            return (false, AddResult(redirectBase, "error", "instagram_account_already_connected"));
         }
         catch (Exception exception)
         {

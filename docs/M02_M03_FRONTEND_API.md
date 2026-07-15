@@ -106,7 +106,11 @@ export interface ConversationSummary {
   customerId: Guid;
   customerName: string | null;
   customerHandle: string | null;
+  channelId: Guid;
   channelType: string;
+  channelDisplayName: string;
+  channelExternalAccountId: string;
+  channelStatus: ChannelStatus;
   lastMessagePreview: string | null;
   lastMessageAt: IsoDateTime | null;
   unreadCount: number;
@@ -122,6 +126,8 @@ export interface ConversationDetails {
   customerLastActiveAt: IsoDateTime | null;
   channelId: Guid;
   channelType: string;
+  channelDisplayName: string;
+  channelExternalAccountId: string;
   channelStatus: ChannelStatus;
   unreadCount: number;
   status: ConversationStatus;
@@ -145,11 +151,15 @@ export interface Message {
 
 export interface UnreadCount {
   totalUnreadCount: number;
+  channelId: Guid | null;
+  channelUnreadCount: number;
 }
 
 export interface ConversationRead {
   conversationId: Guid;
+  channelId: Guid;
   totalUnreadCount: number;
+  channelUnreadCount: number;
 }
 ```
 
@@ -160,7 +170,7 @@ For display, use `customerName`, then `customerHandle`, then a neutral fallback 
 ### 3.1 List conversations
 
 ```http
-GET /api/conversations?pageNumber=1&pageSize=25
+GET /api/conversations?channelId={optionalChannelId}&pageNumber=1&pageSize=25
 ```
 
 Rules:
@@ -168,6 +178,8 @@ Rules:
 - Defaults: `pageNumber=1`, `pageSize=25`.
 - `pageNumber` values below 1 become 1.
 - `pageSize` is clamped to 1 through 100.
+- Omit `channelId` to return conversations from every channel in the active tenant.
+- Supply `channelId` to return only that tenant-owned channel. A foreign or missing channel returns `404` with code `ChannelNotFound`.
 - Results are ordered by `lastMessageAt DESC`, then conversation ID descending.
 - This is numbered pagination, not cursor pagination.
 
@@ -183,7 +195,11 @@ Response: `GeneralResult<PaginatedList<ConversationSummary>>`
         "customerId": "445184b5-5de7-4812-9e3d-f6069408e63c",
         "customerName": "Mariam",
         "customerHandle": "17890000123456789",
+        "channelId": "8bc04bac-e271-40ec-a2b1-45645b3320a5",
         "channelType": "instagram",
+        "channelDisplayName": "tagerai_cairo",
+        "channelExternalAccountId": "17841400000000000",
+        "channelStatus": "connected",
         "lastMessagePreview": "Is the blue jacket available?",
         "lastMessageAt": "2026-07-14T12:40:31.103Z",
         "unreadCount": 2,
@@ -204,10 +220,10 @@ Response: `GeneralResult<PaginatedList<ConversationSummary>>`
 
 Because realtime events can reorder the list while later pages are loading, merge conversations by `id`; never concatenate pages without deduplication.
 
-### 3.2 Get total unread count
+### 3.2 Get unread counts
 
 ```http
-GET /api/conversations/unread-count
+GET /api/conversations/unread-count?channelId={optionalChannelId}
 ```
 
 Response: `GeneralResult<UnreadCount>`
@@ -215,12 +231,16 @@ Response: `GeneralResult<UnreadCount>`
 ```json
 {
   "success": true,
-  "data": { "totalUnreadCount": 7 },
+  "data": {
+    "totalUnreadCount": 7,
+    "channelId": "8bc04bac-e271-40ec-a2b1-45645b3320a5",
+    "channelUnreadCount": 3
+  },
   "errors": []
 }
 ```
 
-The total is the sum of unread counts across all visible conversations for the active tenant.
+`totalUnreadCount` is always tenant-wide. `channelUnreadCount` is scoped to the requested tenant-owned channel. When `channelId` is omitted, `channelId` is `null` and both counts are equal. A foreign or missing channel returns the safe `ChannelNotFound` response.
 
 ### 3.3 Get conversation header
 
@@ -241,6 +261,8 @@ Response: `GeneralResult<ConversationDetails>`
     "customerLastActiveAt": "2026-07-14T12:40:31.103Z",
     "channelId": "8bc04bac-e271-40ec-a2b1-45645b3320a5",
     "channelType": "instagram",
+    "channelDisplayName": "tagerai_cairo",
+    "channelExternalAccountId": "17841400000000000",
     "channelStatus": "connected",
     "unreadCount": 2,
     "status": "open",
@@ -268,7 +290,9 @@ Response: `GeneralResult<ConversationRead>`
   "success": true,
   "data": {
     "conversationId": "b3ca0451-7bc2-47bc-b602-118e1647bb2e",
-    "totalUnreadCount": 5
+    "channelId": "8bc04bac-e271-40ec-a2b1-45645b3320a5",
+    "totalUnreadCount": 5,
+    "channelUnreadCount": 2
   },
   "errors": []
 }
@@ -278,6 +302,7 @@ On success:
 
 - Local unread count is already zero and can be updated immediately in the UI.
 - `totalUnreadCount` is authoritative for the tenant badge.
+- `channelUnreadCount` is authoritative for the matching channel filter.
 - Instagram `mark_seen` is queued durably and happens asynchronously.
 - Instagram failure does not roll back the local read action.
 - Repeated calls are safe; an active external `mark_seen` action is deduplicated.
@@ -447,13 +472,16 @@ export interface Channel {
   id: Guid;
   type: string;
   externalAccountId: string;
+  displayName: string;
   status: ChannelStatus;
   tokenExpiresAt: IsoDateTime | null;
   createdAt: IsoDateTime;
 }
 ```
 
-Disable message sending and show a reconnect action when the conversation channel is not `connected`.
+`displayName` contains provider metadata such as the Instagram username and falls back to `externalAccountId`, so it is always safe to display. A tenant may have multiple accounts of the same provider type. Render each account independently and always keep a separate Add Instagram account action.
+
+Disable message sending and show a reconnect action only when the open conversation's own channel is not `connected`. Another unhealthy account must not disable a healthy conversation.
 
 ### 5.2 Start Instagram connection
 
@@ -531,6 +559,7 @@ export interface ReceiveMessageEvent {
   message: Message;
   conversation: ConversationSummary;
   totalUnreadCount: number;
+  channelUnreadCount: number;
 }
 ```
 
@@ -541,6 +570,8 @@ This event is emitted for persisted inbound messages and for outbound send resul
 - Upsert the conversation summary by `conversation.id`.
 - Re-sort the inbox by `lastMessageAt DESC`.
 - Replace the global unread badge with `totalUnreadCount`.
+- Replace the matching channel badge with `channelUnreadCount`.
+- When a channel filter is active, insert/reorder the conversation only if `conversation.channelId` matches. Events from other channels still update the tenant-wide total.
 - Do not increment counts locally when an authoritative total is provided.
 
 ### 6.2 `MessageStatusChanged`
@@ -549,6 +580,7 @@ This event is emitted for persisted inbound messages and for outbound send resul
 export interface MessageStatusChangedEvent {
   messageId: Guid;
   conversationId: Guid;
+  channelId: Guid;
   deliveryStatus: DeliveryStatus;
   changedAt: IsoDateTime;
 }
@@ -569,11 +601,13 @@ Payload is `ConversationRead`:
 ```json
 {
   "conversationId": "b3ca0451-7bc2-47bc-b602-118e1647bb2e",
-  "totalUnreadCount": 5
+  "channelId": "8bc04bac-e271-40ec-a2b1-45645b3320a5",
+  "totalUnreadCount": 5,
+  "channelUnreadCount": 2
 }
 ```
 
-Set that conversation's unread count to zero and replace the global unread total. This keeps multiple browser tabs synchronized.
+Set that conversation's unread count to zero, replace the global unread total, and replace the matching channel unread total. This keeps filters and multiple browser tabs synchronized.
 
 ### 6.4 `ChannelStatusChanged`
 
@@ -591,9 +625,9 @@ Update cached channel state and any open conversation using that channel. Disabl
 The backend currently uses in-memory SignalR and does not replay missed events. After `onreconnected`:
 
 1. Reload the first conversation page.
-2. Reload total unread count.
+2. Reload tenant-wide and selected-channel unread counts.
 3. If a chat is open, reload its details and newest message page.
-4. Merge by IDs to preserve unsent optimistic rows.
+4. Refresh channels and merge by IDs to preserve unsent optimistic rows.
 
 The deployment must remain single-instance until a Redis backplane is introduced.
 
@@ -602,7 +636,7 @@ The deployment must remain single-instance until a Redis backplane is introduced
 ### Inbox startup
 
 1. Start the authenticated SignalR connection and register handlers.
-2. In parallel, request conversation page 1, unread count, and channels.
+2. In parallel, request conversation page 1, unread counts, and channels. Pass the selected `channelId` to both Inbox requests.
 3. Merge REST results with any events received during initial loading.
 4. Use entity maps keyed by GUID, then derive ordered arrays for rendering.
 
@@ -624,7 +658,7 @@ The deployment must remain single-instance until a Redis backplane is introduced
 ### Realtime while viewing a chat
 
 - Append/upsert a `ReceiveMessage` only when its conversation matches the open chat.
-- Still update the inbox summary and total unread count for every event.
+- Still update the tenant unread total for every event. Update the filtered list and channel count only when the event belongs to the selected channel.
 - Mark the conversation read only when the route is active and the document is visible; avoid read requests from hidden tabs.
 
 ## 8. HTTP Error Handling

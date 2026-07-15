@@ -31,7 +31,7 @@ public class ConversationService : IConversationService
         if (!string.IsNullOrWhiteSpace(dto.ThreadId))
         {
             conversation = await _unitOfWork.Conversations
-                .GetByInstagramThreadIdAsync(tenantId, dto.ThreadId);
+                .GetByInstagramThreadIdAsync(tenantId, channelId, dto.ThreadId);
         }
 
         if (conversation is null)

@@ -296,20 +296,23 @@ AD-02, AD-03, AD-04, AD-05.
 
 #### 📋 IMPLEMENTATION NOTES
 - Must have at least one real test Instagram account with DMs before acceptance testing.
-- **Phase 1 scope boundary:** Do NOT implement search, filter, or AI tagging here — those are M-05 and M-04 in Phase 2.
+- **Phase 1 scope boundary:** Implement only the provider-account selector required by the unified Inbox. Search, tag, assignment, and multi-select filters remain M-05/M-04 Phase 2 work.
 
 #### 🟢 ENABLES
 M-03, M-04 (Phase 2).
 
 #### ✅ Acceptance Criteria
-- [ ] Merchant sees list of all conversations from their connected Instagram account
-- [ ] Each row shows: customer name (or Instagram handle), last message preview (max 60 chars), relative timestamp ("2m ago")
+- [ ] Merchant sees one unified list containing conversations from every connected Instagram account in the tenant
+- [ ] Inbox defaults to All channels and can filter by one tenant-owned provider account using a URL-backed `channelId`
+- [ ] Each row shows: customer name (or Instagram handle), channel display name/provider badge, last message preview (max 60 chars), relative timestamp ("2m ago")
 - [ ] Unread conversations visually distinct: bold text + unread count badge
-- [ ] Total unread count displayed in navigation sidebar
+- [ ] Tenant-wide unread count remains in navigation; the selected account shows its authoritative filtered unread count
 - [ ] List sorted by most recent message, descending
 - [ ] Clicking conversation navigates to message thread (M-03)
 - [ ] New incoming message causes conversation to bubble to top without page refresh (real-time via SignalR, set up in SYS-03)
-- [ ] Phase 1: No tags, no AI indicators, no filter bar — list only
+- [ ] Realtime from another account updates the tenant unread total without inserting into a mismatched filtered list
+- [ ] Historical conversations remain visible for unhealthy accounts; sending is disabled only for the open conversation's own unavailable channel
+- [ ] Phase 1: No tags, AI indicators, assignment filter, or multi-select channel filter
 
 ---
 
@@ -333,6 +336,7 @@ M-11 (order confirmations sent via chat), AI-06 (Phase 2 reply suggestions displ
 - [ ] Message sent via Instagram API → delivery confirmed → status: Sent → Delivered → Read
 - [ ] Incoming customer message appears in thread within 2 seconds (SignalR push from SYS-03)
 - [ ] Customer's last active timestamp shown at top of thread
+- [ ] Chat header identifies the exact provider account and outbound send/retry/seen always use `Conversation.ChannelId`
 - [ ] All messages scoped to current merchant's tenant — cross-tenant messages never visible
 - [ ] Instagram API send failure: message marked "Failed", retry option shown
 - [ ] Phase 1: No AI suggestion panel, no reply draft, no extraction sidebar

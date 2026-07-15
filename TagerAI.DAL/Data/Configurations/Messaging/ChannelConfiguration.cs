@@ -17,6 +17,7 @@ public class ChannelConfiguration : IEntityTypeConfiguration<Channel>
         builder.Property(channel => channel.TenantId).HasColumnName("tenant_id").IsRequired();
         builder.Property(channel => channel.Type).HasColumnName("type").HasMaxLength(50).IsRequired();
         builder.Property(channel => channel.ExternalAccountId).HasColumnName("external_account_id").HasMaxLength(255).IsRequired();
+        builder.Property(channel => channel.DisplayName).HasColumnName("display_name").HasMaxLength(255);
         builder.Property(channel => channel.AccessToken).HasColumnName("access_token").HasColumnType("text").IsRequired();
         builder.Property(channel => channel.RefreshToken).HasColumnName("refresh_token").HasColumnType("text");
         builder.Property(channel => channel.TokenExpiresAt).HasColumnName("token_expires_at").HasColumnType("timestamp with time zone");

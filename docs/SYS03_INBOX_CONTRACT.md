@@ -8,11 +8,11 @@ All authenticated routes require a JWT containing `tenant_id` and return `Genera
 
 | Method | Route | Purpose |
 |---|---|---|
-| GET | `/api/channels` | Connected channel status and token expiry |
+| GET | `/api/channels` | Every tenant channel with display identity, status, and token expiry |
 | POST | `/api/channels/instagram/connect` | Create one-time OAuth state and return the Instagram authorization URL |
 | GET | `/api/channels/instagram/callback` | Public Instagram OAuth callback |
-| GET | `/api/conversations?pageNumber=1&pageSize=25` | Recent tenant conversations |
-| GET | `/api/conversations/unread-count` | Total tenant unread count |
+| GET | `/api/conversations?channelId={optional}&pageNumber=1&pageSize=25` | Recent tenant conversations across all or one tenant-owned channel |
+| GET | `/api/conversations/unread-count?channelId={optional}` | Tenant-wide and selected-channel unread counts |
 | GET | `/api/conversations/{id}` | Conversation and customer header |
 | GET | `/api/conversations/{id}/messages?before={cursor}&pageSize=50` | Cursor-paginated message history |
 | PUT | `/api/conversations/{id}/read` | Reset conversation unread count |
@@ -31,14 +31,14 @@ The server derives the group from the authenticated `tenant_id`; clients cannot 
 
 | Event | Payload |
 |---|---|
-| `ReceiveMessage` | `ReceiveMessageEventDto`: message, updated conversation summary, total unread count |
-| `MessageStatusChanged` | Message ID, conversation ID, delivery status, change timestamp |
-| `ConversationRead` | Conversation ID and updated total unread count |
+| `ReceiveMessage` | Message, channel-enriched conversation summary, tenant unread total, channel unread total |
+| `MessageStatusChanged` | Message ID, conversation ID, channel ID, delivery status, change timestamp |
+| `ConversationRead` | Conversation ID, channel ID, tenant unread total, channel unread total |
 | `ChannelStatusChanged` | Channel ID and connection status |
 
 ## Deferred Work
 
 - `SYS03-TECH-01`: Redis backplane before multi-instance deployment.
-- `SYS03-TEST-01`: Automated unit and PostgreSQL/SignalR integration tests.
+- Expanded end-to-end SignalR transport tests remain desirable; PostgreSQL multi-account REST/repository integration coverage is included in `TagerAI.API.IntegrationTests`.
 - `SYS03-SEC-01`: Rotate the Meta credential that previously existed in tracked configuration.
 - `SYS03-META-01`: Production smoke test after Meta review and permission approval.

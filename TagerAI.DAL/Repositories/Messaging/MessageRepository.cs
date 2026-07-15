@@ -83,9 +83,18 @@ public class MessageRepository : IMessageRepository
         return _context.Messages.AsNoTracking().FirstOrDefaultAsync(message => message.TenantId == tenantId && message.ClientMessageId == clientMessageId, cancellationToken);
     }
 
-    public Task<Message?> GetByChannelMessageIdAsync(Guid tenantId, string channelMessageId, CancellationToken cancellationToken = default)
+    public Task<Message?> GetByChannelMessageIdAsync(
+        Guid tenantId,
+        Guid channelId,
+        string channelMessageId,
+        CancellationToken cancellationToken = default)
     {
-        return _context.Messages.FirstOrDefaultAsync(message => message.TenantId == tenantId && message.ChannelMessageId == channelMessageId, cancellationToken);
+        return _context.Messages.FirstOrDefaultAsync(
+            message =>
+                message.TenantId == tenantId &&
+                message.Conversation.ChannelId == channelId &&
+                message.ChannelMessageId == channelMessageId,
+            cancellationToken);
     }
 
     public Task<List<Message>> GetAgentMessagesBeforeAsync(Guid tenantId, Guid conversationId, DateTimeOffset timestamp, CancellationToken cancellationToken = default)

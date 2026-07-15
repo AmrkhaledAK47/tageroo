@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using System.Linq.Expressions;
 using TagerAI.Common.Tenancy;
 using TagerAI.DAL.Data.Models;
+using TagerAI.DAL.Data.Models.Invitation;
 
 namespace TagerAI.DAL.Data.Context;
 
@@ -75,6 +76,9 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
     public DbSet<OrderStatusHistory> OrderStatusHistories => Set<OrderStatusHistory>();
 
     public DbSet<Notification> Notifications => Set<Notification>();
+
+
+    public DbSet<Invitation> Invitations => Set<Invitation>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

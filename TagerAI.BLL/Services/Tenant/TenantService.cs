@@ -208,4 +208,23 @@ public class TenantService : ITenantService
             }
         });
     }
+
+    public async Task AddUserToTenantAsync(Guid userId, Guid tenantId, string Role)
+    {
+        var now = DateTimeOffset.UtcNow;
+
+        var membership = new TenantMembership
+        {
+            Id = Guid.NewGuid(),
+            TenantId = tenantId,
+            UserId = userId,
+            Role = Role,
+            Status = MembershipStatuses.Active,
+            CreatedAt = now,
+            UpdatedAt = now
+        };
+
+        await _unitOfWork.TenantMemberships.AddAsync(membership);
+        await _unitOfWork.SaveChangesAsync();
+    }
 }

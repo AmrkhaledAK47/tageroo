@@ -71,6 +71,16 @@ namespace TagerAI.BLL.Services.Email
             await smtp.DisconnectAsync(true);
         }
 
+
+        // This Code Written For Email Inviation BY (Youssef)
+        public async Task SendEmailForInvitationAsync(string toEmail, string Token)
+        {
+            // for dev only
+            Console.WriteLine($"https://localhost:7037/api/Invitation/accept?Token={Token}");
+            await Task.CompletedTask;
+        }
+
+        //private readonly IConfiguration _configuration;
         public async Task SendEmailConfirmationAsync(
        string toEmail,
        string userName,
@@ -127,5 +137,7 @@ namespace TagerAI.BLL.Services.Email
             await smtp.SendAsync(message);
             await smtp.DisconnectAsync(true);
         }
+
+        
     }
-    }
+}

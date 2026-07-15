@@ -8,6 +8,8 @@ namespace TagerAI.BLL.Services.Email
     {
         Task SendPasswordResetEmailAsync(string toEmail, string userName, string resetToken);
 
+        Task SendEmailForInvitationAsync(string toEmail, string Token);
+
         Task SendEmailConfirmationAsync(string toEmail, string userName, string confirmationToken,string userId);
 
     }

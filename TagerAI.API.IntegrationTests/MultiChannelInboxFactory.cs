@@ -36,6 +36,7 @@ internal sealed class MultiChannelInboxFactory(string connectionString)
                 ["Instagram:AppId"] = "test-app",
                 ["Instagram:AppSecret"] = "test-secret",
                 ["Instagram:GraphApiBaseUrl"] = "https://graph.example.test",
+                ["Instagram:LongLivedTokenUrl"] = "https://graph.example.test/access_token",
                 ["Instagram:CallbackUrl"] = "https://api.example.test/callback",
                 ["Instagram:FrontendCompletionUrl"] = "http://localhost/settings/channels",
                 ["Instagram:SubscribedWebhookFields:0"] = "messages",

@@ -12,8 +12,8 @@ using TagerAI.DAL.Data.Context;
 namespace TagerAI.DAL.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20260714001412_InitialData")]
-    partial class InitialData
+    [Migration("20260709051342_InitialCreate")]
+    partial class InitialCreate
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)

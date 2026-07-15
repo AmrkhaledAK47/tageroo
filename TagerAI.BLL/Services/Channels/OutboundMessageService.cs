@@ -173,17 +173,22 @@ public class OutboundMessageService : IOutboundMessageService
                 result.ErrorMessage);
         }
 
-        var totalUnread = await _unitOfWork.Conversations.GetTotalUnreadCountAsync(tenantId, cancellationToken);
+        var counts = await _unitOfWork.Conversations.GetUnreadCountsAsync(
+            tenantId,
+            channel.Id,
+            cancellationToken);
         await _hubService.SendReceiveMessageAsync(tenantId, new ReceiveMessageEventDto
         {
             Message = InboxMapper.ToMessage(message),
-            Conversation = InboxMapper.ToSummary(conversation),
-            TotalUnreadCount = totalUnread
+            Conversation = InboxMapper.ToSummary(conversation, channel),
+            TotalUnreadCount = counts.TotalUnreadCount,
+            ChannelUnreadCount = counts.ChannelUnreadCount
         }, cancellationToken);
         await _hubService.SendMessageStatusChangedAsync(tenantId, new MessageStatusChangedDto
         {
             MessageId = message.Id,
             ConversationId = conversation.Id,
+            ChannelId = channel.Id,
             DeliveryStatus = finalStatus,
             ChangedAt = DateTimeOffset.UtcNow
         }, cancellationToken);

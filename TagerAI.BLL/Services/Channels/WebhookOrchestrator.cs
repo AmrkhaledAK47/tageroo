@@ -68,12 +68,16 @@ public class WebhookOrchestrator : IWebhookOrchestrator
 
         try
         {
-            var totalUnread = await _unitOfWork.Conversations.GetTotalUnreadCountAsync(tenantId, cancellationToken);
+            var counts = await _unitOfWork.Conversations.GetUnreadCountsAsync(
+                tenantId,
+                channel.Id,
+                cancellationToken);
             await _inboxHubService.SendReceiveMessageAsync(tenantId, new ReceiveMessageEventDto
             {
                 Message = InboxMapper.ToMessage(message),
-                Conversation = InboxMapper.ToSummary(conversation),
-                TotalUnreadCount = totalUnread
+                Conversation = InboxMapper.ToSummary(conversation, channel),
+                TotalUnreadCount = counts.TotalUnreadCount,
+                ChannelUnreadCount = counts.ChannelUnreadCount
             }, cancellationToken);
         }
         catch (Exception exception)

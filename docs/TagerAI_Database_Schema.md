@@ -155,6 +155,7 @@ Represents an external social channel (e.g. an Instagram Business account) conne
 | tenant_id | UUID | NOT NULL, FK → tenants.id | The tenant who connected this channel |
 | type | VARCHAR(50) | NOT NULL | Channel type: `instagram`, `whatsapp`, `facebook` |
 | external_account_id | VARCHAR(255) | NOT NULL | The platform-specific account ID (e.g. Instagram Business Account ID) |
+| display_name | VARCHAR(255) | nullable | Provider account name, such as the Instagram username. APIs fall back to `external_account_id` when absent |
 | access_token | TEXT | NOT NULL | OAuth access token for API calls — encrypted at rest |
 | refresh_token | TEXT | nullable | OAuth refresh token — only present for channels that support token refresh |
 | token_expires_at | TIMESTAMPTZ | nullable | Expiry timestamp of the access token. Used by the token refresh background job to proactively refresh before expiry. Critical for Instagram's token lifecycle management |
@@ -166,12 +167,13 @@ Represents an external social channel (e.g. an Instagram Business account) conne
 | updated_by | UUID | nullable, FK → users.id | User who last updated the channel |
 
 **Constraints:**
-- UNIQUE(tenant_id, type, external_account_id) — a tenant cannot connect the same account twice.
+- Partial UNIQUE(type, external_account_id) WHERE deleted_at IS NULL — an active provider account can belong to only one tenant globally.
 
 **Notes:**
 - `token_expires_at` is populated for Instagram (tokens typically expire after 60 days). A background job checks daily for tokens expiring within 7 days and initiates a refresh.
 - `status = 'expired'` is set automatically when a refresh attempt fails. The merchant is notified to reconnect.
 - Access tokens and refresh tokens are AES-256 encrypted before storage.
+- A tenant may connect multiple accounts of the same provider type. `display_name` is synchronized idempotently from provider metadata; failures retain the external-ID display fallback and retry later.
 
 ---
 
@@ -639,11 +641,14 @@ The following indexes are required beyond primary keys for query performance:
 | Table | Index Columns | Reason |
 |---|---|---|
 | all tables | (tenant_id) | Base tenant isolation filter |
-| conversations | (tenant_id, status, last_message_at DESC) | Inbox list sort |
+| conversations | (tenant_id, status, last_message_at DESC) | General Inbox list sort |
+| conversations | (tenant_id, channel_id, last_message_at DESC, id DESC) | Account-filtered Inbox pagination |
+| conversations | UNIQUE (tenant_id, channel_id, instagram_thread_id) WHERE instagram_thread_id IS NOT NULL AND deleted_at IS NULL | Prevent duplicate active provider threads within one account |
 | conversations | (tenant_id, customer_id) | Customer conversation lookup |
 | conversations | (tenant_id, assigned_to) | Agent inbox filter |
 | messages | (conversation_id, created_at DESC) | Chat history load |
-| messages | (channel_message_id) | Webhook deduplication |
+| messages | (tenant_id, conversation_id, channel_message_id) | Webhook deduplication within a conversation |
+| messages | (tenant_id, channel_message_id) WHERE channel_message_id IS NOT NULL | Delivery-status lookup; channel isolation is enforced through the conversation join |
 | orders | (tenant_id, current_state) | Kanban board filter |
 | orders | (tenant_id, customer_id) | Customer order history |
 | orders | (tenant_id, order_number) | Order search |

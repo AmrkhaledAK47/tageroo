@@ -29,6 +29,9 @@ public class MessageConfiguration : IEntityTypeConfiguration<Message>
         builder.HasIndex(message => message.TenantId).HasDatabaseName("IX_messages_tenant_id");
         builder.HasIndex(message => new { message.TenantId, message.ConversationId, message.CreatedAt, message.Id }).IsDescending(false, false, true, true).HasDatabaseName("IX_messages_tenant_conversation_created_at_id");
         builder.HasIndex(message => new { message.TenantId, message.ConversationId, message.ChannelMessageId }).IsUnique().HasFilter("channel_message_id IS NOT NULL").HasDatabaseName("UX_messages_tenant_conversation_channel_message");
+        builder.HasIndex(message => new { message.TenantId, message.ChannelMessageId })
+            .HasFilter("channel_message_id IS NOT NULL")
+            .HasDatabaseName("IX_messages_tenant_channel_message");
         builder.HasIndex(message => new { message.TenantId, message.ClientMessageId }).IsUnique().HasFilter("client_message_id IS NOT NULL").HasDatabaseName("UX_messages_tenant_client_message");
         builder.HasOne(message => message.Tenant).WithMany().HasForeignKey(message => message.TenantId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne(message => message.Conversation).WithMany(conversation => conversation.Messages).HasForeignKey(message => message.ConversationId).OnDelete(DeleteBehavior.Cascade);

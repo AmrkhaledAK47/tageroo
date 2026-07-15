@@ -876,6 +876,11 @@ namespace TagerAI.DAL.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("deleted_at");
 
+                    b.Property<string>("DisplayName")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("display_name");
+
                     b.Property<string>("ExternalAccountId")
                         .IsRequired()
                         .HasMaxLength(255)
@@ -944,6 +949,7 @@ namespace TagerAI.DAL.Migrations
                             AccessToken = "fake_enc_access_token_a-channel",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 7, 1, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             CreatedBy = new Guid("f00463e9-99b1-8372-7075-1fb124154ff7"),
+                            DisplayName = "hanout_el_banat",
                             ExternalAccountId = "ig_hanout_el_banat",
                             RefreshToken = "fake_enc_refresh_token_a-channel",
                             Status = "connected",
@@ -959,6 +965,7 @@ namespace TagerAI.DAL.Migrations
                             AccessToken = "fake_enc_access_token_b-channel",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 7, 1, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             CreatedBy = new Guid("f00463e9-99b1-8372-7075-1fb124154ff7"),
+                            DisplayName = "cairo_street_lab",
                             ExternalAccountId = "ig_cairo_street_lab",
                             RefreshToken = "fake_enc_refresh_token_b-channel",
                             Status = "expired",
@@ -974,6 +981,7 @@ namespace TagerAI.DAL.Migrations
                             AccessToken = "fake_enc_access_token_c-channel",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 7, 1, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             CreatedBy = new Guid("f00463e9-99b1-8372-7075-1fb124154ff7"),
+                            DisplayName = "alex_accessories",
                             ExternalAccountId = "ig_alex_accessories",
                             RefreshToken = "fake_enc_refresh_token_c-channel",
                             Status = "disconnected",
@@ -989,6 +997,7 @@ namespace TagerAI.DAL.Migrations
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 7, 1, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             CreatedBy = new Guid("f00463e9-99b1-8372-7075-1fb124154ff7"),
                             DeletedAt = new DateTimeOffset(new DateTime(2026, 7, 6, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DisplayName = "hanout_backup_error",
                             ExternalAccountId = "ig_hanout_backup_error",
                             RefreshToken = "fake_enc_refresh_token_a-error-channel",
                             Status = "error",
@@ -1253,6 +1262,11 @@ namespace TagerAI.DAL.Migrations
                     b.HasIndex("TenantId", "CustomerId")
                         .HasDatabaseName("IX_conversations_tenant_customer");
 
+                    b.HasIndex("TenantId", "ChannelId", "InstagramThreadId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_conversations_tenant_channel_instagram_thread_active")
+                        .HasFilter("instagram_thread_id IS NOT NULL AND deleted_at IS NULL");
+
                     b.HasIndex("TenantId", "LastMessageAt", "Id")
                         .IsDescending(false, true, true)
                         .HasDatabaseName("IX_conversations_tenant_last_message_at_id");
@@ -1260,6 +1274,10 @@ namespace TagerAI.DAL.Migrations
                     b.HasIndex("TenantId", "Status", "LastMessageAt")
                         .IsDescending(false, false, true)
                         .HasDatabaseName("IX_conversations_tenant_status_last_message_at");
+
+                    b.HasIndex("TenantId", "ChannelId", "LastMessageAt", "Id")
+                        .IsDescending(false, false, true, true)
+                        .HasDatabaseName("IX_conversations_tenant_channel_last_message_at_id");
 
                     b.ToTable("conversations", (string)null);
 
@@ -2397,6 +2415,10 @@ namespace TagerAI.DAL.Migrations
 
                     b.HasIndex("TenantId")
                         .HasDatabaseName("IX_messages_tenant_id");
+
+                    b.HasIndex("TenantId", "ChannelMessageId")
+                        .HasDatabaseName("IX_messages_tenant_channel_message")
+                        .HasFilter("channel_message_id IS NOT NULL");
 
                     b.HasIndex("TenantId", "ClientMessageId")
                         .IsUnique()

@@ -12,9 +12,13 @@ public interface IConversationRepository
     Task<Conversation?> GetDetailsAsync(Guid tenantId, Guid conversationId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Gets a conversation by its Instagram thread identifier within the specified tenant.
+    /// Gets a conversation by its Instagram thread identifier on the specified tenant channel.
     /// </summary>
-    Task<Conversation?> GetByInstagramThreadIdAsync(Guid tenantId, string instagramThreadId);
+    Task<Conversation?> GetByInstagramThreadIdAsync(
+        Guid tenantId,
+        Guid channelId,
+        string instagramThreadId,
+        CancellationToken cancellationToken = default);
 
    
     /// <summary>
@@ -26,9 +30,17 @@ public interface IConversationRepository
     /// <summary>
     /// Gets a paged inbox for the specified tenant, ordered by most recent message first.
     /// </summary>
-    Task<(List<Conversation> Items, int TotalCount)> GetInboxAsync(Guid tenantId, int page, int pageSize, CancellationToken cancellationToken = default);
+    Task<(List<Conversation> Items, int TotalCount)> GetInboxAsync(
+        Guid tenantId,
+        Guid? channelId,
+        int page,
+        int pageSize,
+        CancellationToken cancellationToken = default);
 
-    Task<int> GetTotalUnreadCountAsync(Guid tenantId, CancellationToken cancellationToken = default);
+    Task<(int TotalUnreadCount, int ChannelUnreadCount)> GetUnreadCountsAsync(
+        Guid tenantId,
+        Guid? channelId,
+        CancellationToken cancellationToken = default);
 
     Task<bool> MarkReadAsync(Guid tenantId, Guid conversationId, CancellationToken cancellationToken = default);
 

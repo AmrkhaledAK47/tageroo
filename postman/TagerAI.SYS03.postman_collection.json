@@ -213,7 +213,11 @@
         "url": {
           "raw": "{{apiBaseUrl}}/conversations?pageNumber=1&pageSize=25",
           "host": ["{{apiBaseUrl}}"], "path": ["conversations"],
-          "query": [{ "key": "pageNumber", "value": "1" }, { "key": "pageSize", "value": "25" }]
+          "query": [
+            { "key": "channelId", "value": "{{channelId}}", "disabled": true, "description": "Enable to filter the unified Inbox to one tenant-owned channel." },
+            { "key": "pageNumber", "value": "1" },
+            { "key": "pageSize", "value": "25" }
+          ]
         }
       },
       "event": [{
@@ -228,7 +232,14 @@
       "name": "12 - Total unread count",
       "request": {
         "method": "GET",
-        "url": { "raw": "{{apiBaseUrl}}/conversations/unread-count", "host": ["{{apiBaseUrl}}"], "path": ["conversations", "unread-count"] }
+        "url": {
+          "raw": "{{apiBaseUrl}}/conversations/unread-count",
+          "host": ["{{apiBaseUrl}}"],
+          "path": ["conversations", "unread-count"],
+          "query": [
+            { "key": "channelId", "value": "{{channelId}}", "disabled": true, "description": "Enable to return this channel's unread count alongside the tenant-wide total." }
+          ]
+        }
       }
     },
     {

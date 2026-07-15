@@ -30,12 +30,18 @@ public class ConversationRepository : IConversationRepository
             .FirstOrDefaultAsync(conversation => conversation.TenantId == tenantId && conversation.Id == conversationId, cancellationToken);
     }
 
-    public async Task<Conversation?> GetByInstagramThreadIdAsync(Guid tenantId, string instagramThreadId)
+    public Task<Conversation?> GetByInstagramThreadIdAsync(
+        Guid tenantId,
+        Guid channelId,
+        string instagramThreadId,
+        CancellationToken cancellationToken = default)
     {
-        return await _context.Conversations
+        return _context.Conversations
             .FirstOrDefaultAsync(conversation =>
                 conversation.TenantId == tenantId &&
-                conversation.InstagramThreadId == instagramThreadId);
+                conversation.ChannelId == channelId &&
+                conversation.InstagramThreadId == instagramThreadId,
+                cancellationToken);
     }
 
     public async Task<Conversation?> GetByCustomerAndChannelAsync(Guid tenantId, Guid customerId, Guid channelId)
@@ -47,13 +53,24 @@ public class ConversationRepository : IConversationRepository
             .FirstOrDefaultAsync();
     }
 
-    public async Task<(List<Conversation> Items, int TotalCount)> GetInboxAsync(Guid tenantId, int page, int pageSize, CancellationToken cancellationToken = default)
+    public async Task<(List<Conversation> Items, int TotalCount)> GetInboxAsync(
+        Guid tenantId,
+        Guid? channelId,
+        int page,
+        int pageSize,
+        CancellationToken cancellationToken = default)
     {
         var skip = Math.Max(page - 1, 0) * pageSize;
         var query = _context.Conversations.AsNoTracking().Where(conversation => conversation.TenantId == tenantId);
+        if (channelId.HasValue)
+        {
+            query = query.Where(conversation => conversation.ChannelId == channelId.Value);
+        }
+
         var totalCount = await query.CountAsync(cancellationToken);
 
         var items = await query
+            .Include(conversation => conversation.Channel)
             .OrderByDescending(conversation => conversation.LastMessageAt)
             .ThenByDescending(conversation => conversation.Id)
             .Skip(skip)
@@ -63,11 +80,22 @@ public class ConversationRepository : IConversationRepository
         return (items, totalCount);
     }
 
-    public Task<int> GetTotalUnreadCountAsync(Guid tenantId, CancellationToken cancellationToken = default)
+    public async Task<(int TotalUnreadCount, int ChannelUnreadCount)> GetUnreadCountsAsync(
+        Guid tenantId,
+        Guid? channelId,
+        CancellationToken cancellationToken = default)
     {
-        return _context.Conversations
-            .Where(conversation => conversation.TenantId == tenantId)
+        var tenantConversations = _context.Conversations
+            .Where(conversation => conversation.TenantId == tenantId);
+        var totalUnreadCount = await tenantConversations
             .SumAsync(conversation => conversation.UnreadCount, cancellationToken);
+        var channelUnreadCount = channelId.HasValue
+            ? await tenantConversations
+                .Where(conversation => conversation.ChannelId == channelId.Value)
+                .SumAsync(conversation => conversation.UnreadCount, cancellationToken)
+            : totalUnreadCount;
+
+        return (totalUnreadCount, channelUnreadCount);
     }
 
     public async Task<bool> MarkReadAsync(Guid tenantId, Guid conversationId, CancellationToken cancellationToken = default)

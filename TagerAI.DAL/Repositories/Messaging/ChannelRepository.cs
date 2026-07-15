@@ -75,6 +75,18 @@ public class ChannelRepository : IChannelRepository
             .ToListAsync(cancellationToken);
     }
 
+    public Task<List<Channel>> GetMissingDisplayNameGloballyAsync(CancellationToken cancellationToken = default)
+    {
+        return _context.Channels
+            .IgnoreQueryFilters()
+            .Where(channel =>
+                channel.DeletedAt == null &&
+                channel.Status == Data.Models.Messaging.Enums.ChannelStatuses.Connected &&
+                channel.Type == Data.Models.Messaging.Enums.ChannelTypes.Instagram &&
+                (channel.DisplayName == null || channel.DisplayName == string.Empty))
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task<Channel> CreateAsync(Channel channel)
     {
         await _context.Channels.AddAsync(channel);

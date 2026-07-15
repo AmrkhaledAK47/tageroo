@@ -28,19 +28,30 @@ public class ConversationsController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetConversations([FromQuery] int pageNumber = 1, [FromQuery] int pageSize = 25, CancellationToken cancellationToken = default)
+    public async Task<IActionResult> GetConversations(
+        [FromQuery] Guid? channelId,
+        [FromQuery] int pageNumber = 1,
+        [FromQuery] int pageSize = 25,
+        CancellationToken cancellationToken = default)
     {
         var tenantId = User.GetTenantId();
         if (!tenantId.HasValue) return Unauthorized();
-        return Ok(await _inboxService.GetConversationsAsync(tenantId.Value, pageNumber, pageSize, cancellationToken));
+        var result = await _inboxService.GetConversationsAsync(
+            tenantId.Value,
+            channelId,
+            pageNumber,
+            pageSize,
+            cancellationToken);
+        return result.Success ? Ok(result) : NotFound(result);
     }
 
     [HttpGet("unread-count")]
-    public async Task<IActionResult> GetUnreadCount(CancellationToken cancellationToken)
+    public async Task<IActionResult> GetUnreadCount([FromQuery] Guid? channelId, CancellationToken cancellationToken)
     {
         var tenantId = User.GetTenantId();
         if (!tenantId.HasValue) return Unauthorized();
-        return Ok(await _inboxService.GetUnreadCountAsync(tenantId.Value, cancellationToken));
+        var result = await _inboxService.GetUnreadCountAsync(tenantId.Value, channelId, cancellationToken);
+        return result.Success ? Ok(result) : NotFound(result);
     }
 
     [HttpGet("{conversationId:guid}")]

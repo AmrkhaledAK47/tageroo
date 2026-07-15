@@ -15,18 +15,29 @@ public class InboxHubService : IInboxHubService
         _logger = logger;
     }
 
-    public async Task SendNewMessageAsync(Guid tenantId, NewMessageNotification notification)
+    public Task SendReceiveMessageAsync(Guid tenantId, ReceiveMessageEventDto notification, CancellationToken cancellationToken = default)
+        => SendAsync(tenantId, "ReceiveMessage", notification, cancellationToken);
+
+    public Task SendMessageStatusChangedAsync(Guid tenantId, MessageStatusChangedDto notification, CancellationToken cancellationToken = default)
+        => SendAsync(tenantId, "MessageStatusChanged", notification, cancellationToken);
+
+    public Task SendConversationReadAsync(Guid tenantId, ConversationReadDto notification, CancellationToken cancellationToken = default)
+        => SendAsync(tenantId, "ConversationRead", notification, cancellationToken);
+
+    public Task SendChannelStatusChangedAsync(Guid tenantId, ChannelStatusChangedDto notification, CancellationToken cancellationToken = default)
+        => SendAsync(tenantId, "ChannelStatusChanged", notification, cancellationToken);
+
+    private async Task SendAsync<T>(Guid tenantId, string eventName, T notification, CancellationToken cancellationToken)
     {
         var groupName = InboxHubGroups.ForTenant(tenantId);
 
         await _hubContext.Clients
             .Group(groupName)
-            .SendAsync("ReceiveMessage", notification);
+            .SendAsync(eventName, notification, cancellationToken);
 
         _logger.LogInformation(
-            "SignalR push sent to group {GroupName}. ConversationId: {ConversationId}, MessageId: {MessageId}",
-            groupName,
-            notification.ConversationId,
-            notification.MessageId);
+            "SignalR event {EventName} sent to group {GroupName}",
+            eventName,
+            groupName);
     }
 }

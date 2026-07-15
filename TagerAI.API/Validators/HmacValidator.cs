@@ -30,19 +30,14 @@ public class HmacValidator : IHmacValidator
 
     public async Task<(bool IsValid, string RawBody)> ValidateAsync(HttpRequest request, string channelType)
     {
-        string rawBody;
+        byte[] rawBytes;
 
         try
         {
             request.EnableBuffering();
-
-            using var reader = new StreamReader(
-                request.Body,
-                Encoding.UTF8,
-                detectEncodingFromByteOrderMarks: false,
-                leaveOpen: true);
-
-            rawBody = await reader.ReadToEndAsync();
+            using var buffer = new MemoryStream();
+            await request.Body.CopyToAsync(buffer, request.HttpContext.RequestAborted);
+            rawBytes = buffer.ToArray();
             request.Body.Position = 0;
         }
         catch (Exception exception) when (exception is IOException or InvalidOperationException or NotSupportedException)
@@ -51,13 +46,14 @@ public class HmacValidator : IHmacValidator
             return (false, string.Empty);
         }
 
+        var rawBody = Encoding.UTF8.GetString(rawBytes);
         if (!request.Headers.TryGetValue(InstagramSignatureHeader, out var signatureHeader))
         {
             return (false, rawBody);
         }
 
         var provider = _factory.GetProvider(channelType);
-        var isValid = provider.ValidateSignature(rawBody, signatureHeader.ToString());
+        var isValid = provider.ValidateSignature(rawBytes, signatureHeader.ToString());
 
         return (isValid, rawBody);
     }

@@ -12,15 +12,21 @@ public class OutboundMessageService : IOutboundMessageService
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IChannelProviderFactory _factory;
+    private readonly IChannelTokenProtector _tokenProtector;
+    private readonly IInboxHubService _hubService;
     private readonly ILogger<OutboundMessageService> _logger;
 
     public OutboundMessageService(
         IUnitOfWork unitOfWork,
         IChannelProviderFactory factory,
+        IChannelTokenProtector tokenProtector,
+        IInboxHubService hubService,
         ILogger<OutboundMessageService> logger)
     {
         _unitOfWork = unitOfWork;
         _factory = factory;
+        _tokenProtector = tokenProtector;
+        _hubService = hubService;
         _logger = logger;
     }
 
@@ -29,10 +35,17 @@ public class OutboundMessageService : IOutboundMessageService
         Guid conversationId,
         string content,
         Guid agentId,
+        Guid clientMessageId,
         CancellationToken cancellationToken = default)
     {
+        var existing = await _unitOfWork.Messages.GetByClientMessageIdAsync(tenantId, clientMessageId, cancellationToken);
+        if (existing is not null)
+        {
+            return ToResponse(existing, existing.DeliveryStatus != MessageDeliveryStatuses.Failed);
+        }
+
         var conversation = await _unitOfWork.Conversations
-            .GetByIdAsync(tenantId, conversationId);
+            .GetByIdAsync(tenantId, conversationId, cancellationToken);
 
         if (conversation is null)
         {
@@ -52,12 +65,14 @@ public class OutboundMessageService : IOutboundMessageService
             throw new NotFoundException($"Conversation {conversationId} has no customer channel handle'ExternalCustomerId'");
         }
 
+        var recipientExternalId = conversation.CustomerChannelHandle;
         var now = DateTimeOffset.UtcNow;
         var message = new Message
         {
             Id = Guid.NewGuid(),
             TenantId = tenantId,
             ConversationId = conversationId,
+            ClientMessageId = clientMessageId,
             SenderType = MessageSenderTypes.Agent,
             SenderId = agentId,
             Content = content,
@@ -69,25 +84,77 @@ public class OutboundMessageService : IOutboundMessageService
 
         await _unitOfWork.Messages.CreateAsync(message);
 
-        var provider = _factory.GetProvider(channel.Type);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        // TODO: decrypt token via ITokenEncryptionService (not yet implemented).
+        return await DeliverAsync(tenantId, conversation, channel, message, recipientExternalId, cancellationToken);
+    }
+
+    public async Task<SendMessageResponse> RetryAsync(Guid tenantId, Guid messageId, Guid agentId, CancellationToken cancellationToken = default)
+    {
+        var message = await _unitOfWork.Messages.GetByIdAsync(tenantId, messageId, cancellationToken);
+        if (message is null || message.SenderType != MessageSenderTypes.Agent)
+        {
+            throw new NotFoundException($"Message {messageId} was not found.");
+        }
+
+        if (message.DeliveryStatus != MessageDeliveryStatuses.Failed)
+        {
+            return ToResponse(message, true);
+        }
+
+        var conversation = await _unitOfWork.Conversations.GetByIdAsync(tenantId, message.ConversationId, cancellationToken)
+            ?? throw new NotFoundException($"Conversation {message.ConversationId} was not found.");
+        var channel = await _unitOfWork.Channels.GetByIdAsync(tenantId, conversation.ChannelId)
+            ?? throw new NotFoundException($"Channel {conversation.ChannelId} was not found.");
+        var recipientExternalId = conversation.CustomerChannelHandle
+            ?? throw new NotFoundException($"Conversation {conversation.Id} has no customer channel handle.");
+        message.SenderId ??= agentId;
+        message.DeliveryStatus = MessageDeliveryStatuses.Pending;
+        message.LastError = null;
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        return await DeliverAsync(tenantId, conversation, channel, message, recipientExternalId, cancellationToken);
+    }
+
+    private async Task<SendMessageResponse> DeliverAsync(
+        Guid tenantId,
+        Conversation conversation,
+        Channel channel,
+        Message message,
+        string recipientExternalId,
+        CancellationToken cancellationToken)
+    {
+        if (channel.Status != ChannelStatuses.Connected || !_tokenProtector.IsProtected(channel.AccessToken))
+        {
+            channel.Status = ChannelStatuses.Expired;
+            message.DeliveryStatus = MessageDeliveryStatuses.Failed;
+            message.LastError = "The Instagram channel must be reconnected.";
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+            await _hubService.SendChannelStatusChangedAsync(tenantId, new ChannelStatusChangedDto { ChannelId = channel.Id, Status = channel.Status }, cancellationToken);
+            return ToResponse(message, false);
+        }
+
+        var provider = _factory.GetProvider(channel.Type);
+        var accessToken = _tokenProtector.Unprotect(channel.AccessToken);
         var result = await provider.SendMessageAsync(
             channel.ExternalAccountId,
-            conversation.CustomerChannelHandle,
-            content,
-            channel.AccessToken);
+            recipientExternalId,
+            message.Content,
+            accessToken,
+            cancellationToken);
 
         var finalStatus = result.Success
             ? MessageDeliveryStatuses.Sent
             : MessageDeliveryStatuses.Failed;
 
         await _unitOfWork.Messages.UpdateDeliveryStatusAsync(tenantId, message.Id, finalStatus);
+        message.ChannelMessageId = result.ExternalMessageId;
+        message.LastError = result.Success ? null : result.ErrorMessage;
         await _unitOfWork.Conversations.UpdateLastMessageAsync(
             tenantId,
-            conversationId,
-            content,
-            now.UtcDateTime);
+            conversation.Id,
+            message.Content,
+            message.CreatedAt.UtcDateTime,
+            cancellationToken);
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
@@ -95,23 +162,41 @@ public class OutboundMessageService : IOutboundMessageService
         {
             _logger.LogInformation(
                 "Message sent. ConversationId: {ConversationId}, MessageId: {MessageId}",
-                conversationId,
+                conversation.Id,
                 message.Id);
         }
         else
         {
             _logger.LogWarning(
                 "Message send failed. ConversationId: {ConversationId}, Error: {Error}",
-                conversationId,
+                conversation.Id,
                 result.ErrorMessage);
         }
 
-        return new SendMessageResponse
+        var totalUnread = await _unitOfWork.Conversations.GetTotalUnreadCountAsync(tenantId, cancellationToken);
+        await _hubService.SendReceiveMessageAsync(tenantId, new ReceiveMessageEventDto
+        {
+            Message = InboxMapper.ToMessage(message),
+            Conversation = InboxMapper.ToSummary(conversation),
+            TotalUnreadCount = totalUnread
+        }, cancellationToken);
+        await _hubService.SendMessageStatusChangedAsync(tenantId, new MessageStatusChangedDto
         {
             MessageId = message.Id,
+            ConversationId = conversation.Id,
             DeliveryStatus = finalStatus,
-            Success = result.Success,
-            ErrorMessage = result.ErrorMessage
-        };
+            ChangedAt = DateTimeOffset.UtcNow
+        }, cancellationToken);
+
+        return ToResponse(message, result.Success);
     }
+
+    private static SendMessageResponse ToResponse(Message message, bool success) => new()
+        {
+            MessageId = message.Id,
+            ClientMessageId = message.ClientMessageId,
+            DeliveryStatus = message.DeliveryStatus,
+            Success = success,
+            ErrorMessage = message.LastError
+        };
 }

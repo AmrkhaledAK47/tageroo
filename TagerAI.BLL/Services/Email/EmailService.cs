@@ -7,6 +7,7 @@ using System.Net;
 using System.Text;
 using TagerAI.BLL.Infrastructure.Email;
 using MailKit.Net.Smtp;
+using MailKit.Security;
 using MimeKit;
 
 namespace TagerAI.BLL.Services.Email
@@ -26,7 +27,7 @@ namespace TagerAI.BLL.Services.Email
         string resetToken)
         {
             var link =
-                $"http://localhost:4200/auth/reset-password?email={Uri.EscapeDataString(toEmail)}&token={Uri.EscapeDataString(resetToken)}";
+                $"{_settings.FrontendBaseUrl.TrimEnd('/')}/auth/reset-password?email={Uri.EscapeDataString(toEmail)}&token={Uri.EscapeDataString(resetToken)}";
 
             var message = new MimeMessage();
 
@@ -53,7 +54,10 @@ namespace TagerAI.BLL.Services.Email
 
             using var smtp = new SmtpClient();
 
-            await smtp.ConnectAsync(_settings.Host, _settings.Port, false);
+            await smtp.ConnectAsync(
+                _settings.Host,
+                _settings.Port,
+                SecureSocketOptions.StartTlsWhenAvailable);
 
             if (!string.IsNullOrWhiteSpace(_settings.Username))
             {
@@ -74,7 +78,7 @@ namespace TagerAI.BLL.Services.Email
        string userId)
         {
             // CHANGED: userId in URL instead of email
-            var link = $"http://localhost:4200/auth/confirm-email" +
+            var link = $"{_settings.FrontendBaseUrl.TrimEnd('/')}/auth/confirm-email" +
                        $"?userId={Uri.EscapeDataString(userId)}" +
                        $"&token={Uri.EscapeDataString(confirmationToken)}";
 
@@ -112,7 +116,10 @@ namespace TagerAI.BLL.Services.Email
         private async Task SendAsync(MimeMessage message)
         {
             using var smtp = new SmtpClient();
-            await smtp.ConnectAsync(_settings.Host, _settings.Port, false);
+            await smtp.ConnectAsync(
+                _settings.Host,
+                _settings.Port,
+                SecureSocketOptions.StartTlsWhenAvailable);
 
             if (!string.IsNullOrWhiteSpace(_settings.Username))
                 await smtp.AuthenticateAsync(_settings.Username, _settings.Password!);

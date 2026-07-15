@@ -7,7 +7,9 @@ public interface IConversationRepository
     /// <summary>
     /// Gets a conversation by its identifier within the specified tenant.
     /// </summary>
-    Task<Conversation?> GetByIdAsync(Guid tenantId, Guid conversationId);
+    Task<Conversation?> GetByIdAsync(Guid tenantId, Guid conversationId, CancellationToken cancellationToken = default);
+
+    Task<Conversation?> GetDetailsAsync(Guid tenantId, Guid conversationId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets a conversation by its Instagram thread identifier within the specified tenant.
@@ -24,7 +26,11 @@ public interface IConversationRepository
     /// <summary>
     /// Gets a paged inbox for the specified tenant, ordered by most recent message first.
     /// </summary>
-    Task<List<Conversation>> GetInboxAsync(Guid tenantId, int page, int pageSize);
+    Task<(List<Conversation> Items, int TotalCount)> GetInboxAsync(Guid tenantId, int page, int pageSize, CancellationToken cancellationToken = default);
+
+    Task<int> GetTotalUnreadCountAsync(Guid tenantId, CancellationToken cancellationToken = default);
+
+    Task<bool> MarkReadAsync(Guid tenantId, Guid conversationId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Adds a conversation to the current unit of work.
@@ -39,10 +45,10 @@ public interface IConversationRepository
     /// <summary>
     /// Increments the unread count for a conversation in the current unit of work.
     /// </summary>
-    Task IncrementUnreadCountAsync(Guid tenantId, Guid conversationId);
+    Task<int> IncrementUnreadCountAsync(Guid tenantId, Guid conversationId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Updates the last message preview and timestamp for a conversation in the current unit of work.
     /// </summary>
-    Task UpdateLastMessageAsync(Guid tenantId, Guid conversationId, string preview, DateTime timestamp);
+    Task UpdateLastMessageAsync(Guid tenantId, Guid conversationId, string preview, DateTime timestamp, CancellationToken cancellationToken = default);
 }

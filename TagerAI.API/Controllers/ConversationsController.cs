@@ -4,6 +4,7 @@ using TagerAI.BLL.DTOs.Channels;
 using TagerAI.BLL.Exceptions;
 using TagerAI.BLL.Extensions;
 using TagerAI.BLL.Services.Channels.Interfaces;
+using TagerAI.Common.GeneralResult;
 
 namespace TagerAI.API.Controllers;
 
@@ -13,14 +14,61 @@ namespace TagerAI.API.Controllers;
 public class ConversationsController : ControllerBase
 {
     private readonly IOutboundMessageService _outboundMessageService;
+    private readonly IInboxService _inboxService;
     private readonly ILogger<ConversationsController> _logger;
 
     public ConversationsController(
         IOutboundMessageService outboundMessageService,
+        IInboxService inboxService,
         ILogger<ConversationsController> logger)
     {
         _outboundMessageService = outboundMessageService;
+        _inboxService = inboxService;
         _logger = logger;
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> GetConversations([FromQuery] int pageNumber = 1, [FromQuery] int pageSize = 25, CancellationToken cancellationToken = default)
+    {
+        var tenantId = User.GetTenantId();
+        if (!tenantId.HasValue) return Unauthorized();
+        return Ok(await _inboxService.GetConversationsAsync(tenantId.Value, pageNumber, pageSize, cancellationToken));
+    }
+
+    [HttpGet("unread-count")]
+    public async Task<IActionResult> GetUnreadCount(CancellationToken cancellationToken)
+    {
+        var tenantId = User.GetTenantId();
+        if (!tenantId.HasValue) return Unauthorized();
+        return Ok(await _inboxService.GetUnreadCountAsync(tenantId.Value, cancellationToken));
+    }
+
+    [HttpGet("{conversationId:guid}")]
+    public async Task<IActionResult> GetConversation(Guid conversationId, CancellationToken cancellationToken)
+    {
+        var tenantId = User.GetTenantId();
+        if (!tenantId.HasValue) return Unauthorized();
+        var result = await _inboxService.GetConversationAsync(tenantId.Value, conversationId, cancellationToken);
+        return result.Success ? Ok(result) : NotFound(result);
+    }
+
+    [HttpGet("{conversationId:guid}/messages")]
+    public async Task<IActionResult> GetMessages(Guid conversationId, [FromQuery] string? before, [FromQuery] int pageSize = 50, CancellationToken cancellationToken = default)
+    {
+        var tenantId = User.GetTenantId();
+        if (!tenantId.HasValue) return Unauthorized();
+        var result = await _inboxService.GetMessagesAsync(tenantId.Value, conversationId, before, pageSize, cancellationToken);
+        if (result.Success) return Ok(result);
+        return result.Errors.Any(error => error.Type == Errors.NotFoundType) ? NotFound(result) : BadRequest(result);
+    }
+
+    [HttpPut("{conversationId:guid}/read")]
+    public async Task<IActionResult> MarkRead(Guid conversationId, CancellationToken cancellationToken)
+    {
+        var tenantId = User.GetTenantId();
+        if (!tenantId.HasValue) return Unauthorized();
+        var result = await _inboxService.MarkReadAsync(tenantId.Value, conversationId, cancellationToken);
+        return result.Success ? Ok(result) : NotFound(result);
     }
 
     /// <summary>
@@ -48,13 +96,14 @@ public class ConversationsController : ControllerBase
                 conversationId,
                 request.Content,
                 agentId,
+                request.ClientMessageId,
                 cancellationToken);
 
-            return Ok(response);
+            return Ok(GeneralResult<SendMessageResponse>.Ok(response));
         }
         catch (NotFoundException exception)
         {
-            return NotFound(exception.Message);
+            return NotFound(GeneralResult<SendMessageResponse>.Fail(Errors.NotFound(exception.Message, "ConversationNotFound")));
         }
         catch (Exception exception)
         {

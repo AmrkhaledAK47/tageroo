@@ -1,13 +1,14 @@
+using TagerAI.Common.DTOs.Customer;
 using TagerAI.DAL.Data.Models;
 
 namespace TagerAI.DAL.Repositories.Customers;
 
 public interface ICustomerRepository
 {
-    /// <summary>
-    /// Gets a customer by their identifier within the specified tenant.
-    /// </summary>
+    
     Task<Customer?> GetByIdAsync(Guid tenantId, Guid customerId);
+    Task<Customer?> GetWithDetailsByIdAsync(Guid tenantId, Guid customerId);
+    Task<PagedCustomersDto> GetPagedAsync(Guid tenantId, CustomerQueryDto query);
 
     /// <summary>
     /// Gets a customer by phone number within the specified tenant.

@@ -42,6 +42,7 @@ public static class ServiceExtension
         services.AddScoped<INotificationRepository, NotificationRepository>();
         services.AddScoped<ICustomerRepository, CustomerRepository>();
         services.AddScoped<ICustomerChannelRepository, CustomerChannelRepository>();
+        services.AddScoped<ICustomerRepository, CustomerRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork.UnitOfWork>();
 
         return services;

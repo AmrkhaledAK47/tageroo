@@ -28,6 +28,7 @@ public static class ServiceExtension
                 !string.IsNullOrWhiteSpace(settings.AppId) &&
                 !string.IsNullOrWhiteSpace(settings.AppSecret) &&
                 !string.IsNullOrWhiteSpace(settings.GraphApiBaseUrl) &&
+                Uri.TryCreate(settings.LongLivedTokenUrl, UriKind.Absolute, out _) &&
                 !string.IsNullOrWhiteSpace(settings.CallbackUrl) &&
                 !string.IsNullOrWhiteSpace(settings.FrontendCompletionUrl) &&
                 settings.SubscribedWebhookFields.Length > 0 &&

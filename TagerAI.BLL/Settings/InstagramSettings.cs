@@ -14,6 +14,8 @@ public class InstagramSettings
 
     public string TokenUrl { get; set; } = "https://api.instagram.com/oauth/access_token";
 
+    public string LongLivedTokenUrl { get; set; } = "https://graph.instagram.com/access_token";
+
     public string CallbackUrl { get; set; } = null!;
 
     public string FrontendCompletionUrl { get; set; } = null!;

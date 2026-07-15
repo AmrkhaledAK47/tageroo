@@ -16,6 +16,10 @@ The product roadmap has three phases:
 
 ## Document Index
 
+Frontend teams implementing Inbox and Chat should use [M02_M03_FRONTEND_API.md](./M02_M03_FRONTEND_API.md) as the current REST, SignalR, pagination, and state-management contract.
+
+For the shared Azure developer environment, Aspire deployment, Azure DevOps setup, Meta callback configuration, and the optional Angular deployment appendix, use [AZURE_DEV_DEPLOYMENT.md](./AZURE_DEV_DEPLOYMENT.md).
+
 | Document | Read this when… |
 |----------|-----------------|
 | [**PROJECT_CONTEXT.md**](./PROJECT_CONTEXT.md) | You need a quick orientation to the product, stack, and what's done. Start here. |

@@ -40,7 +40,7 @@ public class WebhookOrchestrator : IWebhookOrchestrator
         CancellationToken cancellationToken = default)
     {
 
-        var currentTenant = _currentTenantAccessor.UseTenant(tenantId);
+        using var tenantScope = _currentTenantAccessor.UseTenant(tenantId);
         var channel = await _unitOfWork.Channels
             .GetByExternalAccountAsync(tenantId, dto.ChannelType, dto.ExternalAccountId);
 
@@ -68,17 +68,13 @@ public class WebhookOrchestrator : IWebhookOrchestrator
 
         try
         {
-            await _inboxHubService.SendNewMessageAsync(tenantId, new NewMessageNotification
+            var totalUnread = await _unitOfWork.Conversations.GetTotalUnreadCountAsync(tenantId, cancellationToken);
+            await _inboxHubService.SendReceiveMessageAsync(tenantId, new ReceiveMessageEventDto
             {
-                ConversationId = conversation.Id,
-                MessageId = message.Id,
-                SenderType = message.SenderType,
-                Content = message.Content,
-                ContentType = message.ContentType,
-                Timestamp = message.CreatedAt,
-                CustomerName = customer.Name,
-                UnreadCount = conversation.UnreadCount
-            });
+                Message = InboxMapper.ToMessage(message),
+                Conversation = InboxMapper.ToSummary(conversation),
+                TotalUnreadCount = totalUnread
+            }, cancellationToken);
         }
         catch (Exception exception)
         {

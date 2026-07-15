@@ -9,6 +9,7 @@ using Serilog;
 using System.Text;
 using System.Threading.RateLimiting;
 using TagerAI.API.Hubs;
+using TagerAI.API.BackgroundServices;
 using TagerAI.API.Middleware;
 using TagerAI.API.ServiceExtensions;
 using TagerAI.API.Validators;
@@ -21,6 +22,7 @@ using TagerAI.Common.GeneralResult;
 using TagerAI.DAL.Data.Context;
 using TagerAI.DAL.SeedDataProvider;
 using TagerAI.DAL.ServiceExtension;
+using Microsoft.Extensions.Options;
 
 namespace TagerAI.API;
 
@@ -41,10 +43,17 @@ public class Program
         builder.Services.AddBLL(builder.Configuration);
         builder.Services.AddSignalR();
         builder.Services.AddScoped<IInboxHubService, InboxHubService>();
+        builder.Services.AddHostedService<WebhookDeliveryWorker>();
+        builder.Services.AddHostedService<ChannelActionDeliveryWorker>();
+        builder.Services.AddHostedService<ChannelTokenRefreshWorker>();
 
         var jwtSettings = builder.Configuration.GetSection("JwtSettings");
         var secretKey = jwtSettings["SecretKey"]
             ?? throw new InvalidOperationException("JwtSettings:SecretKey was not found.");
+        if (string.IsNullOrWhiteSpace(secretKey) || Encoding.UTF8.GetByteCount(secretKey) < 32)
+        {
+            throw new InvalidOperationException("JwtSettings:SecretKey must contain at least 32 bytes.");
+        }
 
         builder.Services
     .AddAuthentication(options =>
@@ -67,6 +76,19 @@ public class Program
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey)),
             ClockSkew = TimeSpan.Zero,
             RoleClaimType = "platform_role"
+        };
+        options.Events = new JwtBearerEvents
+        {
+            OnMessageReceived = context =>
+            {
+                var accessToken = context.Request.Query["access_token"];
+                if (!string.IsNullOrWhiteSpace(accessToken) && context.HttpContext.Request.Path.StartsWithSegments("/hubs/inbox"))
+                {
+                    context.Token = accessToken;
+                }
+
+                return Task.CompletedTask;
+            }
         };
     });
         // IP-based rate limiting for auth endpoints
@@ -100,7 +122,6 @@ public class Program
         builder.Services.AddScoped<IHmacValidator, HmacValidator>();
         builder.Services.AddControllers();
         builder.Services.AddFluentValidationAutoValidation();
-
         builder.Services.Configure<ApiBehaviorOptions>(options =>
         {
             options.InvalidModelStateResponseFactory = context =>
@@ -125,10 +146,21 @@ public class Program
 
         builder.Services.AddCors(options =>
         {
+            var allowedOrigins = builder.Configuration
+                .GetSection("Cors:AllowedOrigins")
+                .Get<string[]>()?
+                .Where(origin => !string.IsNullOrWhiteSpace(origin))
+                .ToArray() ?? [];
+
+            if (allowedOrigins.Length == 0)
+            {
+                throw new InvalidOperationException("At least one Cors:AllowedOrigins entry must be configured.");
+            }
+
             options.AddPolicy("AllowAngular", policy =>
             {
                 policy
-                    .WithOrigins("http://localhost:4200")
+                    .WithOrigins(allowedOrigins)
                     .AllowAnyHeader()
                     .AllowAnyMethod()
                     .AllowCredentials();
@@ -152,13 +184,17 @@ public class Program
         app.UseCurrentTenant();
         app.UseAuthorization();
 
-        using (var scope = app.Services.CreateScope())
+        if (app.Configuration.GetValue<bool>("Database:ApplyMigrationsOnStartup"))
         {
+            using var scope = app.Services.CreateScope();
             var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             dbContext.Database.Migrate();
         }
-        
-        SeedDataProvider.SeedAsync(app.Services).GetAwaiter().GetResult();
+
+        if (app.Configuration.GetValue<bool>("SeedData:Enabled"))
+        {
+            SeedDataProvider.SeedAsync(app.Services).GetAwaiter().GetResult();
+        }
 
         app.MapControllers();
         app.MapHub<InboxHub>("/hubs/inbox");
@@ -177,6 +213,13 @@ public class Program
         if (value.Contains("/api/auth/forgot-password")) return ErrorCodes.Auth.ForgotPassword.Request.Invalid;
         if (value.Contains("/api/auth/reset-password")) return ErrorCodes.Auth.ResetPassword.Request.Invalid;
 
-        return ErrorCodes.Auth.Request.Invalid;
+        // Every other feature: derive a generic code from the route segment
+        // instead of silently defaulting to Auth's code.
+        var segments = path.Value?.Split('/', StringSplitOptions.RemoveEmptyEntries) ?? [];
+        var feature = segments.Length > 1
+            ? char.ToUpperInvariant(segments[1][0]) + segments[1][1..]
+            : "General";
+
+        return $"{feature}.Request.Invalid";
     }
 }

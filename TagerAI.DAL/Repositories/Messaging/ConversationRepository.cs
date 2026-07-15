@@ -15,10 +15,19 @@ public class ConversationRepository : IConversationRepository
         _context = context;
     }
 
-    public async Task<Conversation?> GetByIdAsync(Guid tenantId, Guid conversationId)
+    public async Task<Conversation?> GetByIdAsync(Guid tenantId, Guid conversationId, CancellationToken cancellationToken = default)
     {
         return await _context.Conversations
-            .FirstOrDefaultAsync(conversation => conversation.TenantId == tenantId && conversation.Id == conversationId);
+            .FirstOrDefaultAsync(conversation => conversation.TenantId == tenantId && conversation.Id == conversationId, cancellationToken);
+    }
+
+    public Task<Conversation?> GetDetailsAsync(Guid tenantId, Guid conversationId, CancellationToken cancellationToken = default)
+    {
+        return _context.Conversations
+            .AsNoTracking()
+            .Include(conversation => conversation.Customer)
+            .Include(conversation => conversation.Channel)
+            .FirstOrDefaultAsync(conversation => conversation.TenantId == tenantId && conversation.Id == conversationId, cancellationToken);
     }
 
     public async Task<Conversation?> GetByInstagramThreadIdAsync(Guid tenantId, string instagramThreadId)
@@ -38,16 +47,38 @@ public class ConversationRepository : IConversationRepository
             .FirstOrDefaultAsync();
     }
 
-    public async Task<List<Conversation>> GetInboxAsync(Guid tenantId, int page, int pageSize)
+    public async Task<(List<Conversation> Items, int TotalCount)> GetInboxAsync(Guid tenantId, int page, int pageSize, CancellationToken cancellationToken = default)
     {
         var skip = Math.Max(page - 1, 0) * pageSize;
+        var query = _context.Conversations.AsNoTracking().Where(conversation => conversation.TenantId == tenantId);
+        var totalCount = await query.CountAsync(cancellationToken);
 
-        return await _context.Conversations
-            .Where(conversation => conversation.TenantId == tenantId)
+        var items = await query
             .OrderByDescending(conversation => conversation.LastMessageAt)
+            .ThenByDescending(conversation => conversation.Id)
             .Skip(skip)
             .Take(pageSize)
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
+
+        return (items, totalCount);
+    }
+
+    public Task<int> GetTotalUnreadCountAsync(Guid tenantId, CancellationToken cancellationToken = default)
+    {
+        return _context.Conversations
+            .Where(conversation => conversation.TenantId == tenantId)
+            .SumAsync(conversation => conversation.UnreadCount, cancellationToken);
+    }
+
+    public async Task<bool> MarkReadAsync(Guid tenantId, Guid conversationId, CancellationToken cancellationToken = default)
+    {
+        var affected = await _context.Conversations
+            .Where(conversation => conversation.TenantId == tenantId && conversation.Id == conversationId)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(conversation => conversation.UnreadCount, 0)
+                .SetProperty(conversation => conversation.UpdatedAt, DateTimeOffset.UtcNow), cancellationToken);
+
+        return affected == 1;
     }
 
     public async Task<Conversation> CreateAsync(Conversation conversation)
@@ -64,19 +95,20 @@ public class ConversationRepository : IConversationRepository
         return Task.CompletedTask;
     }
 
-    public async Task IncrementUnreadCountAsync(Guid tenantId, Guid conversationId)
+    public async Task<int> IncrementUnreadCountAsync(Guid tenantId, Guid conversationId, CancellationToken cancellationToken = default)
     {
         var conversation = await FindTrackedOrStoredAsync(tenantId, conversationId);
 
         if (conversation is null)
         {
-            return;
+            return 0;
         }
 
         conversation.UnreadCount++;
+        return conversation.UnreadCount;
     }
 
-    public async Task UpdateLastMessageAsync(Guid tenantId, Guid conversationId, string preview, DateTime timestamp)
+    public async Task UpdateLastMessageAsync(Guid tenantId, Guid conversationId, string preview, DateTime timestamp, CancellationToken cancellationToken = default)
     {
         var conversation = await FindTrackedOrStoredAsync(tenantId, conversationId);
 

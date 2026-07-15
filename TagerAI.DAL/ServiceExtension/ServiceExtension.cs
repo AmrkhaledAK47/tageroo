@@ -11,6 +11,8 @@ using TagerAI.DAL.Repositories.InvitationRepository;
 using TagerAI.DAL.Repositories.MembershipRepository;
 using TagerAI.DAL.Repositories.Messaging;
 using TagerAI.DAL.Repositories.RefreshTokenRepository;
+using TagerAI.DAL.Repositories.MembershipRepository;
+using TagerAI.DAL.Repositories.Notifications;
 using TagerAI.DAL.UnitOfWork;
 
 namespace TagerAI.DAL.ServiceExtension;
@@ -37,6 +39,10 @@ public static class ServiceExtension
         services.AddScoped<IChannelRepository, ChannelRepository>();
         services.AddScoped<IConversationRepository, ConversationRepository>();
         services.AddScoped<IMessageRepository, MessageRepository>();
+        services.AddScoped<IWebhookDeliveryRepository, WebhookDeliveryRepository>();
+        services.AddScoped<IChannelActionDeliveryRepository, ChannelActionDeliveryRepository>();
+        services.AddScoped<IChannelOAuthStateRepository, ChannelOAuthStateRepository>();
+        services.AddScoped<INotificationRepository, NotificationRepository>();
         services.AddScoped<ICustomerRepository, CustomerRepository>();
         services.AddScoped<ICustomerChannelRepository, CustomerChannelRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork.UnitOfWork>();

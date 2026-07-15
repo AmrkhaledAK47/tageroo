@@ -24,7 +24,7 @@ public class MessageService : IMessageService
         IncomingMessageDto dto)
     {
         var exists = await _unitOfWork.Messages
-            .ExistsByChannelMessageIdAsync(tenantId, dto.ChannelMessageId);
+            .ExistsByChannelMessageIdAsync(tenantId, conversationId, dto.ChannelMessageId);
 
         if (exists)
         {

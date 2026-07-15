@@ -284,6 +284,36 @@ namespace TagerAI.DAL.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "channel_oauth_states",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    tenant_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    user_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    provider = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
+                    state_hash = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
+                    expires_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                    consumed_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                    created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false, defaultValueSql: "now()")
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_channel_oauth_states", x => x.id);
+                    table.ForeignKey(
+                        name: "fk_channel_oauth_states_tenants_tenant_id",
+                        column: x => x.tenant_id,
+                        principalTable: "tenants",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "fk_channel_oauth_states_users_user_id",
+                        column: x => x.user_id,
+                        principalTable: "users",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "channels",
                 columns: table => new
                 {
@@ -567,6 +597,35 @@ namespace TagerAI.DAL.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "webhook_deliveries",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    provider = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
+                    body_hash = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
+                    payload = table.Column<string>(type: "jsonb", nullable: false),
+                    resolved_tenant_id = table.Column<Guid>(type: "uuid", nullable: true),
+                    status = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false, defaultValue: "pending"),
+                    attempt_count = table.Column<int>(type: "integer", nullable: false),
+                    next_attempt_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                    lease_id = table.Column<Guid>(type: "uuid", nullable: true),
+                    lease_expires_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                    last_error = table.Column<string>(type: "text", nullable: true),
+                    received_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false, defaultValueSql: "now()"),
+                    processed_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_webhook_deliveries", x => x.id);
+                    table.ForeignKey(
+                        name: "fk_webhook_deliveries_tenants_resolved_tenant_id",
+                        column: x => x.resolved_tenant_id,
+                        principalTable: "tenants",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.SetNull);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "products",
                 columns: table => new
                 {
@@ -775,6 +834,49 @@ namespace TagerAI.DAL.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "channel_action_deliveries",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    tenant_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    channel_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    conversation_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    provider = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
+                    action_type = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
+                    recipient_external_id = table.Column<string>(type: "character varying(255)", maxLength: 255, nullable: true),
+                    status = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false, defaultValue: "pending"),
+                    attempt_count = table.Column<int>(type: "integer", nullable: false),
+                    next_attempt_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                    lease_id = table.Column<Guid>(type: "uuid", nullable: true),
+                    lease_expires_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                    last_error = table.Column<string>(type: "text", nullable: true),
+                    created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false, defaultValueSql: "now()"),
+                    processed_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_channel_action_deliveries", x => x.id);
+                    table.ForeignKey(
+                        name: "fk_channel_action_deliveries_channels_channel_id",
+                        column: x => x.channel_id,
+                        principalTable: "channels",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "fk_channel_action_deliveries_conversations_conversation_id",
+                        column: x => x.conversation_id,
+                        principalTable: "conversations",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "fk_channel_action_deliveries_tenants_tenant_id",
+                        column: x => x.tenant_id,
+                        principalTable: "tenants",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "conversation_tag_relations",
                 columns: table => new
                 {
@@ -818,10 +920,12 @@ namespace TagerAI.DAL.Migrations
                     sender_type = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
                     sender_id = table.Column<Guid>(type: "uuid", nullable: true),
                     channel_message_id = table.Column<string>(type: "character varying(255)", maxLength: 255, nullable: true),
+                    client_message_id = table.Column<Guid>(type: "uuid", nullable: true),
                     content = table.Column<string>(type: "text", nullable: false),
                     content_type = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false, defaultValue: "text"),
                     ai_generated = table.Column<bool>(type: "boolean", nullable: false, defaultValue: false),
                     delivery_status = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false, defaultValue: "pending"),
+                    last_error = table.Column<string>(type: "text", nullable: true),
                     metadata = table.Column<string>(type: "jsonb", nullable: true),
                     created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false, defaultValueSql: "now()")
                 },
@@ -1440,74 +1544,74 @@ namespace TagerAI.DAL.Migrations
 
             migrationBuilder.InsertData(
                 table: "messages",
-                columns: new[] { "id", "channel_message_id", "content", "content_type", "conversation_id", "created_at", "delivery_status", "metadata", "sender_id", "sender_type", "tenant_id" },
+                columns: new[] { "id", "channel_message_id", "client_message_id", "content", "content_type", "conversation_id", "created_at", "delivery_status", "last_error", "metadata", "sender_id", "sender_type", "tenant_id" },
                 values: new object[,]
                 {
-                    { new Guid("04957058-0c1b-bfe8-7f38-f847a53eab01"), "demo_a-conv-4-msg-1", "وصل الأوردر شكرا", "text", new Guid("9ec18e95-bfce-5886-66a7-4356cb7baeb7"), new DateTimeOffset(new DateTime(2026, 7, 1, 16, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "read", null, null, "customer", new Guid("8fbc1a2a-9e19-4fae-62e9-189bb3c28326") },
-                    { new Guid("071b3d6d-502d-9a8a-a684-3ce5df4c7d73"), "demo_a-conv-3-msg-2", "أيوه متاحة M و L.", "text", new Guid("88fd006f-2621-45fd-bb2b-d72cbd068872"), new DateTimeOffset(new DateTime(2026, 7, 1, 15, 43, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "delivered", null, new Guid("29e72e97-579d-94f4-c2be-2687a808e167"), "agent", new Guid("8fbc1a2a-9e19-4fae-62e9-189bb3c28326") },
-                    { new Guid("0be7d09a-eace-c6e4-f0cf-7630dcb633e5"), "demo_a-conv-1-msg-3", "طب ينفع أشوف صورة؟", "text", new Guid("de699e7b-778e-fe20-1496-c707bf6a2a48"), new DateTimeOffset(new DateTime(2026, 7, 1, 15, 6, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "read", null, null, "customer", new Guid("8fbc1a2a-9e19-4fae-62e9-189bb3c28326") },
-                    { new Guid("0dd5dab2-aa5b-7b3c-09c9-03c56a5507eb"), "demo_a-conv-2-msg-5", "عايزاهم على الهرم", "text", new Guid("5152be82-7518-9a8c-dc6a-6b1624a5b396"), new DateTimeOffset(new DateTime(2026, 7, 1, 15, 32, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "read", null, null, "customer", new Guid("8fbc1a2a-9e19-4fae-62e9-189bb3c28326") }
+                    { new Guid("04957058-0c1b-bfe8-7f38-f847a53eab01"), "demo_a-conv-4-msg-1", null, "وصل الأوردر شكرا", "text", new Guid("9ec18e95-bfce-5886-66a7-4356cb7baeb7"), new DateTimeOffset(new DateTime(2026, 7, 1, 16, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "read", null, null, null, "customer", new Guid("8fbc1a2a-9e19-4fae-62e9-189bb3c28326") },
+                    { new Guid("071b3d6d-502d-9a8a-a684-3ce5df4c7d73"), "demo_a-conv-3-msg-2", null, "أيوه متاحة M و L.", "text", new Guid("88fd006f-2621-45fd-bb2b-d72cbd068872"), new DateTimeOffset(new DateTime(2026, 7, 1, 15, 43, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "delivered", null, null, new Guid("29e72e97-579d-94f4-c2be-2687a808e167"), "agent", new Guid("8fbc1a2a-9e19-4fae-62e9-189bb3c28326") },
+                    { new Guid("0be7d09a-eace-c6e4-f0cf-7630dcb633e5"), "demo_a-conv-1-msg-3", null, "طب ينفع أشوف صورة؟", "text", new Guid("de699e7b-778e-fe20-1496-c707bf6a2a48"), new DateTimeOffset(new DateTime(2026, 7, 1, 15, 6, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "read", null, null, null, "customer", new Guid("8fbc1a2a-9e19-4fae-62e9-189bb3c28326") },
+                    { new Guid("0dd5dab2-aa5b-7b3c-09c9-03c56a5507eb"), "demo_a-conv-2-msg-5", null, "عايزاهم على الهرم", "text", new Guid("5152be82-7518-9a8c-dc6a-6b1624a5b396"), new DateTimeOffset(new DateTime(2026, 7, 1, 15, 32, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "read", null, null, null, "customer", new Guid("8fbc1a2a-9e19-4fae-62e9-189bb3c28326") }
                 });
 
             migrationBuilder.InsertData(
                 table: "messages",
-                columns: new[] { "id", "ai_generated", "channel_message_id", "content", "content_type", "conversation_id", "created_at", "delivery_status", "metadata", "sender_id", "sender_type", "tenant_id" },
-                values: new object[] { new Guid("118f8acd-9067-b663-e0b0-4486f008a194"), true, "demo_a-conv-1-msg-5", "أكيد، وده اقتراح AI: المقاس M مناسب لو بتحبي regular fit.", "text", new Guid("de699e7b-778e-fe20-1496-c707bf6a2a48"), new DateTimeOffset(new DateTime(2026, 7, 1, 15, 12, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "delivered", "{\"suggestion_id\":\"demo-ai\"}", null, "ai", new Guid("8fbc1a2a-9e19-4fae-62e9-189bb3c28326") });
+                columns: new[] { "id", "ai_generated", "channel_message_id", "client_message_id", "content", "content_type", "conversation_id", "created_at", "delivery_status", "last_error", "metadata", "sender_id", "sender_type", "tenant_id" },
+                values: new object[] { new Guid("118f8acd-9067-b663-e0b0-4486f008a194"), true, "demo_a-conv-1-msg-5", null, "أكيد، وده اقتراح AI: المقاس M مناسب لو بتحبي regular fit.", "text", new Guid("de699e7b-778e-fe20-1496-c707bf6a2a48"), new DateTimeOffset(new DateTime(2026, 7, 1, 15, 12, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "delivered", null, "{\"suggestion_id\":\"demo-ai\"}", null, "ai", new Guid("8fbc1a2a-9e19-4fae-62e9-189bb3c28326") });
 
             migrationBuilder.InsertData(
                 table: "messages",
-                columns: new[] { "id", "channel_message_id", "content", "content_type", "conversation_id", "created_at", "delivery_status", "metadata", "sender_id", "sender_type", "tenant_id" },
+                columns: new[] { "id", "channel_message_id", "client_message_id", "content", "content_type", "conversation_id", "created_at", "delivery_status", "last_error", "metadata", "sender_id", "sender_type", "tenant_id" },
                 values: new object[,]
                 {
-                    { new Guid("2524dac0-e55f-519e-5ed5-0d2f874b0e26"), "demo_b-conv-3-msg-1", "new drop emta?", "text", new Guid("472a73a6-5118-0875-6e51-3cbd85c1d1c8"), new DateTimeOffset(new DateTime(2026, 7, 1, 17, 20, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "read", null, null, "customer", new Guid("771fcb86-16bf-39ba-325f-7ab575dd937e") },
-                    { new Guid("280b5073-1133-95a5-570d-a10ef27a88ea"), "demo_b-conv-1-msg-2", "Yes متاح بس آخر قطعة.", "text", new Guid("fcf6acf2-94d3-8be4-0dae-dbf0218b8365"), new DateTimeOffset(new DateTime(2026, 7, 1, 16, 43, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "delivered", null, new Guid("af2cd913-51e6-c286-82d3-33c7052842d7"), "agent", new Guid("771fcb86-16bf-39ba-325f-7ab575dd937e") },
-                    { new Guid("2f5bd9d8-7224-1895-7017-a060d023b165"), "demo_a-conv-2-msg-1", "3ayza a3raf el sizes elly 3andak", "text", new Guid("5152be82-7518-9a8c-dc6a-6b1624a5b396"), new DateTimeOffset(new DateTime(2026, 7, 1, 15, 20, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "read", null, null, "customer", new Guid("8fbc1a2a-9e19-4fae-62e9-189bb3c28326") },
-                    { new Guid("40f0a4bd-0ad7-0cbf-c7ac-63dabeb8ffca"), "demo_a-conv-3-msg-3", "هفكر وارجعلكم بكرة", "text", new Guid("88fd006f-2621-45fd-bb2b-d72cbd068872"), new DateTimeOffset(new DateTime(2026, 7, 1, 15, 46, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "read", null, null, "customer", new Guid("8fbc1a2a-9e19-4fae-62e9-189bb3c28326") }
+                    { new Guid("2524dac0-e55f-519e-5ed5-0d2f874b0e26"), "demo_b-conv-3-msg-1", null, "new drop emta?", "text", new Guid("472a73a6-5118-0875-6e51-3cbd85c1d1c8"), new DateTimeOffset(new DateTime(2026, 7, 1, 17, 20, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "read", null, null, null, "customer", new Guid("771fcb86-16bf-39ba-325f-7ab575dd937e") },
+                    { new Guid("280b5073-1133-95a5-570d-a10ef27a88ea"), "demo_b-conv-1-msg-2", null, "Yes متاح بس آخر قطعة.", "text", new Guid("fcf6acf2-94d3-8be4-0dae-dbf0218b8365"), new DateTimeOffset(new DateTime(2026, 7, 1, 16, 43, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "delivered", null, null, new Guid("af2cd913-51e6-c286-82d3-33c7052842d7"), "agent", new Guid("771fcb86-16bf-39ba-325f-7ab575dd937e") },
+                    { new Guid("2f5bd9d8-7224-1895-7017-a060d023b165"), "demo_a-conv-2-msg-1", null, "3ayza a3raf el sizes elly 3andak", "text", new Guid("5152be82-7518-9a8c-dc6a-6b1624a5b396"), new DateTimeOffset(new DateTime(2026, 7, 1, 15, 20, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "read", null, null, null, "customer", new Guid("8fbc1a2a-9e19-4fae-62e9-189bb3c28326") },
+                    { new Guid("40f0a4bd-0ad7-0cbf-c7ac-63dabeb8ffca"), "demo_a-conv-3-msg-3", null, "هفكر وارجعلكم بكرة", "text", new Guid("88fd006f-2621-45fd-bb2b-d72cbd068872"), new DateTimeOffset(new DateTime(2026, 7, 1, 15, 46, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "read", null, null, null, "customer", new Guid("8fbc1a2a-9e19-4fae-62e9-189bb3c28326") }
                 });
 
             migrationBuilder.InsertData(
                 table: "messages",
-                columns: new[] { "id", "ai_generated", "channel_message_id", "content", "content_type", "conversation_id", "created_at", "delivery_status", "metadata", "sender_id", "sender_type", "tenant_id" },
-                values: new object[] { new Guid("4a0a7070-6df3-88d6-63cd-bdc17565008c"), true, "demo_b-conv-3-msg-2", "قريب جدا، هنبلغك أول ما ينزل.", "text", new Guid("472a73a6-5118-0875-6e51-3cbd85c1d1c8"), new DateTimeOffset(new DateTime(2026, 7, 1, 17, 23, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "pending", "{\"suggestion_id\":\"demo-ai\"}", null, "ai", new Guid("771fcb86-16bf-39ba-325f-7ab575dd937e") });
+                columns: new[] { "id", "ai_generated", "channel_message_id", "client_message_id", "content", "content_type", "conversation_id", "created_at", "delivery_status", "last_error", "metadata", "sender_id", "sender_type", "tenant_id" },
+                values: new object[] { new Guid("4a0a7070-6df3-88d6-63cd-bdc17565008c"), true, "demo_b-conv-3-msg-2", null, "قريب جدا، هنبلغك أول ما ينزل.", "text", new Guid("472a73a6-5118-0875-6e51-3cbd85c1d1c8"), new DateTimeOffset(new DateTime(2026, 7, 1, 17, 23, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "pending", null, "{\"suggestion_id\":\"demo-ai\"}", null, "ai", new Guid("771fcb86-16bf-39ba-325f-7ab575dd937e") });
 
             migrationBuilder.InsertData(
                 table: "messages",
-                columns: new[] { "id", "channel_message_id", "content", "content_type", "conversation_id", "created_at", "delivery_status", "metadata", "sender_id", "sender_type", "tenant_id" },
+                columns: new[] { "id", "channel_message_id", "client_message_id", "content", "content_type", "conversation_id", "created_at", "delivery_status", "last_error", "metadata", "sender_id", "sender_type", "tenant_id" },
                 values: new object[,]
                 {
-                    { new Guid("4b9a6cec-2ec5-dc1f-93cc-75115ab19595"), "demo_a-conv-4-msg-3", "[video]", "video", new Guid("9ec18e95-bfce-5886-66a7-4356cb7baeb7"), new DateTimeOffset(new DateTime(2026, 7, 1, 16, 6, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "read", null, null, "customer", new Guid("8fbc1a2a-9e19-4fae-62e9-189bb3c28326") },
-                    { new Guid("4deb1bf9-88b4-d005-17f7-71bac16680ba"), "demo_a-conv-1-msg-2", "الفستان الأسود 1450 جنيه ومتاح M.", "text", new Guid("de699e7b-778e-fe20-1496-c707bf6a2a48"), new DateTimeOffset(new DateTime(2026, 7, 1, 15, 3, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "delivered", null, new Guid("29e72e97-579d-94f4-c2be-2687a808e167"), "agent", new Guid("8fbc1a2a-9e19-4fae-62e9-189bb3c28326") },
-                    { new Guid("4e11d2b9-726b-41c1-eccc-0fe66021967f"), "demo_b-conv-1-msg-3", "تمام احجزهولي", "text", new Guid("fcf6acf2-94d3-8be4-0dae-dbf0218b8365"), new DateTimeOffset(new DateTime(2026, 7, 1, 16, 46, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "read", null, null, "customer", new Guid("771fcb86-16bf-39ba-325f-7ab575dd937e") },
-                    { new Guid("5ab59662-cd83-6554-900a-6d516c12c588"), "demo_b-conv-1-msg-4", "الرسالة دي فشلت", "text", new Guid("fcf6acf2-94d3-8be4-0dae-dbf0218b8365"), new DateTimeOffset(new DateTime(2026, 7, 1, 16, 49, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "failed", null, new Guid("af2cd913-51e6-c286-82d3-33c7052842d7"), "agent", new Guid("771fcb86-16bf-39ba-325f-7ab575dd937e") },
-                    { new Guid("752cffb4-8e70-f44e-816f-c82f971b851a"), "demo_a-conv-1-msg-1", "عايزة الفستان الأسود مقاس M بكام؟", "text", new Guid("de699e7b-778e-fe20-1496-c707bf6a2a48"), new DateTimeOffset(new DateTime(2026, 7, 1, 15, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "read", null, null, "customer", new Guid("8fbc1a2a-9e19-4fae-62e9-189bb3c28326") },
-                    { new Guid("794e315d-039a-bfef-d1c9-a2f11a28fe45"), "demo_a-conv-4-msg-4", "اللون تحفة", "text", new Guid("9ec18e95-bfce-5886-66a7-4356cb7baeb7"), new DateTimeOffset(new DateTime(2026, 7, 1, 16, 9, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "read", null, null, "customer", new Guid("8fbc1a2a-9e19-4fae-62e9-189bb3c28326") },
-                    { new Guid("92bfc0b6-ad8c-0334-e584-1ce80e447c67"), "demo_b-conv-1-msg-1", "el hoodie grey fe L?", "text", new Guid("fcf6acf2-94d3-8be4-0dae-dbf0218b8365"), new DateTimeOffset(new DateTime(2026, 7, 1, 16, 40, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "read", null, null, "customer", new Guid("771fcb86-16bf-39ba-325f-7ab575dd937e") }
+                    { new Guid("4b9a6cec-2ec5-dc1f-93cc-75115ab19595"), "demo_a-conv-4-msg-3", null, "[video]", "video", new Guid("9ec18e95-bfce-5886-66a7-4356cb7baeb7"), new DateTimeOffset(new DateTime(2026, 7, 1, 16, 6, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "read", null, null, null, "customer", new Guid("8fbc1a2a-9e19-4fae-62e9-189bb3c28326") },
+                    { new Guid("4deb1bf9-88b4-d005-17f7-71bac16680ba"), "demo_a-conv-1-msg-2", null, "الفستان الأسود 1450 جنيه ومتاح M.", "text", new Guid("de699e7b-778e-fe20-1496-c707bf6a2a48"), new DateTimeOffset(new DateTime(2026, 7, 1, 15, 3, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "delivered", null, null, new Guid("29e72e97-579d-94f4-c2be-2687a808e167"), "agent", new Guid("8fbc1a2a-9e19-4fae-62e9-189bb3c28326") },
+                    { new Guid("4e11d2b9-726b-41c1-eccc-0fe66021967f"), "demo_b-conv-1-msg-3", null, "تمام احجزهولي", "text", new Guid("fcf6acf2-94d3-8be4-0dae-dbf0218b8365"), new DateTimeOffset(new DateTime(2026, 7, 1, 16, 46, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "read", null, null, null, "customer", new Guid("771fcb86-16bf-39ba-325f-7ab575dd937e") },
+                    { new Guid("5ab59662-cd83-6554-900a-6d516c12c588"), "demo_b-conv-1-msg-4", null, "الرسالة دي فشلت", "text", new Guid("fcf6acf2-94d3-8be4-0dae-dbf0218b8365"), new DateTimeOffset(new DateTime(2026, 7, 1, 16, 49, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "failed", null, null, new Guid("af2cd913-51e6-c286-82d3-33c7052842d7"), "agent", new Guid("771fcb86-16bf-39ba-325f-7ab575dd937e") },
+                    { new Guid("752cffb4-8e70-f44e-816f-c82f971b851a"), "demo_a-conv-1-msg-1", null, "عايزة الفستان الأسود مقاس M بكام؟", "text", new Guid("de699e7b-778e-fe20-1496-c707bf6a2a48"), new DateTimeOffset(new DateTime(2026, 7, 1, 15, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "read", null, null, null, "customer", new Guid("8fbc1a2a-9e19-4fae-62e9-189bb3c28326") },
+                    { new Guid("794e315d-039a-bfef-d1c9-a2f11a28fe45"), "demo_a-conv-4-msg-4", null, "اللون تحفة", "text", new Guid("9ec18e95-bfce-5886-66a7-4356cb7baeb7"), new DateTimeOffset(new DateTime(2026, 7, 1, 16, 9, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "read", null, null, null, "customer", new Guid("8fbc1a2a-9e19-4fae-62e9-189bb3c28326") },
+                    { new Guid("92bfc0b6-ad8c-0334-e584-1ce80e447c67"), "demo_b-conv-1-msg-1", null, "el hoodie grey fe L?", "text", new Guid("fcf6acf2-94d3-8be4-0dae-dbf0218b8365"), new DateTimeOffset(new DateTime(2026, 7, 1, 16, 40, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "read", null, null, null, "customer", new Guid("771fcb86-16bf-39ba-325f-7ab575dd937e") }
                 });
 
             migrationBuilder.InsertData(
                 table: "messages",
-                columns: new[] { "id", "ai_generated", "channel_message_id", "content", "content_type", "conversation_id", "created_at", "delivery_status", "metadata", "sender_id", "sender_type", "tenant_id" },
-                values: new object[] { new Guid("9633ea20-7526-5c85-5c82-dcdee5e09e97"), true, "demo_a-conv-2-msg-2", "فيه S و M و L.", "text", new Guid("5152be82-7518-9a8c-dc6a-6b1624a5b396"), new DateTimeOffset(new DateTime(2026, 7, 1, 15, 23, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "delivered", "{\"suggestion_id\":\"demo-ai\"}", null, "ai", new Guid("8fbc1a2a-9e19-4fae-62e9-189bb3c28326") });
+                columns: new[] { "id", "ai_generated", "channel_message_id", "client_message_id", "content", "content_type", "conversation_id", "created_at", "delivery_status", "last_error", "metadata", "sender_id", "sender_type", "tenant_id" },
+                values: new object[] { new Guid("9633ea20-7526-5c85-5c82-dcdee5e09e97"), true, "demo_a-conv-2-msg-2", null, "فيه S و M و L.", "text", new Guid("5152be82-7518-9a8c-dc6a-6b1624a5b396"), new DateTimeOffset(new DateTime(2026, 7, 1, 15, 23, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "delivered", null, "{\"suggestion_id\":\"demo-ai\"}", null, "ai", new Guid("8fbc1a2a-9e19-4fae-62e9-189bb3c28326") });
 
             migrationBuilder.InsertData(
                 table: "messages",
-                columns: new[] { "id", "channel_message_id", "content", "content_type", "conversation_id", "created_at", "delivery_status", "metadata", "sender_id", "sender_type", "tenant_id" },
+                columns: new[] { "id", "channel_message_id", "client_message_id", "content", "content_type", "conversation_id", "created_at", "delivery_status", "last_error", "metadata", "sender_id", "sender_type", "tenant_id" },
                 values: new object[,]
                 {
-                    { new Guid("972ecd3f-94c4-e364-31d6-d2c21f35c0f5"), "demo_a-conv-4-msg-2", "مبسوطين إنها عجبتك.", "text", new Guid("9ec18e95-bfce-5886-66a7-4356cb7baeb7"), new DateTimeOffset(new DateTime(2026, 7, 1, 16, 3, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "delivered", null, new Guid("7ba813ca-f2b2-48e5-b51e-c0d9349529c6"), "agent", new Guid("8fbc1a2a-9e19-4fae-62e9-189bb3c28326") },
-                    { new Guid("9c50dee9-52eb-d0d8-ce1d-e64ff0ee79e4"), "demo_a-conv-2-msg-6", "ممكن رقم الموبايل؟", "text", new Guid("5152be82-7518-9a8c-dc6a-6b1624a5b396"), new DateTimeOffset(new DateTime(2026, 7, 1, 15, 35, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "delivered", null, new Guid("29e72e97-579d-94f4-c2be-2687a808e167"), "agent", new Guid("8fbc1a2a-9e19-4fae-62e9-189bb3c28326") },
-                    { new Guid("a251fee7-4c2d-958e-c583-54d577ed5eb5"), "demo_b-conv-2-msg-2", "متاح S و M.", "text", new Guid("453340e0-2f1c-d762-3236-4a7eaf48f749"), new DateTimeOffset(new DateTime(2026, 7, 1, 17, 3, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "delivered", null, new Guid("af2cd913-51e6-c286-82d3-33c7052842d7"), "agent", new Guid("771fcb86-16bf-39ba-325f-7ab575dd937e") },
-                    { new Guid("a6a79295-8683-ed8f-8713-daa045679367"), "demo_a-conv-5-msg-1", "test deleted conversation", "text", new Guid("1cfd3f4a-f0bf-4a0c-ae04-bf20addec278"), new DateTimeOffset(new DateTime(2026, 7, 1, 16, 20, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "read", null, null, "customer", new Guid("8fbc1a2a-9e19-4fae-62e9-189bb3c28326") },
-                    { new Guid("a9401af1-ad2f-5d39-aef0-65b358f7a77f"), "demo_a-conv-3-msg-4", "تمام هنفكرك بكرة.", "text", new Guid("88fd006f-2621-45fd-bb2b-d72cbd068872"), new DateTimeOffset(new DateTime(2026, 7, 1, 15, 49, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "sent", null, new Guid("29e72e97-579d-94f4-c2be-2687a808e167"), "agent", new Guid("8fbc1a2a-9e19-4fae-62e9-189bb3c28326") },
-                    { new Guid("a9aafd7e-2d4a-bd81-60fe-75fff976ea77"), "demo_b-conv-2-msg-3", "خلاص confirmed", "text", new Guid("453340e0-2f1c-d762-3236-4a7eaf48f749"), new DateTimeOffset(new DateTime(2026, 7, 1, 17, 6, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "read", null, null, "customer", new Guid("771fcb86-16bf-39ba-325f-7ab575dd937e") },
-                    { new Guid("ab00ab5a-ce15-e8ac-a439-31e3e2cc547e"), "demo_a-conv-2-msg-3", "el black dress", "text", new Guid("5152be82-7518-9a8c-dc6a-6b1624a5b396"), new DateTimeOffset(new DateTime(2026, 7, 1, 15, 26, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "read", null, null, "customer", new Guid("8fbc1a2a-9e19-4fae-62e9-189bb3c28326") },
-                    { new Guid("b99ec54d-d319-f366-dd2e-de620795d001"), "demo_a-conv-3-msg-1", "فيه عبايات navy؟", "text", new Guid("88fd006f-2621-45fd-bb2b-d72cbd068872"), new DateTimeOffset(new DateTime(2026, 7, 1, 15, 40, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "read", null, null, "customer", new Guid("8fbc1a2a-9e19-4fae-62e9-189bb3c28326") },
-                    { new Guid("bd7c37fe-dd4c-0337-42ee-1eceb1f097e3"), "demo_b-conv-3-msg-3", "تمام", "text", new Guid("472a73a6-5118-0875-6e51-3cbd85c1d1c8"), new DateTimeOffset(new DateTime(2026, 7, 1, 17, 26, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "read", null, null, "customer", new Guid("771fcb86-16bf-39ba-325f-7ab575dd937e") },
-                    { new Guid("c41574eb-582a-d6ce-2a7f-03d01add1bb1"), "demo_a-conv-5-msg-2", "hidden thread", "text", new Guid("1cfd3f4a-f0bf-4a0c-ae04-bf20addec278"), new DateTimeOffset(new DateTime(2026, 7, 1, 16, 23, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "delivered", null, new Guid("29e72e97-579d-94f4-c2be-2687a808e167"), "agent", new Guid("8fbc1a2a-9e19-4fae-62e9-189bb3c28326") },
-                    { new Guid("da86f6a7-f448-10f3-f072-5f1a5cd1e3de"), "demo_a-conv-1-msg-6", "تمام هطلب واحد على مدينة نصر", "text", new Guid("de699e7b-778e-fe20-1496-c707bf6a2a48"), new DateTimeOffset(new DateTime(2026, 7, 1, 15, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "read", null, null, "customer", new Guid("8fbc1a2a-9e19-4fae-62e9-189bb3c28326") },
-                    { new Guid("eadf6513-7812-f3e6-0ac7-2eaa8d8118b5"), "demo_a-conv-2-msg-4", "w lw 2ata3ten?", "text", new Guid("5152be82-7518-9a8c-dc6a-6b1624a5b396"), new DateTimeOffset(new DateTime(2026, 7, 1, 15, 29, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "read", null, null, "customer", new Guid("8fbc1a2a-9e19-4fae-62e9-189bb3c28326") },
-                    { new Guid("fb106fa3-affd-1a6e-3e8e-755054324ad9"), "demo_b-conv-2-msg-1", "عايز التيشيرت الأبيض", "text", new Guid("453340e0-2f1c-d762-3236-4a7eaf48f749"), new DateTimeOffset(new DateTime(2026, 7, 1, 17, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "read", null, null, "customer", new Guid("771fcb86-16bf-39ba-325f-7ab575dd937e") },
-                    { new Guid("fc735478-0f12-8e55-c567-6820dee5cb96"), "demo_a-conv-1-msg-4", "[image]", "image", new Guid("de699e7b-778e-fe20-1496-c707bf6a2a48"), new DateTimeOffset(new DateTime(2026, 7, 1, 15, 9, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "delivered", null, new Guid("29e72e97-579d-94f4-c2be-2687a808e167"), "agent", new Guid("8fbc1a2a-9e19-4fae-62e9-189bb3c28326") }
+                    { new Guid("972ecd3f-94c4-e364-31d6-d2c21f35c0f5"), "demo_a-conv-4-msg-2", null, "مبسوطين إنها عجبتك.", "text", new Guid("9ec18e95-bfce-5886-66a7-4356cb7baeb7"), new DateTimeOffset(new DateTime(2026, 7, 1, 16, 3, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "delivered", null, null, new Guid("7ba813ca-f2b2-48e5-b51e-c0d9349529c6"), "agent", new Guid("8fbc1a2a-9e19-4fae-62e9-189bb3c28326") },
+                    { new Guid("9c50dee9-52eb-d0d8-ce1d-e64ff0ee79e4"), "demo_a-conv-2-msg-6", null, "ممكن رقم الموبايل؟", "text", new Guid("5152be82-7518-9a8c-dc6a-6b1624a5b396"), new DateTimeOffset(new DateTime(2026, 7, 1, 15, 35, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "delivered", null, null, new Guid("29e72e97-579d-94f4-c2be-2687a808e167"), "agent", new Guid("8fbc1a2a-9e19-4fae-62e9-189bb3c28326") },
+                    { new Guid("a251fee7-4c2d-958e-c583-54d577ed5eb5"), "demo_b-conv-2-msg-2", null, "متاح S و M.", "text", new Guid("453340e0-2f1c-d762-3236-4a7eaf48f749"), new DateTimeOffset(new DateTime(2026, 7, 1, 17, 3, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "delivered", null, null, new Guid("af2cd913-51e6-c286-82d3-33c7052842d7"), "agent", new Guid("771fcb86-16bf-39ba-325f-7ab575dd937e") },
+                    { new Guid("a6a79295-8683-ed8f-8713-daa045679367"), "demo_a-conv-5-msg-1", null, "test deleted conversation", "text", new Guid("1cfd3f4a-f0bf-4a0c-ae04-bf20addec278"), new DateTimeOffset(new DateTime(2026, 7, 1, 16, 20, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "read", null, null, null, "customer", new Guid("8fbc1a2a-9e19-4fae-62e9-189bb3c28326") },
+                    { new Guid("a9401af1-ad2f-5d39-aef0-65b358f7a77f"), "demo_a-conv-3-msg-4", null, "تمام هنفكرك بكرة.", "text", new Guid("88fd006f-2621-45fd-bb2b-d72cbd068872"), new DateTimeOffset(new DateTime(2026, 7, 1, 15, 49, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "sent", null, null, new Guid("29e72e97-579d-94f4-c2be-2687a808e167"), "agent", new Guid("8fbc1a2a-9e19-4fae-62e9-189bb3c28326") },
+                    { new Guid("a9aafd7e-2d4a-bd81-60fe-75fff976ea77"), "demo_b-conv-2-msg-3", null, "خلاص confirmed", "text", new Guid("453340e0-2f1c-d762-3236-4a7eaf48f749"), new DateTimeOffset(new DateTime(2026, 7, 1, 17, 6, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "read", null, null, null, "customer", new Guid("771fcb86-16bf-39ba-325f-7ab575dd937e") },
+                    { new Guid("ab00ab5a-ce15-e8ac-a439-31e3e2cc547e"), "demo_a-conv-2-msg-3", null, "el black dress", "text", new Guid("5152be82-7518-9a8c-dc6a-6b1624a5b396"), new DateTimeOffset(new DateTime(2026, 7, 1, 15, 26, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "read", null, null, null, "customer", new Guid("8fbc1a2a-9e19-4fae-62e9-189bb3c28326") },
+                    { new Guid("b99ec54d-d319-f366-dd2e-de620795d001"), "demo_a-conv-3-msg-1", null, "فيه عبايات navy؟", "text", new Guid("88fd006f-2621-45fd-bb2b-d72cbd068872"), new DateTimeOffset(new DateTime(2026, 7, 1, 15, 40, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "read", null, null, null, "customer", new Guid("8fbc1a2a-9e19-4fae-62e9-189bb3c28326") },
+                    { new Guid("bd7c37fe-dd4c-0337-42ee-1eceb1f097e3"), "demo_b-conv-3-msg-3", null, "تمام", "text", new Guid("472a73a6-5118-0875-6e51-3cbd85c1d1c8"), new DateTimeOffset(new DateTime(2026, 7, 1, 17, 26, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "read", null, null, null, "customer", new Guid("771fcb86-16bf-39ba-325f-7ab575dd937e") },
+                    { new Guid("c41574eb-582a-d6ce-2a7f-03d01add1bb1"), "demo_a-conv-5-msg-2", null, "hidden thread", "text", new Guid("1cfd3f4a-f0bf-4a0c-ae04-bf20addec278"), new DateTimeOffset(new DateTime(2026, 7, 1, 16, 23, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "delivered", null, null, new Guid("29e72e97-579d-94f4-c2be-2687a808e167"), "agent", new Guid("8fbc1a2a-9e19-4fae-62e9-189bb3c28326") },
+                    { new Guid("da86f6a7-f448-10f3-f072-5f1a5cd1e3de"), "demo_a-conv-1-msg-6", null, "تمام هطلب واحد على مدينة نصر", "text", new Guid("de699e7b-778e-fe20-1496-c707bf6a2a48"), new DateTimeOffset(new DateTime(2026, 7, 1, 15, 15, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "read", null, null, null, "customer", new Guid("8fbc1a2a-9e19-4fae-62e9-189bb3c28326") },
+                    { new Guid("eadf6513-7812-f3e6-0ac7-2eaa8d8118b5"), "demo_a-conv-2-msg-4", null, "w lw 2ata3ten?", "text", new Guid("5152be82-7518-9a8c-dc6a-6b1624a5b396"), new DateTimeOffset(new DateTime(2026, 7, 1, 15, 29, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "read", null, null, null, "customer", new Guid("8fbc1a2a-9e19-4fae-62e9-189bb3c28326") },
+                    { new Guid("fb106fa3-affd-1a6e-3e8e-755054324ad9"), "demo_b-conv-2-msg-1", null, "عايز التيشيرت الأبيض", "text", new Guid("453340e0-2f1c-d762-3236-4a7eaf48f749"), new DateTimeOffset(new DateTime(2026, 7, 1, 17, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "read", null, null, null, "customer", new Guid("771fcb86-16bf-39ba-325f-7ab575dd937e") },
+                    { new Guid("fc735478-0f12-8e55-c567-6820dee5cb96"), "demo_a-conv-1-msg-4", null, "[image]", "image", new Guid("de699e7b-778e-fe20-1496-c707bf6a2a48"), new DateTimeOffset(new DateTime(2026, 7, 1, 15, 9, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "delivered", null, null, new Guid("29e72e97-579d-94f4-c2be-2687a808e167"), "agent", new Guid("8fbc1a2a-9e19-4fae-62e9-189bb3c28326") }
                 });
 
             migrationBuilder.InsertData(
@@ -1722,6 +1826,44 @@ namespace TagerAI.DAL.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
+                name: "ix_channel_action_deliveries_channel_id",
+                table: "channel_action_deliveries",
+                column: "channel_id");
+
+            migrationBuilder.CreateIndex(
+                name: "ix_channel_action_deliveries_conversation_id",
+                table: "channel_action_deliveries",
+                column: "conversation_id");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_channel_action_deliveries_processing",
+                table: "channel_action_deliveries",
+                columns: new[] { "status", "next_attempt_at", "created_at" });
+
+            migrationBuilder.CreateIndex(
+                name: "UX_channel_action_deliveries_active_action",
+                table: "channel_action_deliveries",
+                columns: new[] { "tenant_id", "conversation_id", "action_type" },
+                unique: true,
+                filter: "status IN ('pending', 'processing')");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_channel_oauth_states_tenant_provider_expires",
+                table: "channel_oauth_states",
+                columns: new[] { "tenant_id", "provider", "expires_at" });
+
+            migrationBuilder.CreateIndex(
+                name: "ix_channel_oauth_states_user_id",
+                table: "channel_oauth_states",
+                column: "user_id");
+
+            migrationBuilder.CreateIndex(
+                name: "UX_channel_oauth_states_state_hash",
+                table: "channel_oauth_states",
+                column: "state_hash",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
                 name: "ix_channels_created_by",
                 table: "channels",
                 column: "created_by");
@@ -1732,15 +1874,16 @@ namespace TagerAI.DAL.Migrations
                 column: "tenant_id");
 
             migrationBuilder.CreateIndex(
-                name: "IX_channels_tenant_type_external_account",
-                table: "channels",
-                columns: new[] { "tenant_id", "type", "external_account_id" },
-                unique: true);
-
-            migrationBuilder.CreateIndex(
                 name: "ix_channels_updated_by",
                 table: "channels",
                 column: "updated_by");
+
+            migrationBuilder.CreateIndex(
+                name: "UX_channels_type_external_account_active",
+                table: "channels",
+                columns: new[] { "type", "external_account_id" },
+                unique: true,
+                filter: "deleted_at IS NULL");
 
             migrationBuilder.CreateIndex(
                 name: "ix_conversation_tag_relations_tag_id",
@@ -1802,6 +1945,12 @@ namespace TagerAI.DAL.Migrations
                 name: "IX_conversations_tenant_id",
                 table: "conversations",
                 column: "tenant_id");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_conversations_tenant_last_message_at_id",
+                table: "conversations",
+                columns: new[] { "tenant_id", "last_message_at", "id" },
+                descending: new[] { false, true, true });
 
             migrationBuilder.CreateIndex(
                 name: "IX_conversations_tenant_status_last_message_at",
@@ -1873,6 +2022,7 @@ namespace TagerAI.DAL.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
+<<<<<<<< HEAD:TagerAI.DAL/Migrations/20260710182831_Intial.cs
                 name: "ix_invitations_accepted_by_user_id",
                 table: "Invitations",
                 column: "accepted_by_user_id");
@@ -1895,14 +2045,11 @@ namespace TagerAI.DAL.Migrations
 
             migrationBuilder.CreateIndex(
                 name: "IX_messages_channel_message_id",
+========
+                name: "ix_messages_conversation_id",
+>>>>>>>> dev:TagerAI.DAL/Migrations/20260714203234_InitialCreate.cs
                 table: "messages",
-                column: "channel_message_id");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_messages_conversation_created_at",
-                table: "messages",
-                columns: new[] { "conversation_id", "created_at" },
-                descending: new[] { false, true });
+                column: "conversation_id");
 
             migrationBuilder.CreateIndex(
                 name: "ix_messages_sender_id",
@@ -1910,9 +2057,29 @@ namespace TagerAI.DAL.Migrations
                 column: "sender_id");
 
             migrationBuilder.CreateIndex(
+                name: "IX_messages_tenant_conversation_created_at_id",
+                table: "messages",
+                columns: new[] { "tenant_id", "conversation_id", "created_at", "id" },
+                descending: new[] { false, false, true, true });
+
+            migrationBuilder.CreateIndex(
                 name: "IX_messages_tenant_id",
                 table: "messages",
                 column: "tenant_id");
+
+            migrationBuilder.CreateIndex(
+                name: "UX_messages_tenant_client_message",
+                table: "messages",
+                columns: new[] { "tenant_id", "client_message_id" },
+                unique: true,
+                filter: "client_message_id IS NOT NULL");
+
+            migrationBuilder.CreateIndex(
+                name: "UX_messages_tenant_conversation_channel_message",
+                table: "messages",
+                columns: new[] { "tenant_id", "conversation_id", "channel_message_id" },
+                unique: true,
+                filter: "channel_message_id IS NOT NULL");
 
             migrationBuilder.CreateIndex(
                 name: "IX_notifications_tenant_id",
@@ -2182,6 +2349,22 @@ namespace TagerAI.DAL.Migrations
                 table: "users",
                 column: "normalized_user_name",
                 unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_webhook_deliveries_processing",
+                table: "webhook_deliveries",
+                columns: new[] { "status", "next_attempt_at", "received_at" });
+
+            migrationBuilder.CreateIndex(
+                name: "ix_webhook_deliveries_resolved_tenant_id",
+                table: "webhook_deliveries",
+                column: "resolved_tenant_id");
+
+            migrationBuilder.CreateIndex(
+                name: "UX_webhook_deliveries_provider_body_hash",
+                table: "webhook_deliveries",
+                columns: new[] { "provider", "body_hash" },
+                unique: true);
         }
 
         /// <inheritdoc />
@@ -2192,6 +2375,12 @@ namespace TagerAI.DAL.Migrations
 
             migrationBuilder.DropTable(
                 name: "attachments");
+
+            migrationBuilder.DropTable(
+                name: "channel_action_deliveries");
+
+            migrationBuilder.DropTable(
+                name: "channel_oauth_states");
 
             migrationBuilder.DropTable(
                 name: "conversation_tag_relations");
@@ -2237,6 +2426,9 @@ namespace TagerAI.DAL.Migrations
 
             migrationBuilder.DropTable(
                 name: "user_tokens");
+
+            migrationBuilder.DropTable(
+                name: "webhook_deliveries");
 
             migrationBuilder.DropTable(
                 name: "messages");

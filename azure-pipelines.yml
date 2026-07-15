@@ -1,0 +1,106 @@
+trigger:
+  branches:
+    include:
+      - dev
+      - main
+
+pr:
+  branches:
+    include:
+      - dev
+      - main
+
+lockBehavior: sequential
+
+variables:
+  - group: TagerAI-Azure-Dev
+
+stages:
+  - stage: Validate
+    displayName: Validate backend
+    jobs:
+      - job: Build
+        displayName: Restore and build
+        pool:
+          vmImage: ubuntu-latest
+        steps:
+          - checkout: self
+
+          - task: UseDotNet@2
+            displayName: Use pinned .NET SDK
+            inputs:
+              packageType: sdk
+              useGlobalJson: true
+
+          - script: dotnet tool restore
+            displayName: Restore pinned .NET tools
+
+          - script: dotnet restore TagerAI.API.slnx
+            displayName: Restore solution
+
+          - script: dotnet build TagerAI.API.slnx --configuration Release --no-restore
+            displayName: Build solution
+
+  - stage: DeployDevelopment
+    displayName: Deploy shared Azure development environment
+    dependsOn: Validate
+    condition: >-
+      and(
+        succeeded(),
+        ne(variables['Build.Reason'], 'PullRequest'),
+        or(
+          eq(variables['Build.SourceBranch'], 'refs/heads/dev'),
+          eq(variables['Build.SourceBranch'], 'refs/heads/main')
+        )
+      )
+    jobs:
+      - deployment: DeployAspire
+        displayName: Deploy Aspire AppHost
+        environment: $(ADO_ENVIRONMENT_NAME)
+        pool:
+          vmImage: ubuntu-latest
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - checkout: self
+
+                - task: UseDotNet@2
+                  displayName: Use pinned .NET SDK
+                  inputs:
+                    packageType: sdk
+                    useGlobalJson: true
+
+                - script: dotnet tool restore
+                  displayName: Restore pinned .NET tools
+
+                - task: AzureCLI@2
+                  displayName: Deploy with Aspire
+                  inputs:
+                    azureSubscription: $(AZURE_SERVICE_CONNECTION)
+                    scriptType: bash
+                    scriptLocation: inlineScript
+                    inlineScript: |
+                      set -euo pipefail
+
+                      dotnet tool run aspire deploy \
+                        --apphost TagerAI.API.AppHost/TagerAI.AppHost.csproj \
+                        --environment Development \
+                        --non-interactive \
+                        --clear-cache
+                  env:
+                    Azure__SubscriptionId: $(Azure__SubscriptionId)
+                    Azure__Location: $(Azure__Location)
+                    Azure__ResourceGroup: $(Azure__ResourceGroup)
+                    Azure__AllowResourceGroupCreation: $(Azure__AllowResourceGroupCreation)
+                    Parameters__postgres_username: $(Parameters__postgres_username)
+                    Parameters__postgres_password: $(Parameters__postgres_password)
+                    Parameters__jwt_secret: $(Parameters__jwt_secret)
+                    Parameters__instagram_app_id: $(Parameters__instagram_app_id)
+                    Parameters__instagram_app_secret: $(Parameters__instagram_app_secret)
+                    Parameters__instagram_callback_url: $(Parameters__instagram_callback_url)
+                    Parameters__frontend_origin: $(Parameters__frontend_origin)
+                    Parameters__frontend_completion_url: $(Parameters__frontend_completion_url)
+                    Parameters__instagram_webhook_verify_token: $(Parameters__instagram_webhook_verify_token)
+                    Parameters__instagram_token_encryption_key: $(Parameters__instagram_token_encryption_key)
+                    Parameters__mailpit_ui_auth: $(Parameters__mailpit_ui_auth)

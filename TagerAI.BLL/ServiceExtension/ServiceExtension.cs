@@ -59,6 +59,7 @@ public static class ServiceExtension
         services.AddScoped<IChannelTokenRefreshService, ChannelTokenRefreshService>();
         services.AddScoped<IOrderStatusService, OrderStatusService>();
         services.AddScoped<IOrderService, OrderService>();
+        services.AddScoped<IOrderDraftService, OrderDraftService>();
         services.AddScoped<ITenantService, TenantService>();
 
         services.AddScoped<IInvitationsService, InvitationsService>();

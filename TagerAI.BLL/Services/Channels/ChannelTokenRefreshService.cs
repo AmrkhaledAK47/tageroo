@@ -14,6 +14,7 @@ public sealed class ChannelTokenRefreshService : IChannelTokenRefreshService
     private readonly IUnitOfWork _unitOfWork;
     private readonly IChannelProviderFactory _providerFactory;
     private readonly IChannelTokenProtector _tokenProtector;
+    private readonly IInstagramGraphApiClient _instagramGraphApiClient;
     private readonly ICurrentTenantAccessor _tenantAccessor;
     private readonly IInboxHubService _hubService;
     private readonly INotificationRepository _notificationRepository;
@@ -23,6 +24,7 @@ public sealed class ChannelTokenRefreshService : IChannelTokenRefreshService
         IUnitOfWork unitOfWork,
         IChannelProviderFactory providerFactory,
         IChannelTokenProtector tokenProtector,
+        IInstagramGraphApiClient instagramGraphApiClient,
         ICurrentTenantAccessor tenantAccessor,
         IInboxHubService hubService,
         INotificationRepository notificationRepository,
@@ -31,6 +33,7 @@ public sealed class ChannelTokenRefreshService : IChannelTokenRefreshService
         _unitOfWork = unitOfWork;
         _providerFactory = providerFactory;
         _tokenProtector = tokenProtector;
+        _instagramGraphApiClient = instagramGraphApiClient;
         _tenantAccessor = tenantAccessor;
         _hubService = hubService;
         _notificationRepository = notificationRepository;
@@ -65,6 +68,46 @@ public sealed class ChannelTokenRefreshService : IChannelTokenRefreshService
             {
                 _logger.LogError(exception, "Token refresh failed for channel {ChannelId}", channel.Id);
                 await MarkExpiredAsync(channel, "Instagram token refresh failed.", cancellationToken);
+            }
+        }
+
+        await SyncMissingDisplayNamesAsync(cancellationToken);
+    }
+
+    private async Task SyncMissingDisplayNamesAsync(CancellationToken cancellationToken)
+    {
+        var channels = await _unitOfWork.Channels.GetMissingDisplayNameGloballyAsync(cancellationToken);
+        foreach (var channel in channels.Where(channel => _tokenProtector.IsProtected(channel.AccessToken)))
+        {
+            using var tenantScope = _tenantAccessor.UseTenant(channel.TenantId);
+            try
+            {
+                var account = await _instagramGraphApiClient.GetAccountAsync(
+                    _tokenProtector.Unprotect(channel.AccessToken),
+                    cancellationToken);
+                if (!string.Equals(account.Id, channel.ExternalAccountId, StringComparison.Ordinal))
+                {
+                    _logger.LogWarning(
+                        "Instagram profile sync returned a different account for channel {ChannelId}",
+                        channel.Id);
+                    continue;
+                }
+
+                if (string.IsNullOrWhiteSpace(account.Username))
+                {
+                    continue;
+                }
+
+                channel.DisplayName = account.Username;
+                channel.UpdatedAt = DateTimeOffset.UtcNow;
+                await _unitOfWork.SaveChangesAsync(cancellationToken);
+            }
+            catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+            {
+                _logger.LogWarning(
+                    exception,
+                    "Instagram profile metadata sync failed for channel {ChannelId}",
+                    channel.Id);
             }
         }
     }

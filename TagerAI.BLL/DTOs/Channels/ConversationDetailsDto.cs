@@ -9,6 +9,8 @@ public sealed class ConversationDetailsDto
     public DateTimeOffset? CustomerLastActiveAt { get; init; }
     public Guid ChannelId { get; init; }
     public string ChannelType { get; init; } = null!;
+    public string ChannelDisplayName { get; init; } = null!;
+    public string ChannelExternalAccountId { get; init; } = null!;
     public string ChannelStatus { get; init; } = null!;
     public int UnreadCount { get; init; }
     public string Status { get; init; } = null!;

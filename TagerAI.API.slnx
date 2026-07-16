@@ -1,5 +1,6 @@
 <Solution>
   <Project Path="TagerAI.API.AppHost/TagerAI.AppHost.csproj" />
+  <Project Path="TagerAI.API.IntegrationTests/TagerAI.API.IntegrationTests.csproj" />
   <Project Path="TagerAI.API.ServiceDefaults/TagerAI.ServiceDefaults.csproj" />
   <Project Path="TagerAI.API/TagerAI.API.csproj" />
   <Project Path="TagerAI.BLL/TagerAI.BLL.csproj" />

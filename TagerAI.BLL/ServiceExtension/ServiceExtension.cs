@@ -30,6 +30,7 @@ public static class ServiceExtension
                 !string.IsNullOrWhiteSpace(settings.AppId) &&
                 !string.IsNullOrWhiteSpace(settings.AppSecret) &&
                 !string.IsNullOrWhiteSpace(settings.GraphApiBaseUrl) &&
+                Uri.TryCreate(settings.LongLivedTokenUrl, UriKind.Absolute, out _) &&
                 !string.IsNullOrWhiteSpace(settings.CallbackUrl) &&
                 !string.IsNullOrWhiteSpace(settings.FrontendCompletionUrl) &&
                 settings.SubscribedWebhookFields.Length > 0 &&
@@ -60,6 +61,7 @@ public static class ServiceExtension
         services.AddScoped<IChannelTokenRefreshService, ChannelTokenRefreshService>();
         services.AddScoped<IOrderStatusService, OrderStatusService>();
         services.AddScoped<IOrderService, OrderService>();
+        services.AddScoped<IOrderDraftService, OrderDraftService>();
         services.AddScoped<ITenantService, TenantService>();
 
         services.AddScoped<IInvitationsService, InvitationsService>();

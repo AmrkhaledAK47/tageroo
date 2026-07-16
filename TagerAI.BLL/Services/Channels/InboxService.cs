@@ -22,19 +22,40 @@ public sealed class InboxService : IInboxService
         _hubService = hubService;
     }
 
-    public async Task<GeneralResult<PaginatedList<ConversationSummaryDto>>> GetConversationsAsync(Guid tenantId, int pageNumber, int pageSize, CancellationToken cancellationToken = default)
+    public async Task<GeneralResult<PaginatedList<ConversationSummaryDto>>> GetConversationsAsync(Guid tenantId, Guid? channelId, int pageNumber, int pageSize, CancellationToken cancellationToken = default)
     {
+        if (!await IsValidChannelFilterAsync(tenantId, channelId, cancellationToken))
+        {
+            return GeneralResult<PaginatedList<ConversationSummaryDto>>.Fail(
+                Errors.NotFound("Channel was not found.", "ChannelNotFound"));
+        }
+
         pageNumber = Math.Max(pageNumber, 1);
         pageSize = Math.Clamp(pageSize, 1, MaximumPageSize);
-        var (items, totalCount) = await _unitOfWork.Conversations.GetInboxAsync(tenantId, pageNumber, pageSize, cancellationToken);
+        var (items, totalCount) = await _unitOfWork.Conversations.GetInboxAsync(tenantId, channelId, pageNumber, pageSize, cancellationToken);
         return GeneralResult<PaginatedList<ConversationSummaryDto>>.Ok(
-            new PaginatedList<ConversationSummaryDto>(items.Select(InboxMapper.ToSummary).ToList(), totalCount, pageNumber, pageSize));
+            new PaginatedList<ConversationSummaryDto>(
+                items.Select(conversation => InboxMapper.ToSummary(conversation, conversation.Channel)).ToList(),
+                totalCount,
+                pageNumber,
+                pageSize));
     }
 
-    public async Task<GeneralResult<UnreadCountDto>> GetUnreadCountAsync(Guid tenantId, CancellationToken cancellationToken = default)
+    public async Task<GeneralResult<UnreadCountDto>> GetUnreadCountAsync(Guid tenantId, Guid? channelId, CancellationToken cancellationToken = default)
     {
-        var count = await _unitOfWork.Conversations.GetTotalUnreadCountAsync(tenantId, cancellationToken);
-        return GeneralResult<UnreadCountDto>.Ok(new UnreadCountDto { TotalUnreadCount = count });
+        if (!await IsValidChannelFilterAsync(tenantId, channelId, cancellationToken))
+        {
+            return GeneralResult<UnreadCountDto>.Fail(
+                Errors.NotFound("Channel was not found.", "ChannelNotFound"));
+        }
+
+        var counts = await _unitOfWork.Conversations.GetUnreadCountsAsync(tenantId, channelId, cancellationToken);
+        return GeneralResult<UnreadCountDto>.Ok(new UnreadCountDto
+        {
+            TotalUnreadCount = counts.TotalUnreadCount,
+            ChannelId = channelId,
+            ChannelUnreadCount = counts.ChannelUnreadCount
+        });
     }
 
     public async Task<GeneralResult<ConversationDetailsDto>> GetConversationAsync(Guid tenantId, Guid conversationId, CancellationToken cancellationToken = default)
@@ -54,6 +75,8 @@ public sealed class InboxService : IInboxService
             CustomerLastActiveAt = conversation.Customer.LastActiveAt,
             ChannelId = conversation.ChannelId,
             ChannelType = conversation.ChannelType,
+            ChannelDisplayName = InboxMapper.EffectiveDisplayName(conversation.Channel),
+            ChannelExternalAccountId = conversation.Channel.ExternalAccountId,
             ChannelStatus = conversation.Channel.Status,
             UnreadCount = conversation.UnreadCount,
             Status = conversation.Status,
@@ -129,10 +152,28 @@ public sealed class InboxService : IInboxService
             return GeneralResult<ConversationReadDto>.Fail(Errors.NotFound("Conversation was not found.", "ConversationNotFound"));
         }
 
-        var totalUnread = await _unitOfWork.Conversations.GetTotalUnreadCountAsync(tenantId, cancellationToken);
-        var result = new ConversationReadDto { ConversationId = conversationId, TotalUnreadCount = totalUnread };
+        var counts = await _unitOfWork.Conversations.GetUnreadCountsAsync(
+            tenantId,
+            conversation.ChannelId,
+            cancellationToken);
+        var result = new ConversationReadDto
+        {
+            ConversationId = conversationId,
+            ChannelId = conversation.ChannelId,
+            TotalUnreadCount = counts.TotalUnreadCount,
+            ChannelUnreadCount = counts.ChannelUnreadCount
+        };
         await _hubService.SendConversationReadAsync(tenantId, result, cancellationToken);
         return GeneralResult<ConversationReadDto>.Ok(result);
+    }
+
+    private async Task<bool> IsValidChannelFilterAsync(
+        Guid tenantId,
+        Guid? channelId,
+        CancellationToken cancellationToken)
+    {
+        return !channelId.HasValue ||
+               await _unitOfWork.Channels.GetByIdAsync(tenantId, channelId.Value, cancellationToken) is not null;
     }
 
     private static string EncodeCursor(DateTimeOffset createdAt, Guid id)

@@ -36,6 +36,8 @@ public interface IChannelRepository
 
     Task<List<Channel>> GetLegacyTokenChannelsGloballyAsync(CancellationToken cancellationToken = default);
 
+    Task<List<Channel>> GetMissingDisplayNameGloballyAsync(CancellationToken cancellationToken = default);
+
     /// <summary>
     /// Adds a channel to the current unit of work.
     /// </summary>

@@ -243,19 +243,7 @@ Returns `IWebHostEnvironment.EnvironmentName` — quick sanity check.
 
 - **Auth:** JWT bearer (same middleware as HTTP).
 - **Groups:** client joins a tenant-scoped group on connect; only receives messages for their tenant.
-- **Events (server → client):** `ReceiveMessage` payload = `NewMessageNotification`:
-  ```jsonc
-  {
-    "conversationId": "<guid>",
-    "messageId": "<guid>",
-    "senderType": "customer",
-    "content": "...",
-    "contentType": "text",
-    "timestamp": "2026-07-08T12:00:00Z",
-    "customerName": "@john",
-    "unreadCount": 3
-  }
-  ```
+- **Events (server → client):** `ReceiveMessage` returns the persisted `message`, a channel-enriched `conversation` summary, `totalUnreadCount`, and `channelUnreadCount`. `MessageStatusChanged` and `ConversationRead` also include `channelId`; read events carry both authoritative unread counts. See `M02_M03_FRONTEND_API.md` for the frozen TypeScript contract and examples.
 - Triggered by `WebhookOrchestrator` after persisting an inbound message. Push failures are logged and swallowed (never break the 200 webhook response).
 
 ---

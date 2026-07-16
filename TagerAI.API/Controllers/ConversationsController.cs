@@ -5,6 +5,8 @@ using TagerAI.BLL.Exceptions;
 using TagerAI.BLL.Extensions;
 using TagerAI.BLL.Services.Channels.Interfaces;
 using TagerAI.Common.GeneralResult;
+using TagerAI.BLL.DTOs.Orders;
+using TagerAI.BLL.Services.Orders;
 
 namespace TagerAI.API.Controllers;
 
@@ -15,15 +17,18 @@ public class ConversationsController : ControllerBase
 {
     private readonly IOutboundMessageService _outboundMessageService;
     private readonly IInboxService _inboxService;
+    private readonly IOrderDraftService _orderDraftService;
     private readonly ILogger<ConversationsController> _logger;
 
     public ConversationsController(
         IOutboundMessageService outboundMessageService,
         IInboxService inboxService,
+        IOrderDraftService orderDraftService,
         ILogger<ConversationsController> logger)
     {
         _outboundMessageService = outboundMessageService;
         _inboxService = inboxService;
+        _orderDraftService = orderDraftService;
         _logger = logger;
     }
 
@@ -125,5 +130,47 @@ public class ConversationsController : ControllerBase
 
             return StatusCode(500, "An unexpected error occurred");
         }
+    }
+
+    [HttpGet("{conversationId:guid}/order-draft")]
+    public async Task<IActionResult> GetOrderDraft(Guid conversationId, CancellationToken cancellationToken)
+    {
+        var tenantId = User.GetTenantId();
+        if (!tenantId.HasValue) return Unauthorized();
+        var result = await _orderDraftService.GetDraftAsync(tenantId.Value, conversationId, cancellationToken);
+        return result.Success ? Ok(result) : BadRequest(result);
+    }
+
+    [HttpPatch("{conversationId:guid}/order-draft")]
+    public async Task<IActionResult> SaveOrderDraft(
+        Guid conversationId,
+        [FromBody] SaveOrderDraftRequest request,
+        CancellationToken cancellationToken)
+    {
+        var tenantId = User.GetTenantId();
+        var userId = User.GetUserId();
+        if (!tenantId.HasValue || userId == Guid.Empty) return Unauthorized();
+        var result = await _orderDraftService.SaveDraftAsync(tenantId.Value, conversationId, userId, request, cancellationToken);
+        return result.Success ? Ok(result) : BadRequest(result);
+    }
+
+    [HttpPost("{conversationId:guid}/order-draft/confirm")]
+    public async Task<IActionResult> ConfirmOrderDraft(Guid conversationId, CancellationToken cancellationToken)
+    {
+        var tenantId = User.GetTenantId();
+        var userId = User.GetUserId();
+        if (!tenantId.HasValue || userId == Guid.Empty) return Unauthorized();
+        var result = await _orderDraftService.ConfirmDraftAsync(tenantId.Value, conversationId, userId, cancellationToken);
+        return result.Success ? Ok(result) : BadRequest(result);
+    }
+
+    [HttpDelete("{conversationId:guid}/order-draft/items")]
+    public async Task<IActionResult> ClearOrderDraftItems(Guid conversationId, CancellationToken cancellationToken)
+    {
+        var tenantId = User.GetTenantId();
+        var userId = User.GetUserId();
+        if (!tenantId.HasValue || userId == Guid.Empty) return Unauthorized();
+        var result = await _orderDraftService.ClearDraftAsync(tenantId.Value, conversationId, userId, cancellationToken);
+        return result.Success ? Ok(result) : BadRequest(result);
     }
 }

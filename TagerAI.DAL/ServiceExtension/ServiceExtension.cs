@@ -14,6 +14,7 @@ using TagerAI.DAL.Repositories.RefreshTokenRepository;
 using TagerAI.DAL.Repositories.MembershipRepository;
 using TagerAI.DAL.Repositories.Notifications;
 using TagerAI.DAL.UnitOfWork;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace TagerAI.DAL.ServiceExtension;
 
@@ -31,7 +32,7 @@ public static class ServiceExtension
             options.UseNpgsql(connectionString)
                 .UseSnakeCaseNamingConvention()
                 .AddInterceptors(serviceProvider.GetRequiredService<TenantConnectionInterceptor>()));
-
+                 
 
         services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();

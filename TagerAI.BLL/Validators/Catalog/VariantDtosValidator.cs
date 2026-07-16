@@ -8,7 +8,10 @@ public class VariantImageDtoValidator : AbstractValidator<VariantImageDto>
     public VariantImageDtoValidator()
     {
         RuleFor(x => x.Url)
-            .NotEmpty();
+            .NotEmpty()
+            .Must(url => Uri.TryCreate(url, UriKind.Absolute, out _))
+            .WithErrorCode("VariantImage.Url.InvalidFormat")
+            .WithMessage("Image URL must be a valid absolute URI (e.g. https://cdn.example.com/image.jpg).");
     }
 }
 
@@ -32,6 +35,11 @@ public class CreateVariantRequestValidator : AbstractValidator<CreateVariantRequ
 
         RuleForEach(x => x.Images)
             .SetValidator(new VariantImageDtoValidator());
+
+        // At most one image may be flagged as primary.
+        RuleFor(x => x.Images)
+            .Must(images => images.Count(image => image.IsPrimary) <= 1)
+            .WithMessage("At most one image may be marked as primary.");
 
         RuleFor(x => x.SizeStocks)
             .NotEmpty()
@@ -62,6 +70,11 @@ public class UpdateVariantRequestValidator : AbstractValidator<UpdateVariantRequ
 
         RuleForEach(x => x.Images)
             .SetValidator(new VariantImageDtoValidator());
+
+        // At most one image may be flagged as primary.
+        RuleFor(x => x.Images)
+            .Must(images => images.Count(image => image.IsPrimary) <= 1)
+            .WithMessage("At most one image may be marked as primary.");
     }
 }
 

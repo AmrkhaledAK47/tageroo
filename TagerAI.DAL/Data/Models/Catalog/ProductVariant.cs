@@ -2,6 +2,17 @@ using TagerAI.DAL.Data.Models.Catalog.Enums;
 
 namespace TagerAI.DAL.Data.Models;
 
+/// <summary>
+/// A single image associated with a <see cref="ProductVariant"/>.
+/// Stored as a JSONB array in the database via a ValueConverter.
+/// </summary>
+public class VariantImage
+{
+    public string Url { get; set; } = string.Empty;
+    public bool IsPrimary { get; set; }
+    public int SortOrder { get; set; }
+}
+
 public class ProductVariant : IAuditableEntity, ITenantScoped, ISoftDeletable
 {
     public Guid Id { get; set; }
@@ -22,7 +33,11 @@ public class ProductVariant : IAuditableEntity, ITenantScoped, ISoftDeletable
 
     public int LowStockThreshold { get; set; } = 5;
 
-    public string Images { get; set; } = "[]";
+    /// <summary>
+    /// Ordered list of images for this variant.
+    /// Serialized to/from the <c>images</c> JSONB column via a ValueConverter.
+    /// </summary>
+    public List<VariantImage> Images { get; set; } = new();
 
     public DateTimeOffset? DeletedAt { get; set; }
 

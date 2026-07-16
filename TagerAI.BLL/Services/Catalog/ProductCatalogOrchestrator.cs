@@ -1,4 +1,3 @@
-using System.Text.Json;
 using TagerAI.BLL.DTOs.Catalog;
 using TagerAI.BLL.Exceptions;
 using TagerAI.Common.DTOs.Catalog;
@@ -11,7 +10,6 @@ namespace TagerAI.BLL.Services.Catalog;
 
 public class ProductCatalogOrchestrator : IProductCatalogOrchestrator
 {
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private readonly IUnitOfWork _unitOfWork;
 
     public ProductCatalogOrchestrator(IUnitOfWork unitOfWork)
@@ -143,36 +141,44 @@ public class ProductCatalogOrchestrator : IProductCatalogOrchestrator
         var source = await GetProductWithVariantsOrThrowAsync(tenantId, id);
         var copy = new Product
         {
-            TenantId = tenantId,
+            TenantId   = tenantId,
             CategoryId = source.CategoryId,
-            Category = source.Category,
-            Name = $"{source.Name} (Copy)",
+            Category   = source.Category,
+            Name        = $"{source.Name} (Copy)",
             Description = source.Description,
-            BasePrice = source.BasePrice,
-            Status = ProductStatuses.Inactive
+            BasePrice   = source.BasePrice,
+            // Cloned products are always drafted first; they must be explicitly published.
+            Status = ProductStatuses.Draft
         };
 
         foreach (var sourceVariant in source.Variants.OrderBy(variant => variant.CreatedAt))
         {
             var variantCopy = new ProductVariant
             {
-                TenantId = tenantId,
-                Sku = null,
-                Color = sourceVariant.Color,
-                Description = sourceVariant.Description,
-                Price = sourceVariant.Price,
+                TenantId          = tenantId,
+                Sku               = null,
+                Color             = sourceVariant.Color,
+                Description       = sourceVariant.Description,
+                Price             = sourceVariant.Price,
                 LowStockThreshold = sourceVariant.LowStockThreshold,
-                Images = sourceVariant.Images,
-                // Duplicated variants start active so a draft product can be reviewed as a complete catalog item.
-                Status = ProductStatuses.Draft
+                Images            = sourceVariant.Images
+                                        .Select(img => new VariantImage
+                                        {
+                                            Url       = img.Url,
+                                            IsPrimary = img.IsPrimary,
+                                            SortOrder = img.SortOrder
+                                        })
+                                        .ToList(),
+                // Cloned variants are inactive until the owning draft product is reviewed and published.
+                Status = ProductStatuses.Inactive
             };
 
             foreach (var sourceStock in sourceVariant.SizeStocks.OrderBy(stock => stock.SizeLabel))
             {
                 variantCopy.SizeStocks.Add(new ProductVariantSizeStock
                 {
-                    TenantId = tenantId,
-                    SizeLabel = sourceStock.SizeLabel,
+                    TenantId      = tenantId,
+                    SizeLabel     = sourceStock.SizeLabel,
                     StockQuantity = 0
                 });
             }
@@ -202,12 +208,12 @@ public class ProductCatalogOrchestrator : IProductCatalogOrchestrator
     {
         var variant = await GetVariantOrThrowAsync(tenantId, variantId);
 
-        variant.Sku = request.Sku;
-        variant.Color = request.Color;
-        variant.Description = request.Description;
-        variant.Price = request.Price;
+        variant.Sku               = request.Sku;
+        variant.Color             = request.Color;
+        variant.Description       = request.Description;
+        variant.Price             = request.Price;
         variant.LowStockThreshold = request.LowStockThreshold;
-        variant.Images = SerializeImages(request.Images);
+        UpdateVariantImages(variant, request.Images);
 
         await _unitOfWork.SaveChangesAsync();
 
@@ -366,14 +372,14 @@ public class ProductCatalogOrchestrator : IProductCatalogOrchestrator
     {
         var variant = new ProductVariant
         {
-            TenantId = tenantId,
-            Sku = request.Sku,
-            Color = request.Color,
-            Description = request.Description,
-            Price = request.Price,
+            TenantId          = tenantId,
+            Sku               = request.Sku,
+            Color             = request.Color,
+            Description       = request.Description,
+            Price             = request.Price,
             LowStockThreshold = request.LowStockThreshold,
-            Images = SerializeImages(request.Images),
-            Status = ProductStatuses.Active
+            Images            = request.Images.Select(MapDtoToImage).ToList(),
+            Status            = ProductStatuses.Active
         };
 
         foreach (var stockRequest in request.SizeStocks)
@@ -442,17 +448,17 @@ public class ProductCatalogOrchestrator : IProductCatalogOrchestrator
     {
         return new VariantResponse
         {
-            Id = variant.Id,
-            Sku = variant.Sku,
-            Color = variant.Color ?? string.Empty,
-            Description = variant.Description,
-            Price = variant.Price,
-            Status = variant.Status,
+            Id                = variant.Id,
+            Sku               = variant.Sku,
+            Color             = variant.Color ?? string.Empty,
+            Description       = variant.Description,
+            Price             = variant.Price,
+            Status            = variant.Status,
             LowStockThreshold = variant.LowStockThreshold,
-            Images = DeserializeImages(variant.Images),
-            SizeStocks = variant.SizeStocks.OrderBy(stock => stock.SizeLabel).Select(MapSizeStock).ToList(),
-            CreatedAt = variant.CreatedAt,
-            UpdatedAt = variant.UpdatedAt
+            Images            = variant.Images.Select(MapImageToDto).ToList(),
+            SizeStocks        = variant.SizeStocks.OrderBy(stock => stock.SizeLabel).Select(MapSizeStock).ToList(),
+            CreatedAt         = variant.CreatedAt,
+            UpdatedAt         = variant.UpdatedAt
         };
     }
 
@@ -474,30 +480,32 @@ public class ProductCatalogOrchestrator : IProductCatalogOrchestrator
             return null;
         }
 
-        var images = DeserializeImages(variant.Images);
-        return images.OrderBy(image => image.SortOrder).FirstOrDefault(image => image.IsPrimary)?.Url
-            ?? images.OrderBy(image => image.SortOrder).FirstOrDefault()?.Url;
+        return variant.Images
+                   .OrderBy(image => image.SortOrder)
+                   .FirstOrDefault(image => image.IsPrimary)?.Url
+               ?? variant.Images
+                   .OrderBy(image => image.SortOrder)
+                   .FirstOrDefault()?.Url;
     }
 
-    private static string SerializeImages(List<VariantImageDto> images)
+    /// <summary>
+    /// Replaces the variant's image list in-place with the incoming DTO collection.
+    /// Synchronous: no I/O is performed — the ValueConverter handles persistence.
+    /// </summary>
+    private static void UpdateVariantImages(ProductVariant variant, List<VariantImageDto> images)
     {
-        return JsonSerializer.Serialize(images, JsonOptions);
+        variant.Images.Clear();
+        variant.Images.AddRange(images.Select(MapDtoToImage));
     }
 
-    private static List<VariantImageDto> DeserializeImages(string? images)
-    {
-        if (string.IsNullOrWhiteSpace(images))
+    private static VariantImage MapDtoToImage(VariantImageDto dto) =>
+        new()
         {
-            return [];
-        }
+            Url       = dto.Url,
+            IsPrimary = dto.IsPrimary,
+            SortOrder = dto.SortOrder
+        };
 
-        try
-        {
-            return JsonSerializer.Deserialize<List<VariantImageDto>>(images, JsonOptions) ?? [];
-        }
-        catch (JsonException)
-        {
-            return [];
-        }
-    }
+    private static VariantImageDto MapImageToDto(VariantImage image) =>
+        new(image.Url, image.IsPrimary, image.SortOrder);
 }

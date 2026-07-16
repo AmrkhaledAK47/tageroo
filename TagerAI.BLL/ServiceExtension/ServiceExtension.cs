@@ -12,6 +12,7 @@ using TagerAI.BLL.Services.Customers;
 using TagerAI.BLL.Services.CustomerTags;
 using TagerAI.BLL.Services.Dashboard;
 using TagerAI.BLL.Services.Email;
+using TagerAI.BLL.Services.Media;
 using TagerAI.BLL.Services.Orders;
 using TagerAI.BLL.Services.Tenants;
 using TagerAI.BLL.Settings;
@@ -69,6 +70,7 @@ public static class ServiceExtension
 
         services.AddScoped<IOutboundMessageService, OutboundMessageService>();
         services.AddScoped<IProductCatalogOrchestrator, ProductCatalogOrchestrator>();
+        services.AddScoped<IMediaStorageService, AzureBlobStorageService>();
         services.AddValidatorsFromAssemblyContaining<RegisterDTOValidator>();
         services.Configure<EmailSettings>(
         configuration.GetSection("Email"));

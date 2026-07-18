@@ -32,6 +32,7 @@ public class TenantService : ITenantService
         _tokenService = tokenService;
         _userManager = userManager;
         _currentTenantAccessor = currentTenantAccessor;
+
     }
 
     public async Task<GeneralResult<List<TenantSummaryDto>>> GetUserTenantsAsync(Guid userId)
@@ -225,5 +226,11 @@ public class TenantService : ITenantService
 
         await _unitOfWork.TenantMemberships.AddAsync(membership);
         await _unitOfWork.SaveChangesAsync();
+    }
+
+
+    public async Task<Tenant> GetTenantByIdAsync(Guid tenantId)
+    {
+        return await _membershipRepository.GetTenantByIdAsync(tenantId);
     }
 }

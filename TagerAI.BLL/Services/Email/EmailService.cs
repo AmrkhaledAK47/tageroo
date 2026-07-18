@@ -75,9 +75,48 @@ namespace TagerAI.BLL.Services.Email
         // This Code Written For Email Inviation BY (Youssef)
         public async Task SendEmailForInvitationAsync(string toEmail, string Token)
         {
-            // for dev only
-            Console.WriteLine($"https://localhost:7037/api/Invitation/accept?Token={Token}");
-            await Task.CompletedTask;
+            var link =
+                $"http://localhost:4200/auth/Put-password-Invitation?Token={Token}";
+
+            var message = new MimeMessage();
+
+            message.From.Add(new MailboxAddress("TagerAI", _settings.From));
+            message.To.Add(MailboxAddress.Parse(toEmail));
+            message.Subject = "Put your password";
+
+            message.Body = new TextPart("html")
+            {
+                Text = $"""
+                <h2>Hello</h2>
+
+                <p>If want to join us </p>
+
+                <p>
+                    <a href="{link}">
+                        Accept Invite
+                    </a>
+                </p>
+
+                <p>If you didn't request this, ignore this email.</p>
+                """
+            };
+
+            using var smtp = new SmtpClient();
+
+            await smtp.ConnectAsync(_settings.Host, _settings.Port, false);
+
+            if (!string.IsNullOrWhiteSpace(_settings.Username))
+            {
+                await smtp.AuthenticateAsync(
+                    _settings.Username,
+                    _settings.Password!);
+            }
+
+            await smtp.SendAsync(message);
+
+            await smtp.DisconnectAsync(true);
+
+           
         }
 
         //private readonly IConfiguration _configuration;

@@ -5,11 +5,9 @@ using System.Text;
 
 namespace TagerAI.BLL.DTOs.Invitation
 {
-    public class AcceptInvitationRequestDto
+    public class AcceptInvitationRequest
     {
-        
+        public string Token { get; set; } = default!;
         public string? Password { get; set; }
-        
-        public string? ConfirmPassword { get; set; }
     }
 }

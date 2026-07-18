@@ -15,10 +15,14 @@ namespace TagerAI.DAL.Repositories.InvitationRepository
 
         Task UpdateInvitation(Invitation invit);
 
+        Task DeleteInvitation(Invitation invit);
 
         Task<Invitation?> GetByTokenHashAsync(string tokenHash);
         Task<Invitation?> GetPendingByEmailAsync(Guid tenantId, string email);
 
+        Task<List<Invitation>?> GetAllPendingInvitation(string email);
+
+        Task<Invitation?> GetAcceptedByEmailAndTenantAsync(string email, Guid tenantid);
 
     }
 }

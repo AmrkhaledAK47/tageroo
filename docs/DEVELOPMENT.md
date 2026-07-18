@@ -54,7 +54,8 @@ Key settings (see `appsettings.json`):
 | `JwtSettings:AccessTokenExpiryMinutes` | access token TTL | 15 |
 | `JwtSettings:RefreshTokenExpiryDays` | refresh token TTL | 7 |
 | `Instagram:AppId` / `AppSecret` | Meta app creds | dev placeholder |
-| `Instagram:GraphApiBaseUrl` | Graph API base | `https://graph.facebook.com/v19.0` |
+| `Instagram:GraphApiBaseUrl` | Versioned Instagram Graph API base for account and messaging calls | `https://graph.instagram.com/v25.0` |
+| `Instagram:LongLivedTokenUrl` | Dedicated, unversioned short-to-long-lived token exchange endpoint | `https://graph.instagram.com/access_token` |
 | `Instagram:WebhookVerifyToken` | Meta webhook verify token | `1234` (change!) |
 | `EmailSettings:*` | SMTP (dev: localhost:1025, e.g. MailHog/Papercut) | — |
 | `FrontendBaseUrl` / `ApiBaseUrl` | link generation in emails | localhost:3000 / 5000 |

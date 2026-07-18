@@ -148,10 +148,10 @@ public class CustomerRepository : ICustomerRepository
         var totalCount = await q.CountAsync();
 
         var customers = await q
-            // FIXED: TagRelations instead of CustomerTagRelations
             .Include(c => c.TagRelations)
                 .ThenInclude(r => r.Tag)
             .Include(c => c.Orders)
+            .AsSplitQuery() // ADDED — يقسم الكويري لاستعلامين منفصلين بدل JOIN واحد كبير
             .Skip((query.Page - 1) * query.PageSize)
             .Take(query.PageSize)
             .ToListAsync();

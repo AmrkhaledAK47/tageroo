@@ -110,6 +110,7 @@ public sealed class InstagramConnectionService : IInstagramConnectionService
                     TenantId = storedState.TenantId,
                     Type = Provider,
                     ExternalAccountId = account.Id,
+                    DisplayName = account.Username,
                     CreatedBy = storedState.UserId,
                     CreatedAt = now
                 };
@@ -117,6 +118,9 @@ public sealed class InstagramConnectionService : IInstagramConnectionService
             }
 
             channel.AccessToken = _tokenProtector.Protect(token.AccessToken);
+            channel.DisplayName = string.IsNullOrWhiteSpace(account.Username)
+                ? channel.DisplayName
+                : account.Username;
             channel.RefreshToken = null;
             channel.TokenExpiresAt = token.ExpiresAt;
             channel.Status = ChannelStatuses.Connected;
@@ -153,6 +157,7 @@ public sealed class InstagramConnectionService : IInstagramConnectionService
             Id = channel.Id,
             Type = channel.Type,
             ExternalAccountId = channel.ExternalAccountId,
+            DisplayName = InboxMapper.EffectiveDisplayName(channel),
             Status = channel.Status,
             TokenExpiresAt = channel.TokenExpiresAt,
             CreatedAt = channel.CreatedAt

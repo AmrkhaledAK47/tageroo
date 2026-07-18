@@ -204,6 +204,8 @@ $NewTokenEncryptionKey = New-RandomBase64 32
 
 `Instagram:TokenEncryptionKey` must decode to exactly 32 bytes.
 
+`Instagram:LongLivedTokenUrl` is non-secret configuration and defaults to `https://graph.instagram.com/access_token`. Do not derive it from the versioned `Instagram:GraphApiBaseUrl`; Meta's token exchange endpoint has a separate URL lifecycle.
+
 The seeded Instagram channel currently contains an already protected token. To use that channel, copy the same encryption key that was used when that protected token was generated. Do not use `$NewTokenEncryptionKey` unless you also replace or reconnect every channel encrypted with the previous key.
 
 Changing this key without re-encrypting channel tokens causes decryption failures in outbound messages, token refresh, webhook actions, and `mark_seen` processing.

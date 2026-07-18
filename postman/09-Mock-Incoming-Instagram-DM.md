@@ -20,6 +20,8 @@ It does **not** test Meta HMAC validation or the durable webhook queue. Use requ
 3. Run `07 - List connected channels` in Postman.
 4. Confirm that `externalAccountId` was captured in the active Postman environment.
 
+When the tenant has multiple Instagram accounts, run `07 - List connected channels` and select the intended account's `externalAccountId` and `channelId`. The same customer/thread identifiers may exist independently on different accounts.
+
 The mock endpoint returns `404` outside Development.
 
 ## Request
@@ -76,14 +78,15 @@ No channel found for ExternalAccountId {externalAccountId}
 
 After sending the mock request, run these collection requests in order:
 
-1. `11 - List conversations`
-2. `12 - Total unread count`
-3. `13 - Conversation details`
-4. `14 - Conversation message history`
-5. `16 - Mark conversation read`
-6. `12 - Total unread count` again
+1. `11 - List conversations` with the optional `channelId` disabled to verify All channels
+2. Enable `channelId` on `11 - List conversations` to verify the exact receiving account
+3. `12 - Total unread count` with and without the optional `channelId`
+4. `13 - Conversation details`
+5. `14 - Conversation message history`
+6. `16 - Mark conversation read`
+7. `12 - Total unread count` again
 
-The conversation should appear at the top, its unread count should initially increase, and marking it read should reset the count.
+The conversation should appear at the top with the receiving channel's display name and ID. Its unread count should increase in both the tenant total and that channel's count, and marking it read should update both authoritative totals.
 
 ## Idempotency Check
 

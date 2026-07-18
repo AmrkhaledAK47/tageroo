@@ -19,6 +19,9 @@ public static class ChannelSeed
         TenantId = SeedIds.Id(tenant),
         Type = ChannelTypes.Instagram,
         ExternalAccountId = externalAccountId,
+        DisplayName = externalAccountId.StartsWith("ig_", StringComparison.Ordinal)
+            ? externalAccountId[3..]
+            : externalAccountId,
         AccessToken = "fake_enc_access_token_" + id,
         RefreshToken = "fake_enc_refresh_token_" + id,
         TokenExpiresAt = expiresAt,

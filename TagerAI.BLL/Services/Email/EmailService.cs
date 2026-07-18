@@ -177,6 +177,18 @@ namespace TagerAI.BLL.Services.Email
             await smtp.DisconnectAsync(true);
         }
 
-        
+
+
+        public async Task SendDashboardAlertAsync(string toEmail, string subject, string htmlBody)
+        {
+           
+            var message = BuildMessage(
+                toEmail: toEmail,
+                subject: subject,
+                htmlBody: htmlBody
+            );
+
+            await SendAsync(message);
+        }
     }
 }

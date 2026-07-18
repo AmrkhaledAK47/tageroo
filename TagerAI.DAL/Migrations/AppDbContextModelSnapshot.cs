@@ -876,6 +876,11 @@ namespace TagerAI.DAL.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("deleted_at");
 
+                    b.Property<string>("DisplayName")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("display_name");
+
                     b.Property<string>("ExternalAccountId")
                         .IsRequired()
                         .HasMaxLength(255)
@@ -944,6 +949,7 @@ namespace TagerAI.DAL.Migrations
                             AccessToken = "fake_enc_access_token_a-channel",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 7, 1, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             CreatedBy = new Guid("f00463e9-99b1-8372-7075-1fb124154ff7"),
+                            DisplayName = "hanout_el_banat",
                             ExternalAccountId = "ig_hanout_el_banat",
                             RefreshToken = "fake_enc_refresh_token_a-channel",
                             Status = "connected",
@@ -959,6 +965,7 @@ namespace TagerAI.DAL.Migrations
                             AccessToken = "fake_enc_access_token_b-channel",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 7, 1, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             CreatedBy = new Guid("f00463e9-99b1-8372-7075-1fb124154ff7"),
+                            DisplayName = "cairo_street_lab",
                             ExternalAccountId = "ig_cairo_street_lab",
                             RefreshToken = "fake_enc_refresh_token_b-channel",
                             Status = "expired",
@@ -974,6 +981,7 @@ namespace TagerAI.DAL.Migrations
                             AccessToken = "fake_enc_access_token_c-channel",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 7, 1, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             CreatedBy = new Guid("f00463e9-99b1-8372-7075-1fb124154ff7"),
+                            DisplayName = "alex_accessories",
                             ExternalAccountId = "ig_alex_accessories",
                             RefreshToken = "fake_enc_refresh_token_c-channel",
                             Status = "disconnected",
@@ -989,6 +997,7 @@ namespace TagerAI.DAL.Migrations
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 7, 1, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             CreatedBy = new Guid("f00463e9-99b1-8372-7075-1fb124154ff7"),
                             DeletedAt = new DateTimeOffset(new DateTime(2026, 7, 6, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DisplayName = "hanout_backup_error",
                             ExternalAccountId = "ig_hanout_backup_error",
                             RefreshToken = "fake_enc_refresh_token_a-error-channel",
                             Status = "error",
@@ -1253,6 +1262,11 @@ namespace TagerAI.DAL.Migrations
                     b.HasIndex("TenantId", "CustomerId")
                         .HasDatabaseName("IX_conversations_tenant_customer");
 
+                    b.HasIndex("TenantId", "ChannelId", "InstagramThreadId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_conversations_tenant_channel_instagram_thread_active")
+                        .HasFilter("instagram_thread_id IS NOT NULL AND deleted_at IS NULL");
+
                     b.HasIndex("TenantId", "LastMessageAt", "Id")
                         .IsDescending(false, true, true)
                         .HasDatabaseName("IX_conversations_tenant_last_message_at_id");
@@ -1260,6 +1274,10 @@ namespace TagerAI.DAL.Migrations
                     b.HasIndex("TenantId", "Status", "LastMessageAt")
                         .IsDescending(false, false, true)
                         .HasDatabaseName("IX_conversations_tenant_status_last_message_at");
+
+                    b.HasIndex("TenantId", "ChannelId", "LastMessageAt", "Id")
+                        .IsDescending(false, false, true, true)
+                        .HasDatabaseName("IX_conversations_tenant_channel_last_message_at_id");
 
                     b.ToTable("conversations", (string)null);
 
@@ -2398,6 +2416,10 @@ namespace TagerAI.DAL.Migrations
                     b.HasIndex("TenantId")
                         .HasDatabaseName("IX_messages_tenant_id");
 
+                    b.HasIndex("TenantId", "ChannelMessageId")
+                        .HasDatabaseName("IX_messages_tenant_channel_message")
+                        .HasFilter("channel_message_id IS NOT NULL");
+
                     b.HasIndex("TenantId", "ClientMessageId")
                         .IsUnique()
                         .HasDatabaseName("UX_messages_tenant_client_message")
@@ -3321,6 +3343,73 @@ namespace TagerAI.DAL.Migrations
                         });
                 });
 
+            modelBuilder.Entity("TagerAI.DAL.Data.Models.OrderDraft", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<Guid>("ConversationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("conversation_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("customer_id");
+
+                    b.Property<string>("Items")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("items");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("Id")
+                        .HasName("pk_order_drafts");
+
+                    b.HasIndex("ConversationId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_order_drafts_conversation_id");
+
+                    b.HasIndex("CreatedBy")
+                        .HasDatabaseName("ix_order_drafts_created_by");
+
+                    b.HasIndex("CustomerId")
+                        .HasDatabaseName("ix_order_drafts_customer_id");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("IX_order_drafts_tenant_id");
+
+                    b.HasIndex("UpdatedBy")
+                        .HasDatabaseName("ix_order_drafts_updated_by");
+
+                    b.ToTable("order_drafts", (string)null);
+                });
+
             modelBuilder.Entity("TagerAI.DAL.Data.Models.OrderItem", b =>
                 {
                     b.Property<Guid>("Id")
@@ -4182,7 +4271,7 @@ namespace TagerAI.DAL.Migrations
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 7, 1, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             CreatedBy = new Guid("f00463e9-99b1-8372-7075-1fb124154ff7"),
                             Description = "Black colorway",
-                            Images = "[{\"url\":\"https://cdn.tagerai.local/demo/black-dress-front.jpg\",\"is_primary\":true},{\"url\":\"https://cdn.tagerai.local/demo/black-dress-back.jpg\",\"is_primary\":false}]",
+                            Images = "[{\"url\":\"https://cdn.tagerai.local/demo/black-dress-front.jpg\",\"is_primary\":true,\"sort_order\":0},{\"url\":\"https://cdn.tagerai.local/demo/black-dress-back.jpg\",\"is_primary\":false,\"sort_order\":1}]",
                             LowStockThreshold = 5,
                             Price = 1450m,
                             ProductId = new Guid("1bd33fca-220b-7e21-0b91-75f602bbe11d"),
@@ -4199,7 +4288,7 @@ namespace TagerAI.DAL.Migrations
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 7, 1, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             CreatedBy = new Guid("f00463e9-99b1-8372-7075-1fb124154ff7"),
                             Description = "Burgundy colorway",
-                            Images = "[{\"url\":\"https://cdn.tagerai.local/demo/red-dress.jpg\",\"is_primary\":true}]",
+                            Images = "[{\"url\":\"https://cdn.tagerai.local/demo/red-dress.jpg\",\"is_primary\":true,\"sort_order\":0}]",
                             LowStockThreshold = 5,
                             Price = 1490m,
                             ProductId = new Guid("1bd33fca-220b-7e21-0b91-75f602bbe11d"),
@@ -4216,7 +4305,7 @@ namespace TagerAI.DAL.Migrations
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 7, 1, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             CreatedBy = new Guid("f00463e9-99b1-8372-7075-1fb124154ff7"),
                             Description = "Navy colorway",
-                            Images = "[{\"url\":\"https://cdn.tagerai.local/demo/navy-abaya-front.jpg\",\"is_primary\":true},{\"url\":\"https://cdn.tagerai.local/demo/navy-abaya-back.jpg\",\"is_primary\":false}]",
+                            Images = "[{\"url\":\"https://cdn.tagerai.local/demo/navy-abaya-front.jpg\",\"is_primary\":true,\"sort_order\":0},{\"url\":\"https://cdn.tagerai.local/demo/navy-abaya-back.jpg\",\"is_primary\":false,\"sort_order\":1}]",
                             LowStockThreshold = 5,
                             Price = 1850m,
                             ProductId = new Guid("bfd0921a-9a09-5962-c29a-3a0d6ff6c77e"),
@@ -4285,7 +4374,7 @@ namespace TagerAI.DAL.Migrations
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 7, 1, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             CreatedBy = new Guid("f00463e9-99b1-8372-7075-1fb124154ff7"),
                             Description = "Grey colorway",
-                            Images = "[{\"url\":\"https://cdn.tagerai.local/demo/grey-hoodie-front.jpg\",\"is_primary\":true},{\"url\":\"https://cdn.tagerai.local/demo/grey-hoodie-back.jpg\",\"is_primary\":false}]",
+                            Images = "[{\"url\":\"https://cdn.tagerai.local/demo/grey-hoodie-front.jpg\",\"is_primary\":true,\"sort_order\":0},{\"url\":\"https://cdn.tagerai.local/demo/grey-hoodie-back.jpg\",\"is_primary\":false,\"sort_order\":1}]",
                             LowStockThreshold = 5,
                             Price = 1250m,
                             ProductId = new Guid("8b1d655a-47d4-d772-d55d-bc67026b9491"),
@@ -5689,6 +5778,48 @@ namespace TagerAI.DAL.Migrations
                         .HasConstraintName("fk_orders_users_updated_by");
 
                     b.Navigation("AssignedToUser");
+
+                    b.Navigation("Conversation");
+
+                    b.Navigation("Customer");
+
+                    b.Navigation("Tenant");
+                });
+
+            modelBuilder.Entity("TagerAI.DAL.Data.Models.OrderDraft", b =>
+                {
+                    b.HasOne("TagerAI.DAL.Data.Models.Conversation", "Conversation")
+                        .WithMany()
+                        .HasForeignKey("ConversationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_order_drafts_conversations_conversation_id");
+
+                    b.HasOne("TagerAI.DAL.Data.Models.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedBy")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_order_drafts_users_created_by");
+
+                    b.HasOne("TagerAI.DAL.Data.Models.Customer", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_order_drafts_customers_customer_id");
+
+                    b.HasOne("TagerAI.DAL.Data.Models.Tenant", "Tenant")
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_order_drafts_tenants_tenant_id");
+
+                    b.HasOne("TagerAI.DAL.Data.Models.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UpdatedBy")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_order_drafts_users_updated_by");
 
                     b.Navigation("Conversation");
 

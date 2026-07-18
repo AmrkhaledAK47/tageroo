@@ -64,10 +64,11 @@ namespace TagerAI.DAL.Migrations
                 column: "invited_by_user_id");
 
             migrationBuilder.CreateIndex(
-                name: "ix_invitations_token_hash",
+                name: "ix_invitations_tenant_id_email_status",
                 table: "Invitations",
-                column: "token_hash",
-                unique: true);
+                columns: new[] { "tenant_id", "email", "status" });
+
+                
 
             migrationBuilder.CreateIndex(
                 name: "ix_invitations_tenant_id_email_status",

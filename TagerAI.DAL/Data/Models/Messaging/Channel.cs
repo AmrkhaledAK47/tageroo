@@ -12,6 +12,8 @@ public class Channel : IAuditableEntity, ITenantScoped, ISoftDeletable
 
     public string ExternalAccountId { get; set; } = null!;
 
+    public string? DisplayName { get; set; }
+
     public string AccessToken { get; set; } = null!;
 
     public string? RefreshToken { get; set; }

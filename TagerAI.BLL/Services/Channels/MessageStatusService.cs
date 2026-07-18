@@ -31,7 +31,11 @@ public sealed class MessageStatusService : IMessageStatusService
         var messages = new List<Message>();
         foreach (var externalId in update.ChannelMessageIds.Distinct(StringComparer.Ordinal))
         {
-            var message = await _unitOfWork.Messages.GetByChannelMessageIdAsync(tenantId, externalId, cancellationToken);
+            var message = await _unitOfWork.Messages.GetByChannelMessageIdAsync(
+                tenantId,
+                channelId,
+                externalId,
+                cancellationToken);
             if (message is not null) messages.Add(message);
         }
 
@@ -62,6 +66,7 @@ public sealed class MessageStatusService : IMessageStatusService
             {
                 MessageId = message.Id,
                 ConversationId = message.ConversationId,
+                ChannelId = channelId,
                 DeliveryStatus = message.DeliveryStatus,
                 ChangedAt = DateTimeOffset.UtcNow
             }, cancellationToken);

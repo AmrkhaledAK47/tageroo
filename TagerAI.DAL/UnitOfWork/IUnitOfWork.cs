@@ -4,6 +4,7 @@ using TagerAI.DAL.Repositories.Customers;
 using TagerAI.DAL.Repositories.GenericRepository;
 using TagerAI.DAL.Repositories.Messaging;
 using TagerAI.DAL.Repositories.RefreshTokenRepository;
+using TagerAI.DAL.Repositories.FeatureFlags;
 
 namespace TagerAI.DAL.UnitOfWork;
 
@@ -25,7 +26,7 @@ public interface IUnitOfWork
 
     IGenericRepository<TenantMembership> TenantMemberships {  get; }
 
-    IGenericRepository<TenantFeature> TenantFeatures { get; }
+    IFeatureFlagRepository FeatureFlags { get; }
     ICustomerRepository Customers { get; }
 
     ICustomerChannelRepository CustomerChannels { get; }

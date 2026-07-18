@@ -61,4 +61,9 @@ public class FeatureFlagRepository : IFeatureFlagRepository
             await _context.Set<TenantFeature>().AddAsync(newFeature);
         }
     }
+
+    public async Task AddAsync(TenantFeature feature)
+    {
+        await _context.Set<TenantFeature>().AddAsync(feature);
+    }
 }

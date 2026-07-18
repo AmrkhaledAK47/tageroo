@@ -10,4 +10,5 @@ public interface IFeatureFlagRepository
     Task<List<TenantFeature>> GetByTenantAsync(Guid tenantId);
     Task<TenantFeature?> GetByTenantAndKeyAsync(Guid tenantId, string featureKey);
     Task UpsertAsync(Guid tenantId, string featureKey, bool isEnabled, string? metadata = null);
+    Task AddAsync(TenantFeature feature);
 }

@@ -1,7 +1,6 @@
 ﻿using Microsoft.AspNetCore.Identity;
 using TagerAI.BLL.DTOs.Account.Auth;
 using TagerAI.BLL.DTOs.Tenant;
-using TagerAI.BLL.Services;
 using TagerAI.BLL.Services.Tenants;
 using TagerAI.Common.Constants;
 using TagerAI.Common.GeneralResult;
@@ -107,7 +106,7 @@ public class TenantService : ITenantService
         };
         foreach (var featureKey in defaultFeatures)
         {
-            await _unitOfWork.TenantFeatures.AddAsync(new TenantFeature
+            await _unitOfWork.FeatureFlags.AddAsync(new TenantFeature
             {
                 Id = Guid.NewGuid(),
                 TenantId = tenant.Id,

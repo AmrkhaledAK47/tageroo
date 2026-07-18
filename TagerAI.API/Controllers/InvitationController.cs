@@ -43,15 +43,13 @@ namespace TagerAI.API.Controllers
         }
 
 
-        [Authorize(Roles = "owner")]
+        [Authorize]
         [HttpPost("invite")]
         public async Task<IActionResult> CreateInvitation([FromBody] CreateInvitationRequestDto dto)
         {
             var currentUserId = User.GetUserId();      // from JWT claims, never from body
-            var tenantId = User.GetTenantId() ;          // from JWT claims (or route, if tenant-scoped route)
-
-            if (tenantId is not Guid validTenantId)
-                return BadRequest(new { error = "No tenant context found." });
+            if (!TryGetTenantOwnerContext(out var validTenantId, out var errorResult))
+                return errorResult!;
 
             var result = await _invitationsService.CreateInvitationAsync(
                 validTenantId, currentUserId, dto.Email, dto.Role);
@@ -62,13 +60,12 @@ namespace TagerAI.API.Controllers
             return Ok(new InvitationResult { Success = true, Messege = result.Messege!, RawToken = result.RawToken });
         }
 
-        [Authorize(Roles = "owner")]
+        [Authorize]
         [HttpGet("get/All/pending")]
         public async Task<IActionResult> GetPendingInvitations()
         {
-            var tenantId = User.GetTenantId();          // from JWT claims (or route, if tenant-scoped route)
-            if (tenantId is not Guid validTenantId)
-                return BadRequest(new { error = "No tenant context found." });
+            if (!TryGetTenantOwnerContext(out var validTenantId, out var errorResult))
+                return errorResult!;
 
             var invintations = await _invitationsService.GetAllInvitByTenantAsync(validTenantId, InvitationStatus.Pending);
 
@@ -78,13 +75,12 @@ namespace TagerAI.API.Controllers
 
 
 
-        [Authorize(Roles = "owner")]
+        [Authorize]
         [HttpGet("get/All/accepted")]
         public async Task<IActionResult> GetAcceptedInvitations()
         {
-            var tenantId = User.GetTenantId();          // from JWT claims (or route, if tenant-scoped route)
-            if (tenantId is not Guid validTenantId)
-                return BadRequest(new { error = "No tenant context found." });
+            if (!TryGetTenantOwnerContext(out var validTenantId, out var errorResult))
+                return errorResult!;
 
             var invintations = await _invitationsService.GetAllInvitByTenantAsync(validTenantId, InvitationStatus.Accepted);
 
@@ -93,13 +89,12 @@ namespace TagerAI.API.Controllers
 
 
 
-        [Authorize(Roles = "owner")] 
+        [Authorize] 
         [HttpPatch("update/role")]
         public async Task<IActionResult> UpdateMemberRole([FromBody] ManipulateInvitationDTO dto)
         {
-            var tenantId = User.GetTenantId();
-            if (tenantId is not Guid validTenantId)
-                return BadRequest(new { error = "No tenant context found." });
+            if (!TryGetTenantOwnerContext(out var validTenantId, out var errorResult))
+                return errorResult!;
 
             var result = await _invitationsService.UpdateMemberRoleAsync(validTenantId, dto.email, dto.role);
 
@@ -109,13 +104,12 @@ namespace TagerAI.API.Controllers
             return Ok(result);
         }
 
-        [Authorize(Roles = "owner")]
+        [Authorize]
         [HttpDelete("remove/member/{email}")]
         public async Task<IActionResult> DeleteMember(string email)
         {
-            var tenantId = User.GetTenantId();
-            if (tenantId is not Guid validTenantId)
-                return BadRequest(new { error = "No tenant context found." });
+            if (!TryGetTenantOwnerContext(out var validTenantId, out var errorResult))
+                return errorResult!;
 
             var result = await _invitationsService.DeleteMemberRoleAsync(validTenantId, email);
 
@@ -123,6 +117,30 @@ namespace TagerAI.API.Controllers
                 return BadRequest(result);
 
             return Ok(result);
+        }
+
+        private bool TryGetTenantOwnerContext(out Guid tenantId, out IActionResult? errorResult)
+        {
+            tenantId = default;
+            errorResult = null;
+
+            var userTenantId = User.GetTenantId();
+            if (userTenantId is not Guid validTenantId)
+            {
+                errorResult = BadRequest(new { error = "No tenant context found." });
+                return false;
+            }
+
+            if (!User.IsOwner())
+            {
+                errorResult = StatusCode(
+                    StatusCodes.Status403Forbidden,
+                    new { error = "Only the tenant owner can access invitation APIs." });
+                return false;
+            }
+
+            tenantId = validTenantId;
+            return true;
         }
     }
 }

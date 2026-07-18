@@ -55,10 +55,33 @@ namespace TagerAI.DAL.Repositories.InvitationRepository
                 e.Email == email && e.Status == InvitationStatus.Pending);
         }
 
+        public async Task<List<Invitation>?> GetAllPendingInvitation(string email)
+        {
+            return await _context.Invitations.Include(i => i.InvitedByUser)
+                .Include(e => e.Tenant).
+                Where(e =>  e.Email == email && e.Status == InvitationStatus.Pending).ToListAsync();
+        
+        }
+
         public async Task UpdateInvitation(Invitation invit)
         {
              _context.Invitations.Update(invit);
             await _unitOfWork.SaveChangesAsync();
         }
+        public async Task DeleteInvitation(Invitation invit)
+        {
+            _context.Invitations.Remove(invit);
+            await _unitOfWork.SaveChangesAsync();
+        }
+
+
+        public async Task<Invitation?> GetAcceptedByEmailAndTenantAsync(string email, Guid tenantId)
+        {
+            return await _context.Invitations
+                .Where(i => i.Email == email && i.TenantId == tenantId && i.Status == InvitationStatus.Accepted)
+                .FirstOrDefaultAsync();
+        }
+
+
     }
 }

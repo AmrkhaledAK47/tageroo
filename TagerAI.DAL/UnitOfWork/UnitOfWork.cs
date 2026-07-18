@@ -8,6 +8,7 @@ using TagerAI.DAL.Repositories.Customers;
 using TagerAI.DAL.Repositories.GenericRepository;
 using TagerAI.DAL.Repositories.Messaging;
 using TagerAI.DAL.Repositories.RefreshTokenRepository;
+using TagerAI.DAL.Repositories.FeatureFlags;
 
 namespace TagerAI.DAL.UnitOfWork;
 
@@ -22,7 +23,7 @@ public class UnitOfWork : IUnitOfWork
         Users = new GenericRepository<ApplicationUser>(context);
         RefreshTokens = new RefreshTokenRepository(context);
         TenantMemberships  =new GenericRepository<TenantMembership>(context);
-        TenantFeatures = new GenericRepository<TenantFeature>(context);
+        FeatureFlags = new FeatureFlagRepository(context);
         Channels = new ChannelRepository(context);
         ChannelActionDeliveries = new ChannelActionDeliveryRepository(context);
         Conversations = new ConversationRepository(context);
@@ -45,7 +46,7 @@ public class UnitOfWork : IUnitOfWork
 
     public IGenericRepository<TenantMembership> TenantMemberships { get; }
 
-    public IGenericRepository<TenantFeature> TenantFeatures { get; }
+    public IFeatureFlagRepository FeatureFlags { get; }
     public IChannelRepository Channels { get; }
 
     public IChannelActionDeliveryRepository ChannelActionDeliveries { get; }

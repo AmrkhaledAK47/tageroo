@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using System.Text;
 using TagerAI.BLL.DTOs.Account.Auth;
 using TagerAI.BLL.Services.Email;
+using TagerAI.BLL.Services.FeatureFlags;
 using TagerAI.Common.Constants;
 using TagerAI.Common.GeneralResult;
 using TagerAI.Common.Tenancy;
@@ -21,6 +22,7 @@ public class AuthService : IAuthService
     private readonly IMembershipRepository _membershipRepository;
     private readonly IEmailService _emailService;
     private readonly ICurrentTenantAccessor _currentTenantAccessor;
+    IFeatureFlagOrchestrator _featureFlagOrchestrator;
 
     public AuthService(
         UserManager<ApplicationUser> userManager,
@@ -28,7 +30,8 @@ public class AuthService : IAuthService
         IUnitOfWork unitOfWork,
         IMembershipRepository membershipRepository,
         IEmailService emailService,
-        ICurrentTenantAccessor currentTenantAccessor)
+        ICurrentTenantAccessor currentTenantAccessor,
+        IFeatureFlagOrchestrator featureFlagOrchestrator)
     {
         _userManager = userManager;
         _tokenService = tokenService;
@@ -36,6 +39,7 @@ public class AuthService : IAuthService
         _membershipRepository = membershipRepository;
         _emailService = emailService;
         _currentTenantAccessor = currentTenantAccessor;
+        _featureFlagOrchestrator = featureFlagOrchestrator;
     }
 
     public async Task<GeneralResult<AuthResponseDto>> RegisterAsync(RegisterRequestDto dto)
@@ -114,36 +118,15 @@ public class AuthService : IAuthService
 
         await _unitOfWork.TenantMemberships.AddAsync(membership);
 
-        // ADDED: Seed default feature flags for this tenant
-        var defaultFeatures = new[]
-        {
-            FeatureKeys.AiReplySuggestions,
-            FeatureKeys.AiOrderExtraction,
-            FeatureKeys.AiAutoSend,
-            FeatureKeys.AiProfileBuilding,
-            FeatureKeys.AiAutoTagging,
-            FeatureKeys.KanbanBoard,
-            FeatureKeys.CsvExport
-        };
-
-        foreach (var featureKey in defaultFeatures)
-        {
-            await _unitOfWork.TenantFeatures.AddAsync(new TenantFeature
-            {
-                Id = Guid.NewGuid(),
-                TenantId = tenant.Id,
-                FeatureKey = featureKey,
-                IsEnabled = false,
-                UpdatedAt = now
-            });
-        }
-
         using (_currentTenantAccessor.UseTenant(tenant.Id, user.Id, TenantRoles.Owner))
         {
             await _unitOfWork.SaveChangesAsync();
         }
 
-            var emailConfirmationToken = await _userManager.GenerateEmailConfirmationTokenAsync(user);
+        // Post-commit: Best-effort seeding of default feature flags
+        await _featureFlagOrchestrator.SeedDefaultsAsync(tenant.Id);
+
+        var emailConfirmationToken = await _userManager.GenerateEmailConfirmationTokenAsync(user);
             var encodedToken = WebEncoders.Base64UrlEncode(
                 Encoding.UTF8.GetBytes(emailConfirmationToken));
 

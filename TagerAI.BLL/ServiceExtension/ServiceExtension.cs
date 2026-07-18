@@ -81,7 +81,7 @@ public static class ServiceExtension
         services.AddScoped<IAlertEmailService, AlertEmailService>();
         services.AddHostedService<MorningAlertJob>();
         services.AddScoped<IFeatureFlagAccessPolicy, AllowAllFeatureFlagAccessPolicy>();
-
+        services.AddScoped<IFeatureFlagOrchestrator, FeatureFlagOrchestrator>();
 
         return services;
     }

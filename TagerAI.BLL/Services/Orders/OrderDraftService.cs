@@ -1,14 +1,6 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Text.Json;
-using System.Threading;
-using System.Threading.Tasks;
-using Microsoft.EntityFrameworkCore;
 using TagerAI.BLL.DTOs.Orders;
-using TagerAI.BLL.Exceptions;
 using TagerAI.Common.GeneralResult;
-using TagerAI.DAL.Data.Context;
 using TagerAI.DAL.Data.Models;
 using TagerAI.DAL.Data.Models.Catalog.Enums;
 using TagerAI.DAL.Data.Models.Orders.Enums;
@@ -18,26 +10,21 @@ namespace TagerAI.BLL.Services.Orders;
 
 public class OrderDraftService : IOrderDraftService
 {
-    private readonly AppDbContext _context;
     private readonly IUnitOfWork _unitOfWork;
 
-    public OrderDraftService(AppDbContext context, IUnitOfWork unitOfWork)
+    public OrderDraftService(IUnitOfWork unitOfWork)
     {
-        _context = context;
         _unitOfWork = unitOfWork;
     }
 
     public async Task<GeneralResult<OrderDraftResponseDto>> GetDraftAsync(Guid tenantId, Guid conversationId, CancellationToken cancellationToken = default)
     {
-        var conversation = await _context.Conversations
-            .Include(c => c.Customer)
-            .FirstOrDefaultAsync(c => c.Id == conversationId && c.TenantId == tenantId, cancellationToken);
+        var conversation = await _unitOfWork.OrderDrafts.GetConversationWithCustomerAsync(conversationId, tenantId, cancellationToken);
 
         if (conversation == null)
             return GeneralResult<OrderDraftResponseDto>.Fail(new Error("NotFound", "ConversationNotFound", "Conversation not found."));
 
-        var draft = await _context.OrderDrafts
-            .FirstOrDefaultAsync(d => d.ConversationId == conversationId && d.TenantId == tenantId, cancellationToken);
+        var draft = await _unitOfWork.OrderDrafts.GetByConversationIdAsync(conversationId, tenantId, cancellationToken);
 
         var response = new OrderDraftResponseDto
         {
@@ -63,9 +50,9 @@ public class OrderDraftService : IOrderDraftService
         var variantIds = savedItems.Select(i => i.ProductVariantId).Distinct().ToList();
         var sizeIds = savedItems.Select(i => i.SizeStockId).Distinct().ToList();
 
-        var products = await _context.Products.Where(p => productIds.Contains(p.Id)).ToDictionaryAsync(p => p.Id, cancellationToken);
-        var variants = await _context.ProductVariants.Where(v => variantIds.Contains(v.Id)).ToDictionaryAsync(v => v.Id, cancellationToken);
-        var sizes = await _context.ProductVariantSizeStocks.Where(s => sizeIds.Contains(s.Id)).ToDictionaryAsync(s => s.Id, cancellationToken);
+        var products = await _unitOfWork.Products.GetByIdsAsync(productIds, cancellationToken);
+        var variants = await _unitOfWork.ProductVariants.GetByIdsAsync(variantIds, cancellationToken);
+        var sizes = await _unitOfWork.ProductVariantSizeStocks.GetByIdsAsync(sizeIds, cancellationToken);
 
         foreach (var item in savedItems)
         {
@@ -140,14 +127,12 @@ public class OrderDraftService : IOrderDraftService
 
     public async Task<GeneralResult<OrderDraftResponseDto>> SaveDraftAsync(Guid tenantId, Guid conversationId, Guid userId, SaveOrderDraftRequest request, CancellationToken cancellationToken = default)
     {
-        var conversation = await _context.Conversations
-            .FirstOrDefaultAsync(c => c.Id == conversationId && c.TenantId == tenantId, cancellationToken);
+        var conversation = await _unitOfWork.OrderDrafts.GetConversationAsync(conversationId, tenantId, cancellationToken);
 
         if (conversation == null)
             return GeneralResult<OrderDraftResponseDto>.Fail(new Error("NotFound", "ConversationNotFound", "Conversation not found."));
 
-        var draft = await _context.OrderDrafts
-            .FirstOrDefaultAsync(d => d.ConversationId == conversationId && d.TenantId == tenantId, cancellationToken);
+        var draft = await _unitOfWork.OrderDrafts.GetByConversationIdAsync(conversationId, tenantId, cancellationToken);
 
         string itemsJson = JsonSerializer.Serialize(request.Items ?? Array.Empty<SaveOrderDraftItemDto>());
 
@@ -163,7 +148,7 @@ public class OrderDraftService : IOrderDraftService
                 CreatedBy = userId,
                 UpdatedBy = userId
             };
-            await _context.OrderDrafts.AddAsync(draft, cancellationToken);
+            await _unitOfWork.OrderDrafts.AddAsync(draft, cancellationToken);
         }
         else
         {
@@ -171,21 +156,20 @@ public class OrderDraftService : IOrderDraftService
             draft.UpdatedBy = userId;
         }
 
-        await _context.SaveChangesAsync(cancellationToken);
+        await _unitOfWork.OrderDrafts.SaveChangesAsync(cancellationToken);
 
         return await GetDraftAsync(tenantId, conversationId, cancellationToken);
     }
 
     public async Task<GeneralResult<bool>> ClearDraftAsync(Guid tenantId, Guid conversationId, Guid userId, CancellationToken cancellationToken = default)
     {
-        var draft = await _context.OrderDrafts
-            .FirstOrDefaultAsync(d => d.ConversationId == conversationId && d.TenantId == tenantId, cancellationToken);
+        var draft = await _unitOfWork.OrderDrafts.GetByConversationIdAsync(conversationId, tenantId, cancellationToken);
 
         if (draft != null)
         {
             draft.Items = "[]";
             draft.UpdatedBy = userId;
-            await _context.SaveChangesAsync(cancellationToken);
+            await _unitOfWork.OrderDrafts.SaveChangesAsync(cancellationToken);
         }
 
         return GeneralResult<bool>.Ok(true);
@@ -193,20 +177,16 @@ public class OrderDraftService : IOrderDraftService
 
     public async Task<GeneralResult<OrderSummaryDto>> ConfirmDraftAsync(Guid tenantId, Guid conversationId, Guid userId, CancellationToken cancellationToken = default)
     {
-        await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
+        await using var transaction = await _unitOfWork.OrderDrafts.BeginTransactionAsync(cancellationToken);
 
         try
         {
-            var conversation = await _context.Conversations
-                .Include(c => c.Customer)
-                .FirstOrDefaultAsync(c => c.Id == conversationId && c.TenantId == tenantId, cancellationToken);
+            var conversation = await _unitOfWork.OrderDrafts.GetConversationWithCustomerAsync(conversationId, tenantId, cancellationToken);
 
             if (conversation == null)
                 return GeneralResult<OrderSummaryDto>.Fail(new Error("NotFound", "ConversationNotFound", "Conversation not found."));
 
-            var draft = await _context.OrderDrafts
-                .FromSqlInterpolated($"SELECT * FROM order_drafts WHERE conversation_id = {conversationId} AND tenant_id = {tenantId} FOR UPDATE")
-                .FirstOrDefaultAsync(cancellationToken);
+            var draft = await _unitOfWork.OrderDrafts.GetForUpdateAsync(conversationId, tenantId, cancellationToken);
 
             if (draft == null || string.IsNullOrWhiteSpace(draft.Items) || draft.Items == "[]")
                 return GeneralResult<OrderSummaryDto>.Fail(new Error("Validation", "CartEmpty", "The order cart is empty."));
@@ -220,19 +200,19 @@ public class OrderDraftService : IOrderDraftService
             var variantIds = savedItems.Select(i => i.ProductVariantId).Distinct().ToList();
             var sizeIds = savedItems.Select(i => i.SizeStockId).Distinct().ToList();
 
-            var products = await _context.Products.Where(p => productIds.Contains(p.Id)).ToDictionaryAsync(p => p.Id, cancellationToken);
-            var variants = await _context.ProductVariants.Where(v => variantIds.Contains(v.Id)).ToDictionaryAsync(v => v.Id, cancellationToken);
-            var sizes = await _context.ProductVariantSizeStocks.Where(s => sizeIds.Contains(s.Id)).ToDictionaryAsync(s => s.Id, cancellationToken);
+            var products = await _unitOfWork.Products.GetByIdsAsync(productIds, cancellationToken);
+            var variants = await _unitOfWork.ProductVariants.GetByIdsAsync(variantIds, cancellationToken);
+            var sizes = await _unitOfWork.ProductVariantSizeStocks.GetByIdsAsync(sizeIds, cancellationToken);
 
             var orderItems = new List<OrderItem>();
             decimal totalAmount = 0;
             var errors = new List<Error>();
 
-            var ownerQuery = _context.TenantMemberships
+            var ownerQuery = _unitOfWork.TenantMemberships.GetQueryable()
                 .Where(m => m.TenantId == tenantId && m.Role == "owner" && m.Status == "active")
                 .Select(m => m.UserId)
                 .Take(1);
-            Guid? ownerId = await ownerQuery.FirstOrDefaultAsync(cancellationToken);
+            Guid? ownerId = ownerQuery.FirstOrDefault();
 
             foreach (var item in savedItems)
             {
@@ -282,7 +262,7 @@ public class OrderDraftService : IOrderDraftService
                         IsRead = false,
                         CreatedAt = DateTimeOffset.UtcNow
                     };
-                    await _context.Notifications.AddAsync(notification, cancellationToken);
+                    await _unitOfWork.Notifications.AddAsync(notification, cancellationToken);
                 }
 
                 var lineTotal = variant.Price * item.Quantity;

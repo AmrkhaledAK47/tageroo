@@ -1,8 +1,6 @@
-using Microsoft.EntityFrameworkCore;
 using TagerAI.BLL.DTOs.Orders;
 using TagerAI.Common.Constants;
 using TagerAI.Common.GeneralResult;
-using TagerAI.DAL.Data.Context;
 using TagerAI.DAL.Data.Models;
 using TagerAI.DAL.Data.Models.Orders.Enums;
 using TagerAI.DAL.UnitOfWork;
@@ -12,7 +10,6 @@ namespace TagerAI.BLL.Services.Orders;
 public class OrderStatusService : IOrderStatusService
 {
     private readonly IUnitOfWork _unitOfWork;
-    private readonly AppDbContext _context;
 
     // State machine: each state maps to its allowed next states
     private static readonly Dictionary<string, HashSet<string>> AllowedTransitions = new()
@@ -27,10 +24,19 @@ public class OrderStatusService : IOrderStatusService
         [OrderStates.Cancelled] = new(),  // terminal
     };
 
-    public OrderStatusService(IUnitOfWork unitOfWork, AppDbContext context)
+    // States where stock has already been deducted — restoring on cancel is required
+    private static readonly HashSet<string> DeductedStates = new()
+    {
+        OrderStates.Confirmed.ToLowerInvariant(),
+        OrderStates.Preparing.ToLowerInvariant(),
+        OrderStates.Ready.ToLowerInvariant(),
+        OrderStates.Shipped.ToLowerInvariant(),
+        OrderStates.Delivered.ToLowerInvariant()
+    };
+
+    public OrderStatusService(IUnitOfWork unitOfWork)
     {
         _unitOfWork = unitOfWork;
-        _context = context;
     }
 
     public async Task<GeneralResult<OrderStatusResponseDto>> UpdateStatusAsync(
@@ -40,9 +46,8 @@ public class OrderStatusService : IOrderStatusService
             return GeneralResult<OrderStatusResponseDto>.Fail(
                 new Error("Forbidden", "ForbiddenRole", "You do not have permission to change order status."));
 
-        var order = await _context.Orders
-            .Include(o => o.OrderItems)
-            .FirstOrDefaultAsync(o => o.Id == orderId && o.TenantId == tenantId);
+        // Load with items so we can restore stock on cancellation
+        var order = await _unitOfWork.Orders.GetByIdWithItemsAsync(orderId, tenantId);
 
         if (order == null)
             return GeneralResult<OrderStatusResponseDto>.Fail(
@@ -72,90 +77,96 @@ public class OrderStatusService : IOrderStatusService
 
         var now = DateTimeOffset.UtcNow;
 
-        // 5. Deduct Stock if transitioning from Received (Manual) to Confirmed
+        // Deduct Stock if transitioning from Received (Manual) to Confirmed
         if (fromStatus == OrderStates.Received && toStatus == OrderStates.Confirmed)
         {
-            var ownerQuery = _context.TenantMemberships
+            var ownerQuery = _unitOfWork.TenantMemberships.GetQueryable()
                 .Where(m => m.TenantId == tenantId && m.Role == "owner" && m.Status == "active")
                 .Select(m => m.UserId)
                 .Take(1);
 
-            Guid? ownerId = await ownerQuery.FirstOrDefaultAsync();
+            Guid? ownerId = ownerQuery.FirstOrDefault();
 
             foreach (var item in order.OrderItems)
             {
+                ProductVariantSizeStock? sizeStock = null;
+
                 if (item.ProductVariantSizeStockId.HasValue)
                 {
-                    var sizeStock = await _context.ProductVariantSizeStocks
-                        .Include(s => s.ProductVariant)
-                        .ThenInclude(v => v.Product)
-                        .FirstOrDefaultAsync(s => s.Id == item.ProductVariantSizeStockId.Value);
+                    sizeStock = await _unitOfWork.ProductVariantSizeStocks
+                        .GetByIdAsync(tenantId, item.ProductVariantSizeStockId.Value);
+                }
+                else if (!string.IsNullOrWhiteSpace(item.SizeLabel))
+                {
+                    sizeStock = await _unitOfWork.ProductVariantSizeStocks
+                        .GetByLabelsAsync(tenantId, item.ProductName, item.VariantLabel ?? "", item.SizeLabel);
+                }
 
-                    if (sizeStock != null)
+                if (sizeStock != null)
+                {
+                    var variant = await _unitOfWork.ProductVariants.GetByIdAsync(tenantId, sizeStock.ProductVariantId);
+
+                    if (sizeStock.StockQuantity < item.Quantity)
                     {
-                        if (sizeStock.StockQuantity < item.Quantity)
-                        {
-                            return GeneralResult<OrderStatusResponseDto>.Fail(
-                                Errors.Validation(
-                                    $"Cannot confirm order: Insufficient stock for {sizeStock.ProductVariant.Product.Name} - {sizeStock.SizeLabel}.",
-                                    "InsufficientStock"));
-                        }
+                        return GeneralResult<OrderStatusResponseDto>.Fail(
+                            Errors.Validation(
+                                $"Cannot confirm order: Insufficient stock for {item.ProductName} - {sizeStock.SizeLabel}.",
+                                "InsufficientStock"));
+                    }
 
-                        sizeStock.StockQuantity -= item.Quantity;
+                    sizeStock.StockQuantity -= item.Quantity;
 
-                        if (ownerId.HasValue && sizeStock.StockQuantity <= sizeStock.ProductVariant.LowStockThreshold)
+                    if (ownerId.HasValue && variant != null && sizeStock.StockQuantity <= variant.LowStockThreshold)
+                    {
+                        var notification = new Notification
                         {
-                            var notification = new Notification
-                            {
-                                Id = Guid.NewGuid(),
-                                TenantId = tenantId,
-                                UserId = ownerId.Value,
-                                Type = "low_stock",
-                                Title = sizeStock.StockQuantity == 0 ? "Out of Stock" : "Low Stock Alert",
-                                Message = $"{sizeStock.ProductVariant.Product.Name} ({sizeStock.SizeLabel}) stock has reached {sizeStock.StockQuantity}.",
-                                EntityType = "ProductVariant",
-                                EntityId = sizeStock.ProductVariantId,
-                                IsRead = false,
-                                CreatedAt = now
-                            };
-                            await _context.Notifications.AddAsync(notification);
-                        }
+                            Id = Guid.NewGuid(),
+                            TenantId = tenantId,
+                            UserId = ownerId.Value,
+                            Type = "low_stock",
+                            Title = sizeStock.StockQuantity == 0 ? "Out of Stock" : "Low Stock Alert",
+                            Message = $"{item.ProductName} ({sizeStock.SizeLabel}) stock has reached {sizeStock.StockQuantity}.",
+                            EntityType = "ProductVariant",
+                            EntityId = sizeStock.ProductVariantId,
+                            IsRead = false,
+                            CreatedAt = now
+                        };
+                        await _unitOfWork.Notifications.AddAsync(notification);
                     }
                 }
             }
         }
 
-        // 5.5 Restore Stock if transitioning into Cancelled from a state where stock was already deducted
-        var deductedStates = new HashSet<string> { 
-            OrderStates.Confirmed.ToLowerInvariant(), 
-            OrderStates.Preparing.ToLowerInvariant(), 
-            OrderStates.Ready.ToLowerInvariant(), 
-            OrderStates.Shipped.ToLowerInvariant(), 
-            OrderStates.Delivered.ToLowerInvariant() 
-        };
-
-        if (toStatus == OrderStates.Cancelled.ToLowerInvariant() && deductedStates.Contains(fromStatus))
+        // Restore stock if cancelling an order whose stock was already deducted
+        if (toStatus == OrderStates.Cancelled && DeductedStates.Contains(fromStatus))
         {
             foreach (var item in order.OrderItems)
             {
+                ProductVariantSizeStock? sizeStock = null;
+
                 if (item.ProductVariantSizeStockId.HasValue)
                 {
-                    var sizeStock = await _context.ProductVariantSizeStocks
-                        .FirstOrDefaultAsync(s => s.Id == item.ProductVariantSizeStockId.Value);
+                    sizeStock = await _unitOfWork.ProductVariantSizeStocks
+                        .GetByIdAsync(tenantId, item.ProductVariantSizeStockId.Value);
+                }
+                else if (!string.IsNullOrWhiteSpace(item.SizeLabel))
+                {
+                    sizeStock = await _unitOfWork.ProductVariantSizeStocks
+                        .GetByLabelsAsync(tenantId, item.ProductName, item.VariantLabel ?? "", item.SizeLabel);
+                }
 
-                    if (sizeStock != null)
-                    {
-                        sizeStock.StockQuantity += item.Quantity;
-                    }
+                if (sizeStock != null)
+                {
+                    sizeStock.StockQuantity += item.Quantity;
                 }
             }
         }
 
-        // 6. Update order status
+        // Update order status
         order.CurrentState = toStatus;
         order.UpdatedAt = now;
 
-        // 6. Insert history row
+        // Insert history row
         var historyEntry = new OrderStatusHistory
         {
             Id = Guid.NewGuid(),
@@ -171,7 +182,7 @@ public class OrderStatusService : IOrderStatusService
 
         await _unitOfWork.OrderStatusHistories.AddAsync(historyEntry);
 
-        // 7. Single SaveChanges — both order update, stock deduction, notifications, and history insert in one transaction
+        // Single SaveChanges — order update, stock restoration, and history insert in one transaction
         await _unitOfWork.SaveChangesAsync();
 
         return GeneralResult<OrderStatusResponseDto>.Ok(new OrderStatusResponseDto
@@ -188,29 +199,26 @@ public class OrderStatusService : IOrderStatusService
         Guid orderId, Guid tenantId)
     {
         // Verify order exists and belongs to this tenant
-        var orderExists = await _context.Orders
-            .AnyAsync(o => o.Id == orderId && o.TenantId == tenantId);
+        var orderExists = await _unitOfWork.Orders.ExistsAsync(orderId, tenantId);
 
         if (!orderExists)
             return GeneralResult<List<OrderStatusHistoryDto>>.Fail(
                 Errors.NotFound("Order not found.", "OrderNotFound"));
 
-        var history = await _context.OrderStatusHistories
-            .Where(h => h.OrderId == orderId && h.TenantId == tenantId)
-            .OrderByDescending(h => h.CreatedAt)
-            .Select(h => new OrderStatusHistoryDto
-            {
-                Id = h.Id,
-                FromStatus = h.FromStatus,
-                ToStatus = h.ToStatus,
-                ChangedBy = h.ChangedBy,
-                ChangedByName = h.ChangedByUser != null ? h.ChangedByUser.Name : null,
-                ChangedByAi = h.ChangedByAi,
-                Note = h.Note,
-                CreatedAt = h.CreatedAt
-            })
-            .ToListAsync();
+        var history = await _unitOfWork.OrderStatusHistories.GetByOrderIdAsync(orderId, tenantId);
 
-        return GeneralResult<List<OrderStatusHistoryDto>>.Ok(history);
+        var dtos = history.Select(h => new OrderStatusHistoryDto
+        {
+            Id = h.Id,
+            FromStatus = h.FromStatus,
+            ToStatus = h.ToStatus,
+            ChangedBy = h.ChangedBy,
+            ChangedByName = h.ChangedByUser != null ? h.ChangedByUser.Name : null,
+            ChangedByAi = h.ChangedByAi,
+            Note = h.Note,
+            CreatedAt = h.CreatedAt
+        }).ToList();
+
+        return GeneralResult<List<OrderStatusHistoryDto>>.Ok(dtos);
     }
 }

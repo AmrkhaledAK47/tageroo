@@ -28,6 +28,17 @@ public class ProductVariantSizeStockRepository : IProductVariantSizeStockReposit
             .ToListAsync();
     }
 
+    public async Task<ProductVariantSizeStock?> GetByLabelsAsync(Guid tenantId, string productName, string variantLabel, string sizeLabel)
+    {
+        return await _context.ProductVariantSizeStocks
+            .Include(s => s.ProductVariant)
+            .ThenInclude(v => v.Product)
+            .FirstOrDefaultAsync(s => s.TenantId == tenantId 
+                && s.SizeLabel == sizeLabel 
+                && s.ProductVariant.Product.Name == productName 
+                && (s.ProductVariant.Color == variantLabel || s.ProductVariant.Sku == variantLabel || (string.IsNullOrWhiteSpace(s.ProductVariant.Color) && string.IsNullOrWhiteSpace(variantLabel))));
+    }
+
     public async Task<bool> SizeLabelExistsAsync(Guid tenantId, Guid variantId, string sizeLabel, Guid? excludeId = null)
     {
         return await _context.ProductVariantSizeStocks
@@ -42,6 +53,13 @@ public class ProductVariantSizeStockRepository : IProductVariantSizeStockReposit
     public async Task AddAsync(ProductVariantSizeStock sizeStock)
     {
         await _context.ProductVariantSizeStocks.AddAsync(sizeStock);
+    }
+
+    public async Task<Dictionary<Guid, ProductVariantSizeStock>> GetByIdsAsync(List<Guid> ids, CancellationToken cancellationToken = default)
+    {
+        return await _context.ProductVariantSizeStocks
+            .Where(s => ids.Contains(s.Id))
+            .ToDictionaryAsync(s => s.Id, cancellationToken);
     }
 
     public void Remove(ProductVariantSizeStock sizeStock)

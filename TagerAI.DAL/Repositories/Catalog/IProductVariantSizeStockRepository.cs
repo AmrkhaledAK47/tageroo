@@ -16,6 +16,8 @@ public interface IProductVariantSizeStockRepository
     /// </summary>
     Task<List<ProductVariantSizeStock>> GetByVariantIdAsync(Guid tenantId, Guid variantId);
 
+    Task<ProductVariantSizeStock?> GetByLabelsAsync(Guid tenantId, string productName, string variantLabel, string sizeLabel);
+
     /// <summary>
     /// Checks whether a size label already exists for a variant, optionally excluding a
     /// specific size-stock id (used on update). Respects the UNIQUE(product_variant_id, size_label)
@@ -27,6 +29,12 @@ public interface IProductVariantSizeStockRepository
     /// Adds a size-stock row to the current unit of work. Does not call SaveChangesAsync.
     /// </summary>
     Task AddAsync(ProductVariantSizeStock sizeStock);
+
+    /// <summary>
+    /// Returns a dictionary of size-stocks keyed by Id for a given set of Ids.
+    /// Tracked: entities may be mutated (e.g. stock decrement) in the same unit of work.
+    /// </summary>
+    Task<Dictionary<Guid, ProductVariantSizeStock>> GetByIdsAsync(List<Guid> ids, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Marks a size-stock row for hard-removal in the current unit of work.

@@ -34,6 +34,13 @@ public class ProductVariantRepository : IProductVariantRepository
         await _context.ProductVariants.AddAsync(variant);
     }
 
+    public async Task<Dictionary<Guid, ProductVariant>> GetByIdsAsync(List<Guid> ids, CancellationToken cancellationToken = default)
+    {
+        return await _context.ProductVariants
+            .Where(v => ids.Contains(v.Id))
+            .ToDictionaryAsync(v => v.Id, cancellationToken);
+    }
+
     public async Task SoftDeleteAsync(Guid tenantId, Guid id)
     {
         var variant = await FindTrackedOrStoredAsync(tenantId, id);

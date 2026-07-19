@@ -7,6 +7,7 @@ using TagerAI.DAL.Repositories.Catalog;
 using TagerAI.DAL.Repositories.Customers;
 using TagerAI.DAL.Repositories.GenericRepository;
 using TagerAI.DAL.Repositories.Messaging;
+using TagerAI.DAL.Repositories.Orders;
 using TagerAI.DAL.Repositories.RefreshTokenRepository;
 using TagerAI.DAL.Repositories.FeatureFlags;
 
@@ -30,9 +31,11 @@ public class UnitOfWork : IUnitOfWork
         Messages = new MessageRepository(context);
         Customers = new CustomerRepository(context);
         CustomerChannels = new CustomerChannelRepository(context);
-        Orders = new GenericRepository<Order>(context);
-        OrderStatusHistories = new GenericRepository<OrderStatusHistory>(context);
+        Orders = new OrderRepository(context);
+        OrderStatusHistories = new OrderStatusHistoryRepository(context);
+        OrderDrafts = new OrderDraftRepository(context);
         Categories = new CategoryRepository(context);
+        Notifications = new GenericRepository<Notification>(context);
         Products = new ProductRepository(context);
         ProductVariants = new ProductVariantRepository(context);
         ProductVariantSizeStocks = new ProductVariantSizeStockRepository(context);
@@ -59,11 +62,15 @@ public class UnitOfWork : IUnitOfWork
 
     public ICustomerChannelRepository CustomerChannels { get; }
 
-    public IGenericRepository<Order> Orders { get; }
+    public IOrderRepository Orders { get; }
 
-    public IGenericRepository<OrderStatusHistory> OrderStatusHistories { get; }
+    public IOrderStatusHistoryRepository OrderStatusHistories { get; }
+
+    public IOrderDraftRepository OrderDrafts { get; }
 
     public ICategoryRepository Categories { get; }
+
+    public IGenericRepository<Notification> Notifications { get; }
 
     public IProductRepository Products { get; }
 

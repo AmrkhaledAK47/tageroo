@@ -96,14 +96,19 @@ public class OrdersController : ControllerBase
     }
 
     [HttpDelete("{orderId:guid}")]
-    [ProducesResponseType(typeof(GeneralResult<bool>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(GeneralResult<OrderStatusResponseDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> DeleteOrder(Guid orderId)
     {
-        var (tenantId, _, _) = ExtractClaims();
-        if (tenantId == null) return Unauthorized();
+        var (tenantId, userId, tenantRole) = ExtractClaims();
+        if (tenantId == null || userId == null) return Unauthorized();
 
-        var result = await _orderService.DeleteOrderAsync(orderId, tenantId.Value);
+        var result = await _orderStatusService.UpdateStatusAsync(
+            orderId, 
+            new UpdateOrderStatusDto { ToStatus = DAL.Data.Models.Orders.Enums.OrderStates.Cancelled, Note = "Order cancelled via DELETE mapping." }, 
+            tenantId.Value, 
+            userId.Value, 
+            tenantRole ?? string.Empty);
 
         if (!result.Success)
         {

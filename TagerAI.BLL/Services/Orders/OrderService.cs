@@ -106,11 +106,32 @@ public class OrderService : IOrderService
 
         decimal calculatedTotal = 0;
         var orderItems = new List<OrderItem>();
+        var errors = new List<Error>();
 
         foreach (var item in dto.Items)
         {
             var subTotal = item.UnitPrice * item.Quantity;
             calculatedTotal += subTotal;
+
+            if (item.ProductVariantSizeStockId.HasValue)
+            {
+                var sizeStock = await _context.ProductVariantSizeStocks
+                    .Include(s => s.ProductVariant)
+                    .ThenInclude(v => v.Product)
+                    .FirstOrDefaultAsync(s => s.Id == item.ProductVariantSizeStockId.Value && s.TenantId == tenantId);
+
+                if (sizeStock != null)
+                {
+                    if (sizeStock.StockQuantity < item.Quantity)
+                    {
+                        errors.Add(new Error("Validation", "InsufficientStock", $"Insufficient stock for {sizeStock.ProductVariant.Product.Name} - {sizeStock.SizeLabel}."));
+                        continue;
+                    }
+
+                    // For manual creation natively (Received state), stock is mathematically validated here preventing impossibles,
+                    // but actual decrements only occur upon explicitly bridging states to 'Confirmed' via OrderStatusService.
+                }
+            }
 
             orderItems.Add(new OrderItem
             {
@@ -122,9 +143,15 @@ public class OrderService : IOrderService
                 UnitPrice = item.UnitPrice,
                 Quantity = item.Quantity,
                 Subtotal = subTotal,
+                ProductVariantSizeStockId = item.ProductVariantSizeStockId,
                 CreatedAt = DateTimeOffset.UtcNow,
                 UpdatedAt = DateTimeOffset.UtcNow
             });
+        }
+
+        if (errors.Any())
+        {
+            return GeneralResult<Guid>.Fail(errors);
         }
         var order = new Order
         {

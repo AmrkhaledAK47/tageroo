@@ -208,6 +208,12 @@ public class OrderDraftService : IOrderDraftService
             decimal totalAmount = 0;
             var errors = new List<Error>();
 
+            var ownerQuery = _context.TenantMemberships
+                .Where(m => m.TenantId == tenantId && m.Role == "owner" && m.Status == "active")
+                .Select(m => m.UserId)
+                .Take(1);
+            Guid? ownerId = await ownerQuery.FirstOrDefaultAsync(cancellationToken);
+
             foreach (var item in savedItems)
             {
                 products.TryGetValue(item.ProductId, out var product);
@@ -240,6 +246,24 @@ public class OrderDraftService : IOrderDraftService
 
                 // Decrease stock safely
                 size.StockQuantity -= item.Quantity;
+                
+                if (ownerId.HasValue && size.StockQuantity <= variant.LowStockThreshold)
+                {
+                    var notification = new Notification
+                    {
+                        Id = Guid.NewGuid(),
+                        TenantId = tenantId,
+                        UserId = ownerId.Value,
+                        Type = "low_stock",
+                        Title = size.StockQuantity == 0 ? "Out of Stock" : "Low Stock Alert",
+                        Message = $"{product.Name} ({size.SizeLabel}) stock has reached {size.StockQuantity}.",
+                        EntityType = "ProductVariant",
+                        EntityId = variant.Id,
+                        IsRead = false,
+                        CreatedAt = DateTimeOffset.UtcNow
+                    };
+                    await _context.Notifications.AddAsync(notification, cancellationToken);
+                }
 
                 var lineTotal = variant.Price * item.Quantity;
                 totalAmount += lineTotal;

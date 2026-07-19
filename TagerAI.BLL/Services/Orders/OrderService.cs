@@ -115,16 +115,14 @@ public class OrderService : IOrderService
 
             if (item.ProductVariantSizeStockId.HasValue)
             {
-                var sizeStock = await _context.ProductVariantSizeStocks
-                    .Include(s => s.ProductVariant)
-                    .ThenInclude(v => v.Product)
-                    .FirstOrDefaultAsync(s => s.Id == item.ProductVariantSizeStockId.Value && s.TenantId == tenantId);
+                var sizeStock = await _unitOfWork.ProductVariantSizeStocks
+                    .GetByIdAsync(tenantId, item.ProductVariantSizeStockId.Value);
 
                 if (sizeStock != null)
                 {
                     if (sizeStock.StockQuantity < item.Quantity)
                     {
-                        errors.Add(new Error("Validation", "InsufficientStock", $"Insufficient stock for {sizeStock.ProductVariant.Product.Name} - {sizeStock.SizeLabel}."));
+                        errors.Add(new Error("Validation", "InsufficientStock", $"Insufficient stock for {item.ProductName} - {sizeStock.SizeLabel}."));
                         continue;
                     }
 
@@ -261,14 +259,5 @@ public class OrderService : IOrderService
         return GeneralResult<bool>.Ok(true);
     }
 
-    public async Task<GeneralResult<bool>> DeleteOrderAsync(Guid orderId, Guid tenantId)
-    {
-        var order = await _unitOfWork.Orders.GetByIdAsync(orderId, tenantId);
-        if (order == null)
-            return GeneralResult<bool>.Fail(Errors.NotFound("Order not found.", "OrderNotFound"));
 
-        _unitOfWork.Orders.Delete(order);
-        await _unitOfWork.SaveChangesAsync();
-        return GeneralResult<bool>.Ok(true);
-    }
 }

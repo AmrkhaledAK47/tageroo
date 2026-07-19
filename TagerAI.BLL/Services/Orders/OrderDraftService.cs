@@ -208,11 +208,11 @@ public class OrderDraftService : IOrderDraftService
             decimal totalAmount = 0;
             var errors = new List<Error>();
 
-            var ownerQuery = _context.TenantMemberships
+            var ownerQuery = _unitOfWork.TenantMemberships.GetQueryable()
                 .Where(m => m.TenantId == tenantId && m.Role == "owner" && m.Status == "active")
                 .Select(m => m.UserId)
                 .Take(1);
-            Guid? ownerId = await ownerQuery.FirstOrDefaultAsync(cancellationToken);
+            Guid? ownerId = ownerQuery.FirstOrDefault();
 
             foreach (var item in savedItems)
             {
@@ -262,7 +262,7 @@ public class OrderDraftService : IOrderDraftService
                         IsRead = false,
                         CreatedAt = DateTimeOffset.UtcNow
                     };
-                    await _context.Notifications.AddAsync(notification, cancellationToken);
+                    await _unitOfWork.Notifications.AddAsync(notification, cancellationToken);
                 }
 
                 var lineTotal = variant.Price * item.Quantity;

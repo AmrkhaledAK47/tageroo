@@ -41,6 +41,7 @@ public class OrderStatusService : IOrderStatusService
                 new Error("Forbidden", "ForbiddenRole", "You do not have permission to change order status."));
 
         var order = await _context.Orders
+            .Include(o => o.OrderItems)
             .FirstOrDefaultAsync(o => o.Id == orderId && o.TenantId == tenantId);
 
         if (order == null)
@@ -71,7 +72,86 @@ public class OrderStatusService : IOrderStatusService
 
         var now = DateTimeOffset.UtcNow;
 
-        // 5. Update order status
+        // 5. Deduct Stock if transitioning from Received (Manual) to Confirmed
+        if (fromStatus == OrderStates.Received && toStatus == OrderStates.Confirmed)
+        {
+            var ownerQuery = _context.TenantMemberships
+                .Where(m => m.TenantId == tenantId && m.Role == "owner" && m.Status == "active")
+                .Select(m => m.UserId)
+                .Take(1);
+
+            Guid? ownerId = await ownerQuery.FirstOrDefaultAsync();
+
+            foreach (var item in order.OrderItems)
+            {
+                if (item.ProductVariantSizeStockId.HasValue)
+                {
+                    var sizeStock = await _context.ProductVariantSizeStocks
+                        .Include(s => s.ProductVariant)
+                        .ThenInclude(v => v.Product)
+                        .FirstOrDefaultAsync(s => s.Id == item.ProductVariantSizeStockId.Value);
+
+                    if (sizeStock != null)
+                    {
+                        if (sizeStock.StockQuantity < item.Quantity)
+                        {
+                            return GeneralResult<OrderStatusResponseDto>.Fail(
+                                Errors.Validation(
+                                    $"Cannot confirm order: Insufficient stock for {sizeStock.ProductVariant.Product.Name} - {sizeStock.SizeLabel}.",
+                                    "InsufficientStock"));
+                        }
+
+                        sizeStock.StockQuantity -= item.Quantity;
+
+                        if (ownerId.HasValue && sizeStock.StockQuantity <= sizeStock.ProductVariant.LowStockThreshold)
+                        {
+                            var notification = new Notification
+                            {
+                                Id = Guid.NewGuid(),
+                                TenantId = tenantId,
+                                UserId = ownerId.Value,
+                                Type = "low_stock",
+                                Title = sizeStock.StockQuantity == 0 ? "Out of Stock" : "Low Stock Alert",
+                                Message = $"{sizeStock.ProductVariant.Product.Name} ({sizeStock.SizeLabel}) stock has reached {sizeStock.StockQuantity}.",
+                                EntityType = "ProductVariant",
+                                EntityId = sizeStock.ProductVariantId,
+                                IsRead = false,
+                                CreatedAt = now
+                            };
+                            await _context.Notifications.AddAsync(notification);
+                        }
+                    }
+                }
+            }
+        }
+
+        // 5.5 Restore Stock if transitioning into Cancelled from a state where stock was already deducted
+        var deductedStates = new HashSet<string> { 
+            OrderStates.Confirmed.ToLowerInvariant(), 
+            OrderStates.Preparing.ToLowerInvariant(), 
+            OrderStates.Ready.ToLowerInvariant(), 
+            OrderStates.Shipped.ToLowerInvariant(), 
+            OrderStates.Delivered.ToLowerInvariant() 
+        };
+
+        if (toStatus == OrderStates.Cancelled.ToLowerInvariant() && deductedStates.Contains(fromStatus))
+        {
+            foreach (var item in order.OrderItems)
+            {
+                if (item.ProductVariantSizeStockId.HasValue)
+                {
+                    var sizeStock = await _context.ProductVariantSizeStocks
+                        .FirstOrDefaultAsync(s => s.Id == item.ProductVariantSizeStockId.Value);
+
+                    if (sizeStock != null)
+                    {
+                        sizeStock.StockQuantity += item.Quantity;
+                    }
+                }
+            }
+        }
+
+        // 6. Update order status
         order.CurrentState = toStatus;
         order.UpdatedAt = now;
 
@@ -91,7 +171,7 @@ public class OrderStatusService : IOrderStatusService
 
         await _unitOfWork.OrderStatusHistories.AddAsync(historyEntry);
 
-        // 7. Single SaveChanges — both order update and history insert in one transaction
+        // 7. Single SaveChanges — both order update, stock deduction, notifications, and history insert in one transaction
         await _unitOfWork.SaveChangesAsync();
 
         return GeneralResult<OrderStatusResponseDto>.Ok(new OrderStatusResponseDto

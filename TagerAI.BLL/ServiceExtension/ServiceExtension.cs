@@ -2,6 +2,7 @@ using FluentValidation;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using TagerAI.BLL.Infrastructure.Email;
+using TagerAI.BLL.Jobs;
 using TagerAI.BLL.Services;
 using TagerAI.BLL.Services.Catalog;
 using TagerAI.BLL.Services.Channels;
@@ -9,12 +10,15 @@ using TagerAI.BLL.Services.Channels.Interfaces;
 using TagerAI.BLL.Services.Channels.Providers;
 using TagerAI.BLL.Services.Customers;
 using TagerAI.BLL.Services.CustomerTags;
+using TagerAI.BLL.Services.Dashboard;
 using TagerAI.BLL.Services.Email;
+using TagerAI.BLL.Services.Media;
 using TagerAI.BLL.Services.Orders;
 using TagerAI.BLL.Services.Tenants;
 using TagerAI.BLL.Settings;
 using TagerAI.BLL.Validators.Account;
 using TagerAI.DAL.Repositories.Customers;
+using TagerAI.BLL.Services.FeatureFlags;
 
 namespace TagerAI.BLL.ServiceExtension;
 
@@ -67,13 +71,17 @@ public static class ServiceExtension
 
         services.AddScoped<IOutboundMessageService, OutboundMessageService>();
         services.AddScoped<IProductCatalogOrchestrator, ProductCatalogOrchestrator>();
+        services.AddScoped<IMediaStorageService, AzureBlobStorageService>();
         services.AddValidatorsFromAssemblyContaining<RegisterDTOValidator>();
         services.Configure<EmailSettings>(
         configuration.GetSection("Email"));
         services.AddScoped<ICustomerService, CustomerService>();
         services.AddScoped<ICustomerTagService, CustomerTagService>();
-        //services.AddScoped<ICustomerRepository, CustomerRepository>();
-
+        services.AddScoped<IDashboardService, DashboardService>();
+        services.AddScoped<IAlertEmailService, AlertEmailService>();
+        services.AddHostedService<MorningAlertJob>();
+        services.AddScoped<IFeatureFlagAccessPolicy, AllowAllFeatureFlagAccessPolicy>();
+        services.AddScoped<IFeatureFlagOrchestrator, FeatureFlagOrchestrator>();
 
         return services;
     }

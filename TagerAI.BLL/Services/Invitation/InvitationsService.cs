@@ -3,10 +3,12 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using System.Security.Cryptography;
 using System.Text;
 using TagerAI.BLL.DTOs;
+using TagerAI.BLL.DTOs.Invitation;
 using TagerAI.BLL.Services.Email;
 using TagerAI.BLL.Services.Invitation;
 using TagerAI.BLL.Services.Tenants;
 using TagerAI.Common.Constants;
+using TagerAI.Common.GeneralResult;
 using TagerAI.DAL.Data.Models;
 using TagerAI.DAL.Data.Models.Invitation;
 using TagerAI.DAL.Repositories.InvitationRepository;
@@ -40,8 +42,12 @@ namespace TagerAI.BLL
             _tenantService = tenantService;
             _unitOfWork = unitOfWork;
         }
+
+
         public async  Task<InvitationResult> CreateInvitationAsync(Guid tenantId, Guid invitedByUserId, string email, string role)
         {
+            
+
             // 1. Confirm inviter belongs to this tenant AND has permission to invite
             var getMembership = await _membershipRepository.GetActiveMembershipAsync(invitedByUserId, tenantId);
 
@@ -59,6 +65,13 @@ namespace TagerAI.BLL
             // 3. Validate email
             //if (string.IsNullOrWhiteSpace(email) || !IsValidEmail(email))
             //    return new InvitationResult { Success = false, Error = "Invalid email address." };
+            var inviterUser = await _userManager.FindByIdAsync(invitedByUserId.ToString());
+            if (inviterUser == null)
+                return new InvitationResult { Success = false, Error = "Inviter account could not be found." };
+
+            var inviterTenant = await _tenantService.GetTenantByIdAsync(tenantId);
+            if (inviterTenant == null)
+                return new InvitationResult { Success = false, Error = "Tenant could not be found." };
 
             email = email.Trim().ToLowerInvariant();
 
@@ -85,6 +98,8 @@ namespace TagerAI.BLL
                 Email = email,
                 Role = role,
                 InvitedByUserId = invitedByUserId,
+                InvitedByUser = inviterUser,
+                Tenant = inviterTenant,
                 TokenHash = tokenHash,
                 Status = InvitationStatus.Pending,
                 ExpiresAt = DateTime.UtcNow.AddDays(7)
@@ -93,7 +108,7 @@ namespace TagerAI.BLL
             await _invitationRepo.AddAsync(invitation);
             await _emailService.SendEmailForInvitationAsync(email, rawToken);
 
-            return new InvitationResult { Success = true, Messege = "Invitation is sent !", RawToken = rawToken };
+            return new InvitationResult { Success = true, Messege = "Invitation is sent !" };
         }
         
         
@@ -123,18 +138,57 @@ namespace TagerAI.BLL
             Role = i.Role,
             Status = i.Status.ToString(),
             ExpiresAt = i.ExpiresAt,
-            CreatedAt = i.CreatedAt
+            CreatedAt = i.CreatedAt,
+            UpdatedAt = i.UpdatedAt
 
         };
 
+        public async Task<List<AllUserInvitationsDTO>> GetInvitationsAsyncByEmail(string email)
+        {
+            var invitations = await _invitationRepo.GetAllPendingInvitation(email);
 
-        public async Task<AcceptInvitationResult> AcceptInvitationAsync(string rawToken, string? password)
+            var results = new List<AllUserInvitationsDTO>();
+
+            if (invitations.Count == 0)
+            {
+                // No InvitationResult here — that type doesn't match List<AllUserInvitationsDTO>.
+                // Just return an empty list; let the controller/caller decide how to message "none found".
+                return results;
+            }
+
+            foreach (var invitation in invitations)
+            {
+                if (invitation.Status == InvitationStatus.Pending && invitation.ExpiresAt < DateTimeOffset.UtcNow)
+                {
+                    invitation.Status = InvitationStatus.Expired;
+                    await _invitationRepo.UpdateInvitation(invitation);
+                }
+
+                results.Add(new AllUserInvitationsDTO
+                {
+                    Email = invitation.Email,
+                    InvitedByUser = invitation.InvitedByUser?.Email ?? "Unknown",
+                    InvitedByTenant = invitation.Tenant?.StoreName ?? "Unknown",
+                    role = invitation.Role,
+                    creeatedAt = invitation.CreatedAt,
+                    updatedAt = invitation.UpdatedAt,
+                    expiredAt = invitation.ExpiresAt,
+                    status = invitation.Status.ToString()
+                });
+            }
+
+            await _unitOfWork.SaveChangesAsync();
+
+            return results;
+        }
+
+        public async Task<AcceptInvitationResult> AcceptInvitationAsync(string rawToken, string password)
         {
             bool UserIsExistedBefore = false;
 
 
             var tokenHash = HashToken(rawToken);
-            var invitation = await _invitationRepo.GetByTokenHashAsync(tokenHash);
+            var invitation = await _invitationRepo.GetByTokenHashAsync(tokenHash);  
 
             if (invitation == null)
                 return new AcceptInvitationResult { Success = false, Error = "Invalid invitation link." };
@@ -191,9 +245,71 @@ namespace TagerAI.BLL
 
             await _unitOfWork.SaveChangesAsync();
 
-            return new AcceptInvitationResult { Success = true, User = user, UserIsExisted = UserIsExistedBefore };
+            return new AcceptInvitationResult { Success = true, UserIsExisted = UserIsExistedBefore };
         }
 
+        public async Task<InvitationResult> UpdateMemberRoleAsync(Guid tenantId, string email, string role)
+        {
+            if (string.IsNullOrWhiteSpace(role) || (role != "agent" && role != "viewer"))
+                return new InvitationResult { Success = false, Error = "Enter a valid role." };
+
+            var user = await _userManager.FindByEmailAsync(email);
+            if (user == null)
+                return new InvitationResult { Success = false, Error = "No account found for this email." };
+
+            var membership = await _membershipRepository.GetActiveMembershipAsync(user.Id, tenantId);
+            if (membership == null)
+                return new InvitationResult { Success = false, Error = "This user is not a member of your tenant." };
+
+            if (membership.Role == TenantRoles.Owner)
+                return new InvitationResult { Success = false, Error = "The tenant owner's role cannot be changed here." };
+
+            membership.Role = role;
+            await _membershipRepository.UpdateAsync(membership);
+
+            // Keep the historical invitation record's role in sync for display purposes
+            var invitation = await _invitationRepo.GetAcceptedByEmailAndTenantAsync(email, tenantId);
+            if (invitation != null)
+            {
+                invitation.Role = role;
+                await _invitationRepo.UpdateInvitation(invitation);
+            }
+
+            await _unitOfWork.SaveChangesAsync();
+
+            return new InvitationResult { Success = true };
+        }
+
+        public async Task<InvitationResult> DeleteMemberRoleAsync(Guid tenantId, string email)
+        {
+            //if (string.IsNullOrWhiteSpace(role) || (role != "agent" && role != "viewer"))
+            //    return new InvitationResult { Success = false, Error = "Enter a valid role." };
+
+            var user = await _userManager.FindByEmailAsync(email);
+            if (user == null)
+                return new InvitationResult { Success = false, Error = "No account found for this email." };
+
+            var membership = await _membershipRepository.GetActiveMembershipAsync(user.Id, tenantId);
+            if (membership == null)
+                return new InvitationResult { Success = false, Error = "This user is not a member of your tenant." };
+
+            if (membership.Role == TenantRoles.Owner)
+                return new InvitationResult { Success = false, Error = "The tenant owner's role cannot be changed here." };
+
+            //membership.Role = role;
+            await _membershipRepository.DeleteAsync(membership);
+
+            // Keep the historical invitation record's role in sync for display purposes
+            var invitation = await _invitationRepo.GetAcceptedByEmailAndTenantAsync(email, tenantId);
+            if (invitation != null)
+            {
+                await _invitationRepo.DeleteInvitation(invitation);
+            }
+
+            await _unitOfWork.SaveChangesAsync();
+
+            return new InvitationResult { Success = true };
+        }
 
 
     }

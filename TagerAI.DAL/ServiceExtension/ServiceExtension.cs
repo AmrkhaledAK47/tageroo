@@ -15,6 +15,7 @@ using TagerAI.DAL.Repositories.MembershipRepository;
 using TagerAI.DAL.Repositories.Notifications;
 using TagerAI.DAL.UnitOfWork;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using TagerAI.DAL.Repositories.CSVOrderRep;
 
 namespace TagerAI.DAL.ServiceExtension;
 
@@ -47,6 +48,7 @@ public static class ServiceExtension
         services.AddScoped<ICustomerRepository, CustomerRepository>();
         services.AddScoped<ICustomerChannelRepository, CustomerChannelRepository>();
         services.AddScoped<ICustomerRepository, CustomerRepository>();
+        services.AddScoped<ICSVOrderRepo, CSVOrderRepo>();
         services.AddScoped<IUnitOfWork, UnitOfWork.UnitOfWork>();
 
         services.AddScoped<IInvitationsRepository, InvitationsRepository>();

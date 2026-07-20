@@ -1,10 +1,13 @@
 using Microsoft.EntityFrameworkCore;
+using System.Globalization;
+using System.Text;
 using TagerAI.BLL.DTOs.Orders;
 using TagerAI.Common.Constants;
 using TagerAI.Common.GeneralResult;
 using TagerAI.DAL.Data.Context;
 using TagerAI.DAL.Data.Models;
 using TagerAI.DAL.Data.Models.Orders.Enums;
+using TagerAI.DAL.Repositories.CSVOrderRep;
 using TagerAI.DAL.UnitOfWork;
 
 namespace TagerAI.BLL.Services.Orders;
@@ -13,11 +16,13 @@ public class OrderService : IOrderService
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly AppDbContext _context;
+    private readonly ICSVOrderRepo _CSVOrderRepo;
 
-    public OrderService(IUnitOfWork unitOfWork, AppDbContext context)
+    public OrderService(IUnitOfWork unitOfWork, AppDbContext context, ICSVOrderRepo CSVOrderRepo)
     {
         _unitOfWork = unitOfWork;
         _context = context;
+        _CSVOrderRepo = CSVOrderRepo;
     }
 
     public async Task<GeneralResult<PaginatedList<OrderSummaryDto>>> GetOrdersAsync(
@@ -326,4 +331,72 @@ public class OrderService : IOrderService
         await _unitOfWork.SaveChangesAsync();
         return GeneralResult<bool>.Ok(true);
     }
+
+
+
+
+
+
+    public async Task<GeneralResult<byte[]>> ExportOrdersAsync(
+    Guid? tenantId, string? status, DateTimeOffset? dateFrom, DateTimeOffset? dateTo, Guid? customerId)
+    {
+        var orders = await _CSVOrderRepo.GetOrdersForExportAsync(tenantId, status, dateFrom, dateTo, customerId);
+
+        
+
+        var csvBytes = BuildCsv(orders);
+
+        var now = DateTimeOffset.UtcNow;
+        foreach (var o in orders) o.ExportedAt = now;
+        await _unitOfWork.SaveChangesAsync();
+
+        var result = new GeneralResult<byte[]>
+        {
+            Success = true,
+            Data = csvBytes
+        };
+        return result;
+    }
+    private byte[] BuildCsv(List<Order> orders)
+    {
+        var sb = new StringBuilder();
+        sb.AppendLine("Order Number,Customer Name,Phone,Address,City,Quantities,Total,Status,Date");
+
+        foreach (var o in orders)
+        {
+            var items = string.Join("; ", o.OrderItems.Select(i => i.ProductName));
+            var quantities = string.Join("; ", o.OrderItems.Select(i => i.Quantity));
+
+            sb.AppendLine(string.Join(",",
+                Escape(o.OrderNumber),
+                Escape(o.Customer.Name),
+                EscapePhone(o.Phone),
+                Escape(o.ShippingAddress),
+                Escape(o.City),
+                //Escape(items),
+                Escape(quantities),
+                o.TotalAmount,
+                Escape(o.CurrentState),
+                o.CreatedAt
+            ));
+        }
+
+        var utf8Bom = new UTF8Encoding(encoderShouldEmitUTF8Identifier: true);
+        return utf8Bom.GetBytes(sb.ToString());
+    }
+
+    private static string Escape(string? value)
+    {
+        if (string.IsNullOrEmpty(value)) return "\"\"";
+        if ("=+-@".Contains(value[0])) value = "'" + value;
+        return $"\"{value.Replace("\"", "\"\"")}\"";
+    }
+
+    private static string EscapePhone(string? phone)
+    {
+        if (string.IsNullOrEmpty(phone)) return "\"\"";
+        return $"\"=\"\"{phone}\"\"\"";
+    }
+
+
 }

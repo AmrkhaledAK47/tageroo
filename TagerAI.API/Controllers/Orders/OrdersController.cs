@@ -1,10 +1,11 @@
-using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 using TagerAI.BLL.DTOs.Orders;
 using TagerAI.BLL.Services.Orders;
 using TagerAI.Common.GeneralResult;
+using TagerAI.DAL.Data.Models;
 
 namespace TagerAI.API.Controllers.Orders;
 
@@ -192,4 +193,29 @@ public class OrdersController : ControllerBase
 
         return (tenantId, userId, tenantRoleClaim);
     }
+
+    [Authorize]
+    [HttpGet("export")]
+    public async Task<IActionResult> ExportOrders(
+    [FromQuery] string? status,
+    [FromQuery] DateTimeOffset? dateFrom,
+    [FromQuery] DateTimeOffset? dateTo,
+    [FromQuery] Guid? customerId)
+    {
+        var tenantIdClaim = User.FindFirstValue("tenant_id");
+        Guid? tenantId = Guid.TryParse(tenantIdClaim, out var tid) ? tid : null;
+
+        if (tenantId == null)
+            return BadRequest(new { Message = "Tenant not found!" });
+
+        var result = await _orderService.ExportOrdersAsync(tenantId.Value, status, dateFrom, dateTo, customerId);
+
+        if (!result.Success)
+            return BadRequest(result.Errors);
+
+        return File(result.Data!, "text/csv", $"orders_export_{DateTime.UtcNow:yyyyMMdd_HHmmss}.csv");
+    }
+
+
+
 }

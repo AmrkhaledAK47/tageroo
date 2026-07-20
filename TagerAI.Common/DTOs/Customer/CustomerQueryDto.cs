@@ -12,6 +12,6 @@ namespace TagerAI.Common.DTOs.Customer
         public string SortBy { get; set; } = "last_active";
         public string SortDir { get; set; } = "desc";
         public int Page { get; set; } = 1;
-        public int PageSize { get; set; } = 20;
+        public int PageSize { get; set; } = 10;
     }
 }

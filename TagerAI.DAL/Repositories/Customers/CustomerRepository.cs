@@ -90,8 +90,8 @@ public class CustomerRepository : ICustomerRepository
                        && r.Tag.DeletedAt == null));
         }
         var now = DateTimeOffset.UtcNow;
-        var activeCutoff = now.AddDays(-14);
-        var riskCutoff = now.AddDays(-30);
+        var activeCutoff = now.AddDays(-35);
+        var riskCutoff = now.AddDays(-90);
 
         if (!string.IsNullOrWhiteSpace(query.Status))
         {
@@ -151,7 +151,7 @@ public class CustomerRepository : ICustomerRepository
             .Include(c => c.TagRelations)
                 .ThenInclude(r => r.Tag)
             .Include(c => c.Orders)
-            .AsSplitQuery() // ADDED — يقسم الكويري لاستعلامين منفصلين بدل JOIN واحد كبير
+            .AsSplitQuery() 
             .Skip((query.Page - 1) * query.PageSize)
             .Take(query.PageSize)
             .ToListAsync();

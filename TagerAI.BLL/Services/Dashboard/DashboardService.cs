@@ -51,10 +51,7 @@ namespace TagerAI.BLL.Services.Dashboard
         private async Task<DashboardStatsDto> GetStatsInternalAsync(Guid tenantId)
         {
             var now = DateTimeOffset.UtcNow;
-            // FIX: build UTC-offset DateTimeOffset directly instead of `.Date`,
-            // which returns a plain DateTime and gets reinterpreted using the
-            // local machine timezone (+03:00) when compared against a
-            // DateTimeOffset column — Npgsql only accepts offset 0.
+        
             var todayStart = new DateTimeOffset(now.UtcDateTime.Date, TimeSpan.Zero);
             var yesterdayStart = todayStart.AddDays(-1);
             var thirtyDaysAgo = now.AddDays(-30);
@@ -241,7 +238,7 @@ namespace TagerAI.BLL.Services.Dashboard
             }
 
             // Alert 6 — At-risk customers (inactive 30+ days with previous orders)
-            var atRiskCutoff = now.AddDays(-30);
+            var atRiskCutoff = now.AddDays(-90);
             var atRiskCount = await _context.Customers
                 .CountAsync(c => c.TenantId == tenantId
                               && c.DeletedAt == null

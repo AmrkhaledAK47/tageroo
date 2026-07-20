@@ -3,27 +3,27 @@ using FluentValidation.AspNetCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Scalar.AspNetCore;
 using Serilog;
 using System.Text;
 using System.Threading.RateLimiting;
-using TagerAI.API.Hubs;
 using TagerAI.API.BackgroundServices;
+using TagerAI.API.Hubs;
 using TagerAI.API.Middleware;
 using TagerAI.API.ServiceExtensions;
 using TagerAI.API.Validators;
 using TagerAI.BLL.ServiceExtension;
 using TagerAI.BLL.Services;
-using TagerAI.BLL.Services.Email;
 using TagerAI.BLL.Services.Channels.Interfaces;
+using TagerAI.BLL.Services.Email;
+using TagerAI.BLL.Services.Notifications;
 using TagerAI.Common.Constants;
 using TagerAI.Common.GeneralResult;
 using TagerAI.DAL.Data.Context;
 using TagerAI.DAL.SeedDataProvider;
 using TagerAI.DAL.ServiceExtension;
-using Microsoft.Extensions.Options;
-
 namespace TagerAI.API;
 
 public class Program
@@ -44,6 +44,7 @@ public class Program
         builder.Services.AddMemoryCache();
         builder.Services.AddSignalR();
         builder.Services.AddScoped<IInboxHubService, InboxHubService>();
+        builder.Services.AddScoped<INotificationBroadcaster, NotificationBroadcaster>();
         builder.Services.AddHostedService<WebhookDeliveryWorker>();
         builder.Services.AddHostedService<ChannelActionDeliveryWorker>();
         builder.Services.AddHostedService<ChannelTokenRefreshWorker>();
@@ -78,12 +79,19 @@ public class Program
             ClockSkew = TimeSpan.Zero,
             RoleClaimType = "platform_role"
         };
+
         options.Events = new JwtBearerEvents
         {
             OnMessageReceived = context =>
             {
                 var accessToken = context.Request.Query["access_token"];
-                if (!string.IsNullOrWhiteSpace(accessToken) && context.HttpContext.Request.Path.StartsWithSegments("/hubs/inbox"))
+                var path = context.HttpContext.Request.Path;
+
+                if (!string.IsNullOrWhiteSpace(accessToken) &&
+                    (
+                        path.StartsWithSegments("/hubs/inbox") ||
+                        path.StartsWithSegments("/hubs/notifications")
+                    ))
                 {
                     context.Token = accessToken;
                 }
@@ -199,7 +207,7 @@ public class Program
 
         app.MapControllers();
         app.MapHub<InboxHub>("/hubs/inbox");
-
+        app.MapHub<NotificationHub>("/hubs/notifications");
         app.Run();
     }
 

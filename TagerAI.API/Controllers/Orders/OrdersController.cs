@@ -208,12 +208,12 @@ public class OrdersController : ControllerBase
     [FromQuery] Guid? customerId)
     {
         var tenantIdClaim = User.FindFirstValue("tenant_id");
-        Guid? tenantId = Guid.TryParse(tenantIdClaim, out var tid) ? tid : null;
+        Guid.TryParse(tenantIdClaim, out var tenantId);
 
         if (tenantId == null)
             return BadRequest(new { Message = "Tenant not found!" });
 
-        var result = await _orderService.ExportOrdersAsync(tenantId.Value, status, dateFrom, dateTo, customerId);
+        var result = await _orderService.ExportOrdersAsync(tenantId, status, dateFrom, dateTo, customerId);
 
         if (!result.Success)
             return BadRequest(result.Errors);

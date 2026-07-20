@@ -16,6 +16,7 @@ if (builder.ExecutionContext.IsPublishMode)
 else
 {
     postgres.RunAsContainer(container => container
+        .WithImage("pgvector/pgvector", "pg17")
         .WithEndpoint("tcp", endpoint =>
         {
             endpoint.Port = 6666;

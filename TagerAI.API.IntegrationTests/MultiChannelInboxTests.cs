@@ -19,6 +19,21 @@ public sealed class MultiChannelInboxTests(MultiChannelInboxFixture fixture)
     : IClassFixture<MultiChannelInboxFixture>
 {
     [Fact]
+    public async Task Database_migration_enables_pgvector()
+    {
+        await using var scope = fixture.Factory.Services.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        // Alias the selected column to "Value" so EF Core can map it to the string
+        var extensionName = await context.Database
+            .SqlQueryRaw<string>("SELECT extname AS \"Value\" FROM pg_extension WHERE extname = 'vector'")
+            .SingleAsync();
+
+        Assert.Equal("vector", extensionName);
+    }
+
+
+    [Fact]
     public async Task OpenApi_exposes_the_additive_M21_contract()
     {
         var response = await fixture.Client.GetAsync("/openapi/v1.json");

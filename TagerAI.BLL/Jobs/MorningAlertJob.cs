@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using TagerAI.BLL.Services.Email;
+using TagerAI.Common.Tenancy;
 using TagerAI.DAL.Data.Context;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Hosting;
@@ -47,12 +48,12 @@ namespace TagerAI.BLL.Jobs
         {
             using var scope = _services.CreateScope();
             var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            var alertEmailService = scope.ServiceProvider.GetRequiredService<IAlertEmailService>();
 
             try
             {
-                // Get all active tenants with their owner membership and user
+                
                 var tenants = await context.TenantMemberships
+                    .IgnoreQueryFilters()
                     .Include(m => m.Tenant)
                     .Include(m => m.User)
                     .Where(m => m.Role == "owner"
@@ -61,15 +62,29 @@ namespace TagerAI.BLL.Jobs
                              && m.User.DeletedAt == null)
                     .ToListAsync(ct);
 
+                _logger.LogInformation("MorningAlertJob: found {Count} active tenant owners", tenants.Count);
+
                 foreach (var membership in tenants)
                 {
+                    
+                    using var tenantScope = _services.CreateScope();
+                    var alertEmailService = tenantScope.ServiceProvider
+                        .GetRequiredService<IAlertEmailService>();
+                    var currentTenantAccessor = tenantScope.ServiceProvider
+                        .GetRequiredService<ICurrentTenantAccessor>();
+
                     try
                     {
-                        await alertEmailService.SendMorningAlertSnapshotAsync(
-                            tenantId: membership.TenantId,
-                            merchantEmail: membership.User.Email!,
-                            merchantName: membership.User.Name,
-                            storeName: membership.Tenant.StoreName);
+                       
+                        using (currentTenantAccessor.UseTenant(
+                            membership.TenantId, membership.UserId, membership.Role))
+                        {
+                            await alertEmailService.SendMorningAlertSnapshotAsync(
+                                tenantId: membership.TenantId,
+                                merchantEmail: membership.User.Email!,
+                                merchantName: membership.User.Name,
+                                storeName: membership.Tenant.StoreName);
+                        }
 
                         _logger.LogInformation(
                             "Morning alert sent to {Email} for tenant {TenantId}",

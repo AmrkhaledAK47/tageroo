@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using TagerAI.BLL.DTOs.Orders;
+using TagerAI.BLL.Services.Notifications;
 using TagerAI.Common.Constants;
 using TagerAI.Common.GeneralResult;
 using TagerAI.DAL.Data.Context;
@@ -13,11 +14,13 @@ public class OrderService : IOrderService
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly AppDbContext _context;
+    private readonly INotificationService _notificationService;
 
-    public OrderService(IUnitOfWork unitOfWork, AppDbContext context)
+    public OrderService(IUnitOfWork unitOfWork, AppDbContext context, INotificationService notificationService)
     {
         _unitOfWork = unitOfWork;
         _context = context;
+        _notificationService = notificationService;
     }
 
     public async Task<GeneralResult<PaginatedList<OrderSummaryDto>>> GetOrdersAsync(
@@ -240,7 +243,31 @@ public class OrderService : IOrderService
         };
 
         await _unitOfWork.OrderStatusHistories.AddAsync(history);
+        customer.TotalOrders += 1;
+
         await _unitOfWork.SaveChangesAsync();
+        var ownerUserId = await _context.TenantMemberships
+           .Where(m => m.TenantId == tenantId && m.Role == "owner" && m.Status == "active")
+           .Select(m => m.UserId)
+           .FirstOrDefaultAsync();
+
+        if (ownerUserId != Guid.Empty)
+        {
+            await _notificationService.NotifyAsync(
+                tenantId, ownerUserId, "new_order",
+                "New order received 🛍️",
+                $"Order #{order.OrderNumber} — EGP {order.TotalAmount:N0}",
+                "order", order.Id);
+
+            if (customer.TotalOrders == 1)
+            {
+                await _notificationService.NotifyAsync(
+                    tenantId, ownerUserId, "first_order",
+                    "New customer placed first order ⭐",
+                    $"{customer.Name ?? "A new customer"} placed their first order — EGP {order.TotalAmount:N0}",
+                    "customer", customer.Id);
+            }
+        }
 
         return GeneralResult<Guid>.Ok(order.Id);
     }
@@ -313,6 +340,14 @@ public class OrderService : IOrderService
         // in the change tracker as Modified. Calling Update() forces Modified state on all
         // navigation properties including the children, causing ConcurrencyException.
         await _context.SaveChangesAsync();
+        await _notificationService.NotifyAsync(
+        tenantId,
+        userId,
+        "order_status_changed",
+        "Order Updated",
+        $"Order #{order.OrderNumber} is now {order.CurrentState}",
+        "order",
+        order.Id);
         return GeneralResult<bool>.Ok(true);
     }
 

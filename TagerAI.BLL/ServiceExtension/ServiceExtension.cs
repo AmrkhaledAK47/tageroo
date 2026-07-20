@@ -12,7 +12,9 @@ using TagerAI.BLL.Services.Customers;
 using TagerAI.BLL.Services.CustomerTags;
 using TagerAI.BLL.Services.Dashboard;
 using TagerAI.BLL.Services.Email;
+using TagerAI.BLL.Services.Notifications;
 using TagerAI.BLL.Services.Orders;
+using TagerAI.BLL.Services.Search;
 using TagerAI.BLL.Services.Tenants;
 using TagerAI.BLL.Settings;
 using TagerAI.BLL.Validators.Account;
@@ -63,7 +65,8 @@ public static class ServiceExtension
         services.AddScoped<IOrderService, OrderService>();
         services.AddScoped<IOrderDraftService, OrderDraftService>();
         services.AddScoped<ITenantService, TenantService>();
-
+        services.AddScoped<ISearchService, SearchService>();
+        services.AddScoped<INotificationService, NotificationService>();
         services.AddScoped<IInvitationsService, InvitationsService>();
 
 
@@ -77,6 +80,11 @@ public static class ServiceExtension
         services.AddScoped<IDashboardService, DashboardService>();
         services.AddScoped<IAlertEmailService, AlertEmailService>();
         services.AddHostedService<MorningAlertJob>();
+
+       
+        
+        services.AddScoped<INotificationService, NotificationService>();
+        services.AddHostedService<NotificationSweepService>();
 
 
         return services;

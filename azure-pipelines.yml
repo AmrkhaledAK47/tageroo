@@ -103,4 +103,5 @@ stages:
                     Parameters__frontend_completion_url: $(Parameters__frontend_completion_url)
                     Parameters__instagram_webhook_verify_token: $(Parameters__instagram_webhook_verify_token)
                     Parameters__instagram_token_encryption_key: $(Parameters__instagram_token_encryption_key)
+                    Parameters__azure_blob_connection: $(Parameters__azure_blob_connection)
                     Parameters__mailpit_ui_auth: $(Parameters__mailpit_ui_auth)

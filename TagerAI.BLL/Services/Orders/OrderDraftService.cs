@@ -293,7 +293,7 @@ public class OrderDraftService : IOrderDraftService
                 CustomerId = conversation.CustomerId,
                 ConversationId = conversation.Id,
                 OrderNumber = $"ORD-{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}",
-                CurrentState = OrderStates.Received,
+                CurrentState = OrderStates.Confirmed,
                 TotalAmount = totalAmount,
                 Phone = conversation.Customer?.Phone,
                 ShippingAddress = conversation.Customer?.Address,

@@ -31,6 +31,12 @@ public interface IMessageRepository
         string channelMessageId,
         CancellationToken cancellationToken = default);
 
+    Task<MessageDispatch?> GetDispatchByProviderMessageIdAsync(
+        Guid tenantId,
+        Guid channelId,
+        string providerMessageId,
+        CancellationToken cancellationToken = default);
+
     Task<List<Message>> GetAgentMessagesBeforeAsync(Guid tenantId, Guid conversationId, DateTimeOffset timestamp, CancellationToken cancellationToken = default);
 
     /// <summary>

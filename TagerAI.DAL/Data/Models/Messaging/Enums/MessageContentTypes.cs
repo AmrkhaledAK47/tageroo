@@ -8,4 +8,6 @@ public static class MessageContentTypes
     public const string Audio = "audio";
     public const string Document = "document";
     public const string Sticker = "sticker";
+    public const string Product = "product";
+    public const string Mixed = "mixed";
 }

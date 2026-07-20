@@ -61,6 +61,10 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
 
     public DbSet<Attachment> Attachments => Set<Attachment>();
 
+    public DbSet<MessageProductAttachment> MessageProductAttachments => Set<MessageProductAttachment>();
+
+    public DbSet<MessageDispatch> MessageDispatches => Set<MessageDispatch>();
+
     public DbSet<Category> Categories => Set<Category>();
 
     public DbSet<Product> Products => Set<Product>();

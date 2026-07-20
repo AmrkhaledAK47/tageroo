@@ -28,7 +28,7 @@ public static class ServiceExtension
         services.AddScoped<TenantConnectionInterceptor>();
 
         services.AddDbContext<AppDbContext>((serviceProvider, options) =>
-            options.UseNpgsql(connectionString)
+            options.UseNpgsql(connectionString, npgsqlOptions => npgsqlOptions.UseVector())
                 .UseSnakeCaseNamingConvention()
                 .AddInterceptors(serviceProvider.GetRequiredService<TenantConnectionInterceptor>()));
 

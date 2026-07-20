@@ -23,7 +23,7 @@ public sealed class MultiChannelInboxFixture : IAsyncLifetime
     public static readonly Guid ProductAId = Guid.Parse("dddddddd-1111-1111-1111-111111111111");
     public static readonly Guid ProductBId = Guid.Parse("dddddddd-2222-2222-2222-222222222222");
 
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine")
+    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("pgvector/pgvector:pg17")
         .WithDatabase("tagerai_integration")
         .WithUsername("postgres")
         .WithPassword("postgres")

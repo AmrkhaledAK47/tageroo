@@ -13,4 +13,6 @@ public sealed class MessageDto
     public bool AiGenerated { get; init; }
     public string? LastError { get; init; }
     public DateTimeOffset CreatedAt { get; init; }
+    public IReadOnlyList<MessageProductAttachmentDto> ProductAttachments { get; init; } = [];
+    public IReadOnlyList<MessageDeliveryPartDto> DeliveryParts { get; init; } = [];
 }

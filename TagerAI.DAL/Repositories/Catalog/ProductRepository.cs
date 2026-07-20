@@ -63,6 +63,7 @@ public class ProductRepository : IProductRepository
             .Take(pageSize)
             .Include(product => product.Category)
             .Include(product => product.Variants
+                .Where(variant => variant.Status == ProductStatuses.Active && variant.DeletedAt == null)
                 .OrderBy(variant => variant.CreatedAt)
                 .Take(1))
             .AsNoTracking()
@@ -82,6 +83,46 @@ public class ProductRepository : IProductRepository
         return await _context.Products
             .Where(p => ids.Contains(p.Id))
             .ToDictionaryAsync(p => p.Id, cancellationToken);
+    }
+
+    public Task<List<Product>> GetShareableByIdsAsync(
+        Guid tenantId,
+        IReadOnlyCollection<Guid> ids,
+        CancellationToken cancellationToken = default)
+    {
+        return _context.Products
+            .AsNoTracking()
+            .Where(product =>
+                product.TenantId == tenantId &&
+                ids.Contains(product.Id) &&
+                product.Status == ProductStatuses.Active)
+            .Include(product => product.Tenant)
+            .Include(product => product.Variants.Where(variant =>
+                variant.Status == ProductStatuses.Active && variant.DeletedAt == null))
+            .AsSplitQuery()
+            .ToListAsync(cancellationToken);
+    }
+
+    public Task<Product?> GetPublicProductAsync(
+        string tenantSlug,
+        Guid productId,
+        CancellationToken cancellationToken = default)
+    {
+        // Public lookup has no tenant claim, so every tenant and soft-delete predicate is explicit.
+        return _context.Products
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .Where(product =>
+                product.Id == productId &&
+                product.DeletedAt == null &&
+                product.Status == ProductStatuses.Active &&
+                product.Tenant.Slug == tenantSlug &&
+                product.Tenant.DeletedAt == null)
+            .Include(product => product.Tenant)
+            .Include(product => product.Variants.Where(variant =>
+                variant.DeletedAt == null && variant.Status == ProductStatuses.Active))
+            .AsSplitQuery()
+            .FirstOrDefaultAsync(cancellationToken);
     }
 
     public async Task<List<Product>> GetActiveCatalogForTenantAsync(Guid tenantId)

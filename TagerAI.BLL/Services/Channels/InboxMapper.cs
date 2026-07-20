@@ -40,6 +40,35 @@ internal static class InboxMapper
         DeliveryStatus = message.DeliveryStatus,
         AiGenerated = message.AiGenerated,
         LastError = message.LastError,
-        CreatedAt = message.CreatedAt
+        CreatedAt = message.CreatedAt,
+        ProductAttachments = message.ProductAttachments
+            .OrderBy(item => item.SortOrder)
+            .Select(item => new MessageProductAttachmentDto
+            {
+                Id = item.Id,
+                ProductId = item.ProductId,
+                ProductName = item.ProductName,
+                Price = item.Price,
+                CurrencyCode = item.CurrencyCode,
+                ImageUrl = item.ImageUrl,
+                ProductUrl = item.ProductUrl,
+                SortOrder = item.SortOrder,
+                CreatedAt = item.CreatedAt
+            })
+            .ToList(),
+        DeliveryParts = message.Dispatches
+            .OrderBy(item => item.CreatedAt)
+            .Select(item => new MessageDeliveryPartDto
+            {
+                Id = item.Id,
+                Kind = item.Kind,
+                ProviderMessageId = item.ProviderMessageId,
+                DeliveryStatus = item.Status,
+                AttemptCount = item.AttemptCount,
+                ErrorMessage = item.LastError,
+                CreatedAt = item.CreatedAt,
+                UpdatedAt = item.UpdatedAt
+            })
+            .ToList()
     };
 }

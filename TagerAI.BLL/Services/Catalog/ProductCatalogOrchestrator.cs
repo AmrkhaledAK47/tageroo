@@ -1,6 +1,7 @@
 using TagerAI.BLL.DTOs.Catalog;
 using TagerAI.BLL.Exceptions;
 using TagerAI.Common.DTOs.Catalog;
+using TagerAI.Common.Constants;
 using TagerAI.Common.GeneralResult;
 using TagerAI.DAL.Data.Models;
 using TagerAI.DAL.Data.Models.Catalog.Enums;
@@ -413,7 +414,13 @@ public class ProductCatalogOrchestrator : IProductCatalogOrchestrator
 
     private static ProductListItemResponse MapProductListItem(Product product)
     {
-        var firstVariant = product.Variants.OrderBy(variant => variant.CreatedAt).FirstOrDefault();
+        var firstVariant = product.Variants
+            .Where(variant => variant.Status == ProductStatuses.Active && variant.DeletedAt == null)
+            .OrderBy(variant => variant.CreatedAt)
+            .FirstOrDefault();
+        var primaryImageUrl = ResolvePrimaryImageUrl(firstVariant);
+        var isShareable = Uri.TryCreate(primaryImageUrl, UriKind.Absolute, out var imageUri) &&
+                          imageUri.Scheme == Uri.UriSchemeHttps;
 
         return new ProductListItemResponse
         {
@@ -422,7 +429,9 @@ public class ProductCatalogOrchestrator : IProductCatalogOrchestrator
             BasePrice = product.BasePrice,
             Status = product.Status,
             CategoryName = product.Category?.Name,
-            PrimaryImageUrl = ResolvePrimaryImageUrl(firstVariant),
+            PrimaryImageUrl = primaryImageUrl,
+            IsShareable = isShareable,
+            ShareErrorCode = isShareable ? null : ErrorCodes.Catalog.ProductMessage.ImageRequired,
             UpdatedAt = product.UpdatedAt
         };
     }

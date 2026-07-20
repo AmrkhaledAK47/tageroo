@@ -4,6 +4,7 @@
   <Project Path="TagerAI.API.ServiceDefaults/TagerAI.ServiceDefaults.csproj" />
   <Project Path="TagerAI.API/TagerAI.API.csproj" />
   <Project Path="TagerAI.BLL/TagerAI.BLL.csproj" />
+  <Project Path="TagerAI.BLL.Tests/TagerAI.BLL.Tests.csproj" />
   <Project Path="TagerAI.Common/TagerAI.Common.csproj" />
   <Project Path="TagerAI.DAL/TagerAI.DAL.csproj" />
 </Solution>

@@ -392,6 +392,35 @@ M-10, M-08, M-13 (Phase 3), AI-02 (product data feeds extraction context).
 
 ---
 
+### M-21 - Attach Product in Chat
+`Sprint 3` | `Priority: P1` | `Story Points: 3`
+
+#### BLOCKS ON
+- **M-03** - Chat and exact-channel outbound delivery must exist.
+- **M-14** - The tenant product catalog must exist.
+- **SYS-03** - Instagram messaging and delivery receipts must work.
+
+#### IMPLEMENTATION NOTES
+- One logical TagerAI message may contain optional text and one to ten immutable product snapshots.
+- Instagram receives optional text and one Generic Template carousel as separate provider deliveries.
+- Product links use the public storefront route and every retry remains bound to the conversation's exact channel.
+- See [M21_ATTACH_PRODUCT_IN_CHAT_IMPLEMENTATION_PLAN.md](./M21_ATTACH_PRODUCT_IN_CHAT_IMPLEMENTATION_PLAN.md) for the complete contract and rollout record.
+
+#### ENABLES
+Manual product selling directly from the unified Inbox.
+
+#### Acceptance Criteria
+- [ ] Product picker button is available in the chat composer.
+- [ ] Picker searches active catalog products and shows name, EGP price, thumbnail, and shareability.
+- [ ] Merchant can attach one through ten distinct products to one logical message.
+- [ ] Selected products render as immutable rich cards in optimistic UI, history, and realtime events.
+- [ ] Instagram receives one Generic Template carousel with HTTPS images and storefront links.
+- [ ] Optional typed text is delivered separately under the same logical TagerAI message.
+- [ ] Partial failure and retry operate per delivery part without duplicating successful sends.
+- [ ] Exact conversation channel is used for send, retry, seen, and receipt updates.
+
+---
+
 ### M-10 · Order Details View
 `Sprint 3` | `Priority: P3` | `Story Points: 3`
 
@@ -1161,7 +1190,7 @@ M-17 (AI-ranked daily digest), customer retention improvements.
 | **Sprint 0** | 1 | SYS-01, SYS-02, SYS-05, SYS-07, M-01, AD-01 | Database, Auth, DevOps ready |
 | **Sprint 1** | 1 | SYS-03 (incl. SignalR), M-02, M-03 | Instagram connected, real-time inbox live |
 | **Sprint 2** | 1 | M-07, M-14 | Customers and catalog |
-| **Sprint 3** | 1 | M-10, M-09, M-11, M-08 | Full order flow + CSV export |
+| **Sprint 3** | 1 | M-21, M-10, M-09, M-11, M-08 | Product sharing + full order flow + CSV export |
 | **Sprint 4** | 2 | SYS-10, AI-01, AI-11, AI-07 | AI foundation: NLP + safety + confidence |
 | **Sprint 5** | 2 | SYS-18, AI-02, AI-06 | Order extraction + reply suggestions |
 | **Sprint 6** | 2 | AI-03, AI-04, AI-05, M-04, M-06, M-16, M-19 | CRM intelligence, tagging, alerts |
@@ -1215,10 +1244,10 @@ All gate criteria must be met before moving to the next phase.
 
 | Phase | System Points | User Story Points | Phase Total |
 |-------|---------------|-------------------|-------------|
-| Phase 1 (SYS + User) | SYS-01: 13, SYS-02: 8, SYS-03: 13, SYS-05: 5, SYS-07: 5 = **44** | M-01: 8, AD-01: 3, M-02: 5, M-03: 3, M-07: 5, M-14: 8, M-10: 3, M-09: 5, M-11: 3, M-08: 5 = **48** | **92** |
+| Phase 1 (SYS + User) | SYS-01: 13, SYS-02: 8, SYS-03: 13, SYS-05: 5, SYS-07: 5 = **44** | M-01: 8, AD-01: 3, M-02: 5, M-03: 3, M-07: 5, M-14: 8, M-21: 3, M-10: 3, M-09: 5, M-11: 3, M-08: 5 = **51** | **95** |
 | Phase 2 (SYS + User) | SYS-10: 8, SYS-18: 8 = **16** | AI-01: 8, AI-11: 5, AI-07: 5, AI-02: 13, AI-06: 8, AI-03: 5, AI-04: 5, AI-05: 3, M-04: 5, M-06: 5, M-16: 5, M-19: 5, M-05: 5, M-12: 8, M-18: 8, AD-03: 3, AD-04: 5 = **107** | **123** |
 | Phase 3 (User only) | — | AI-08: 5, AI-09: 3, AI-10: 5, M-13: 8, M-15: 8, M-17: 5, M-20: 5, AD-02: 8, AD-05: 5 = **52** | **52** |
-| **Total** | **60** | **207** | **267** |
+| **Total** | **60** | **210** | **270** |
 
 > A team velocity of ~25–30 points per sprint is assumed for planning. Adjust sprint boundaries during Phase 1 retrospectives.
 

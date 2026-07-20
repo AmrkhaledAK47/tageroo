@@ -165,4 +165,14 @@ public static class ErrorCodes
             public const string Unexpected           = "Media.Upload.Unexpected";
         }
     }
+
+    public static class Catalog
+    {
+        public static class ProductMessage
+        {
+            public const string NotShareable = "Catalog.ProductMessage.NotShareable";
+            public const string ImageRequired = "Catalog.ProductMessage.ImageRequired";
+            public const string PublicProductNotFound = "Catalog.PublicProduct.NotFound";
+        }
+    }
 }

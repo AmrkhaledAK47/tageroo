@@ -41,6 +41,9 @@ stages:
           - script: dotnet build TagerAI.API.slnx --configuration Release --no-restore
             displayName: Build solution
 
+          - script: dotnet test TagerAI.API.slnx --configuration Release --no-build
+            displayName: Run automated tests
+
   - stage: DeployDevelopment
     displayName: Deploy shared Azure development environment
     dependsOn: Validate
@@ -103,4 +106,5 @@ stages:
                     Parameters__frontend_completion_url: $(Parameters__frontend_completion_url)
                     Parameters__instagram_webhook_verify_token: $(Parameters__instagram_webhook_verify_token)
                     Parameters__instagram_token_encryption_key: $(Parameters__instagram_token_encryption_key)
+                    Parameters__azure_blob_connection: $(Parameters__azure_blob_connection)
                     Parameters__mailpit_ui_auth: $(Parameters__mailpit_ui_auth)

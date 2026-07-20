@@ -7,6 +7,7 @@ using TagerAI.BLL.Services.Channels.Interfaces;
 using TagerAI.Common.GeneralResult;
 using TagerAI.BLL.DTOs.Orders;
 using TagerAI.BLL.Services.Orders;
+using TagerAI.Common.Constants;
 
 namespace TagerAI.API.Controllers;
 
@@ -92,6 +93,9 @@ public class ConversationsController : ControllerBase
     /// in the specified conversation.
     /// </summary>
     [HttpPost("{conversationId:guid}/messages")]
+    [ProducesResponseType(typeof(GeneralResult<SendMessageResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(GeneralResult<SendMessageResponse>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(GeneralResult<SendMessageResponse>), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> SendMessage(
         Guid conversationId,
         [FromBody] SendMessageRequest request,
@@ -104,15 +108,19 @@ public class ConversationsController : ControllerBase
         {
             return Unauthorized();
         }
+
+        if (!User.IsAgentOrAbove())
+        {
+            return Forbid();
+        }
         
         try
         {
             var response = await _outboundMessageService.SendAsync(
                 tenantId.Value,
                 conversationId,
-                request.Content,
+                request,
                 agentId,
-                request.ClientMessageId,
                 cancellationToken);
 
             return Ok(GeneralResult<SendMessageResponse>.Ok(response));
@@ -121,6 +129,11 @@ public class ConversationsController : ControllerBase
         {
             return NotFound(GeneralResult<SendMessageResponse>.Fail(Errors.NotFound(exception.Message, "ConversationNotFound")));
         }
+        catch (ProductMessageValidationException exception)
+        {
+            return BadRequest(GeneralResult<SendMessageResponse>.Fail(
+                Errors.Validation(exception.Message, exception.Code)));
+        }
         catch (Exception exception)
         {
             _logger.LogError(
@@ -128,7 +141,12 @@ public class ConversationsController : ControllerBase
                 "Unexpected error sending message to conversation {ConversationId}",
                 conversationId);
 
-            return StatusCode(500, "An unexpected error occurred");
+            return StatusCode(
+                StatusCodes.Status500InternalServerError,
+                GeneralResult<SendMessageResponse>.Fail(
+                    Errors.Failure(
+                        "The message could not be sent.",
+                        ErrorCodes.Server.Unexpected)));
         }
     }
 

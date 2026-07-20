@@ -21,6 +21,13 @@ public interface IOutboundMessageService
     Task<SendMessageResponse> SendAsync(
         Guid tenantId,
         Guid conversationId,
+        SendMessageRequest request,
+        Guid agentId,
+        CancellationToken cancellationToken = default);
+
+    Task<SendMessageResponse> SendAsync(
+        Guid tenantId,
+        Guid conversationId,
         string content,
         Guid agentId,
         Guid clientMessageId,

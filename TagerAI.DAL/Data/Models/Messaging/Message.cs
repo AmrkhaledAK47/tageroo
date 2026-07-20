@@ -39,4 +39,8 @@ public class Message : ITenantScoped
     public ApplicationUser? Sender { get; set; }
 
     public ICollection<Attachment> Attachments { get; set; } = new HashSet<Attachment>();
+
+    public ICollection<MessageProductAttachment> ProductAttachments { get; set; } = new HashSet<MessageProductAttachment>();
+
+    public ICollection<MessageDispatch> Dispatches { get; set; } = new HashSet<MessageDispatch>();
 }

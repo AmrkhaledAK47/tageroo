@@ -15,6 +15,22 @@ Covers conventions, authentication, the standard error envelope, and every endpo
 
 OpenAPI + Scalar UI are available in Development at `/openapi/v1.json` and the Scalar page.
 
+## M-21 Product Messages
+
+`POST /api/conversations/{conversationId}/messages` accepts backward-compatible optional text plus `productIds`:
+
+```json
+{
+  "clientMessageId": "9526553d-7559-4ac4-a40a-e295446721bf",
+  "content": "These are available.",
+  "productIds": ["1c17f978-020b-4f68-a9a2-c41f2729d361"]
+}
+```
+
+At least text or one product is required. One through ten distinct active tenant products are allowed, and every selected product requires a public HTTPS image. Message responses, history, and `ReceiveMessage` expose immutable `productAttachments` and per-provider `deliveryParts`.
+
+The authenticated picker reuses `GET /api/products?status=active&search=...`. `GET /api/public/stores/{tenantSlug}/products/{productId}` is anonymous and returns active storefront display data only. See [M21_ATTACH_PRODUCT_IN_CHAT_IMPLEMENTATION_PLAN.md](./M21_ATTACH_PRODUCT_IN_CHAT_IMPLEMENTATION_PLAN.md) for full contracts and errors.
+
 ---
 
 ## 2. Standard Response Envelope

@@ -29,8 +29,28 @@ public sealed class MessageStatusService : IMessageStatusService
     public async Task<Guid?> ApplyAsync(Guid tenantId, Guid channelId, MessageStatusUpdateDto update, CancellationToken cancellationToken = default)
     {
         var messages = new List<Message>();
+        var changedDispatches = new List<MessageDispatch>();
+        var usedWatermarkFallback = false;
         foreach (var externalId in update.ChannelMessageIds.Distinct(StringComparer.Ordinal))
         {
+            var dispatch = await _unitOfWork.Messages.GetDispatchByProviderMessageIdAsync(
+                tenantId,
+                channelId,
+                externalId,
+                cancellationToken);
+            if (dispatch is not null)
+            {
+                if (ShouldAdvance(dispatch.Status, update.DeliveryStatus))
+                {
+                    dispatch.Status = update.DeliveryStatus;
+                    dispatch.Message.DeliveryStatus = OutboundMessageService.AggregateStatus(dispatch.Message.Dispatches);
+                    changedDispatches.Add(dispatch);
+                }
+
+                messages.Add(dispatch.Message);
+                continue;
+            }
+
             var message = await _unitOfWork.Messages.GetByChannelMessageIdAsync(
                 tenantId,
                 channelId,
@@ -48,11 +68,29 @@ public sealed class MessageStatusService : IMessageStatusService
                 if (conversation is not null)
                 {
                     messages = await _unitOfWork.Messages.GetAgentMessagesBeforeAsync(tenantId, conversation.Id, update.Timestamp, cancellationToken);
+                    usedWatermarkFallback = true;
                 }
             }
         }
 
-        foreach (var message in messages.Where(message => ShouldAdvance(message.DeliveryStatus, update.DeliveryStatus)))
+        if (usedWatermarkFallback)
+        {
+            foreach (var message in messages.Where(message => message.Dispatches.Count > 0))
+            {
+                foreach (var dispatch in message.Dispatches.Where(dispatch =>
+                             ShouldAdvance(dispatch.Status, update.DeliveryStatus)))
+                {
+                    dispatch.Status = update.DeliveryStatus;
+                    changedDispatches.Add(dispatch);
+                }
+
+                message.DeliveryStatus = OutboundMessageService.AggregateStatus(message.Dispatches);
+            }
+        }
+
+        foreach (var message in messages
+                     .DistinctBy(message => message.Id)
+                     .Where(message => message.Dispatches.Count == 0 && ShouldAdvance(message.DeliveryStatus, update.DeliveryStatus)))
         {
             message.DeliveryStatus = update.DeliveryStatus;
         }
@@ -60,7 +98,24 @@ public sealed class MessageStatusService : IMessageStatusService
         if (messages.Count == 0) return null;
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        foreach (var message in messages)
+        foreach (var dispatch in changedDispatches.DistinctBy(dispatch => dispatch.Id))
+        {
+            await _hubService.SendMessageStatusChangedAsync(tenantId, new MessageStatusChangedDto
+            {
+                MessageId = dispatch.Message.Id,
+                ConversationId = dispatch.Message.ConversationId,
+                ChannelId = channelId,
+                DeliveryStatus = dispatch.Message.DeliveryStatus,
+                DeliveryPartId = dispatch.Id,
+                DeliveryPartKind = dispatch.Kind,
+                DeliveryPartStatus = dispatch.Status,
+                ChangedAt = DateTimeOffset.UtcNow
+            }, cancellationToken);
+        }
+
+        foreach (var message in messages
+                     .DistinctBy(message => message.Id)
+                     .Where(message => changedDispatches.All(dispatch => dispatch.MessageId != message.Id)))
         {
             await _hubService.SendMessageStatusChangedAsync(tenantId, new MessageStatusChangedDto
             {

@@ -4,17 +4,15 @@ using Microsoft.Extensions.DependencyInjection;
 using TagerAI.Common.Tenancy;
 using TagerAI.DAL.Data.Context;
 using TagerAI.DAL.Data.Tenancy;
-using TagerAI.DAL.Repositories;
 using TagerAI.DAL.Repositories.Customers;
+using TagerAI.DAL.Repositories.FeatureFlags;
 using TagerAI.DAL.Repositories.GenericRepository;
 using TagerAI.DAL.Repositories.InvitationRepository;
 using TagerAI.DAL.Repositories.MembershipRepository;
 using TagerAI.DAL.Repositories.Messaging;
-using TagerAI.DAL.Repositories.RefreshTokenRepository;
-using TagerAI.DAL.Repositories.MembershipRepository;
 using TagerAI.DAL.Repositories.Notifications;
+using TagerAI.DAL.Repositories.RefreshTokenRepository;
 using TagerAI.DAL.UnitOfWork;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace TagerAI.DAL.ServiceExtension;
 
@@ -32,7 +30,7 @@ public static class ServiceExtension
             options.UseNpgsql(connectionString)
                 .UseSnakeCaseNamingConvention()
                 .AddInterceptors(serviceProvider.GetRequiredService<TenantConnectionInterceptor>()));
-                 
+
 
         services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
@@ -47,6 +45,7 @@ public static class ServiceExtension
         services.AddScoped<ICustomerRepository, CustomerRepository>();
         services.AddScoped<ICustomerChannelRepository, CustomerChannelRepository>();
         services.AddScoped<ICustomerRepository, CustomerRepository>();
+        services.AddScoped<IFeatureFlagRepository, FeatureFlagRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork.UnitOfWork>();
 
         services.AddScoped<IInvitationsRepository, InvitationsRepository>();

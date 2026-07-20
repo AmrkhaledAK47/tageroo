@@ -240,6 +240,8 @@ In Azure DevOps:
 | `Parameters__instagram_token_encryption_key` | Yes | Existing 32-byte Base64 encryption key |
 | `Parameters__mailpit_ui_auth` | Yes | `developer:<generated-password>` |
 
+`Parameters__frontend_origin` also supplies `Storefront__BaseUrl` for M-21 product deep links. Before deploying product messages, set it to the public HTTPS frontend origin. `Storefront__CurrencyCode` defaults to `EGP` and `Storefront__ProductButtonTitle` defaults to `View product`; override them as Container App environment values only when the storefront contract changes.
+
 The variable names deliberately match Aspire's configuration convention. For example, `Parameters__jwt_secret` supplies the AppHost parameter named `jwt-secret`.
 
 The YAML must map secret pipeline variables into process environment variables because Azure DevOps does not automatically expose locked variables to child processes. The YAML contains references only, not values.

@@ -1,6 +1,5 @@
+using TagerAI.Common.Constants;
 using TagerAI.DAL.Data.Models;
-using TagerAI.DAL.Data.Models.Tenancy.Enums;
-
 namespace TagerAI.DAL.Data.SeedData;
 
 public static class TenantFeatureSeed

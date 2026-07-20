@@ -22,6 +22,12 @@ public interface IProductVariantRepository
     Task AddAsync(ProductVariant variant);
 
     /// <summary>
+    /// Returns a dictionary of variants keyed by Id for a given set of Ids.
+    /// Tracked: entities may be mutated in the same unit of work.
+    /// </summary>
+    Task<Dictionary<Guid, ProductVariant>> GetByIdsAsync(List<Guid> ids, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Soft-deletes a single variant by fetching the tracked entity and setting DeletedAt = now.
     /// Per the ExecuteUpdateAsync lesson: never bulk-update; mutate the tracked entity directly.
     /// Does not call SaveChangesAsync.

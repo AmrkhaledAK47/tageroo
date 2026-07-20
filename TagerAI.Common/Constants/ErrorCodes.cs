@@ -138,6 +138,12 @@ public static class ErrorCodes
         public const string Conflict = "Resource.Conflict";
     }
 
+    public static class Feature
+    {
+        public const string FeatureDisabled = "Feature.FeatureDisabled";
+        public const string FeatureDependencyNotMet = "Feature.FeatureDependencyNotMet";
+    }
+
     public static class Domain
     {
         public const string Invalid = "Domain.Invalid";

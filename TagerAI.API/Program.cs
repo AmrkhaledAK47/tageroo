@@ -41,6 +41,7 @@ public class Program
         builder.Services.AddDAL(builder.Configuration);
         builder.Services.AddApiIdentity();
         builder.Services.AddBLL(builder.Configuration);
+        builder.Services.AddMemoryCache();
         builder.Services.AddSignalR();
         builder.Services.AddScoped<IInboxHubService, InboxHubService>();
         builder.Services.AddHostedService<WebhookDeliveryWorker>();

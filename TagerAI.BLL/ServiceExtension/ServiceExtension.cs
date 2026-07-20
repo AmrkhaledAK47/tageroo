@@ -18,6 +18,7 @@ using TagerAI.BLL.Services.Tenants;
 using TagerAI.BLL.Settings;
 using TagerAI.BLL.Validators.Account;
 using TagerAI.DAL.Repositories.Customers;
+using TagerAI.BLL.Services.FeatureFlags;
 
 namespace TagerAI.BLL.ServiceExtension;
 
@@ -79,7 +80,8 @@ public static class ServiceExtension
         services.AddScoped<IDashboardService, DashboardService>();
         services.AddScoped<IAlertEmailService, AlertEmailService>();
         services.AddHostedService<MorningAlertJob>();
-
+        services.AddScoped<IFeatureFlagAccessPolicy, AllowAllFeatureFlagAccessPolicy>();
+        services.AddScoped<IFeatureFlagOrchestrator, FeatureFlagOrchestrator>();
 
         return services;
     }

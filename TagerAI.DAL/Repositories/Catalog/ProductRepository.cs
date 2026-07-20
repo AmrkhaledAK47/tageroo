@@ -77,6 +77,13 @@ public class ProductRepository : IProductRepository
         await _context.Products.AddAsync(product);
     }
 
+    public async Task<Dictionary<Guid, Product>> GetByIdsAsync(List<Guid> ids, CancellationToken cancellationToken = default)
+    {
+        return await _context.Products
+            .Where(p => ids.Contains(p.Id))
+            .ToDictionaryAsync(p => p.Id, cancellationToken);
+    }
+
     public async Task<List<Product>> GetActiveCatalogForTenantAsync(Guid tenantId)
     {
         return await _context.Products

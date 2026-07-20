@@ -31,6 +31,22 @@ public interface IProductRepository
     Task AddAsync(Product product);
 
     /// <summary>
+    /// Returns a dictionary of products keyed by Id for a given set of Ids.
+    /// Tracked: entities may be mutated in the same unit of work.
+    /// </summary>
+    Task<Dictionary<Guid, Product>> GetByIdsAsync(List<Guid> ids, CancellationToken cancellationToken = default);
+
+    Task<List<Product>> GetShareableByIdsAsync(
+        Guid tenantId,
+        IReadOnlyCollection<Guid> ids,
+        CancellationToken cancellationToken = default);
+
+    Task<Product?> GetPublicProductAsync(
+        string tenantSlug,
+        Guid productId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Returns all active products with their active variants and size stocks, ready for
     /// AI extraction context. Read-only: query is not tracked.
     /// Not consumed yet (AI-02 in Sprint 5 will use it) - must simply exist and be correct.

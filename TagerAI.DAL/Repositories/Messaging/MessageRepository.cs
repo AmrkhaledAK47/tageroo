@@ -32,6 +32,8 @@ public class MessageRepository : IMessageRepository
 
         return await _context.Messages
             .Where(message => message.TenantId == tenantId && message.ConversationId == conversationId)
+            .Include(message => message.ProductAttachments)
+            .Include(message => message.Dispatches)
             .OrderBy(message => message.CreatedAt)
             .Skip(skip)
             .Take(pageSize)
@@ -48,7 +50,10 @@ public class MessageRepository : IMessageRepository
     {
         var query = _context.Messages
             .AsNoTracking()
-            .Where(message => message.TenantId == tenantId && message.ConversationId == conversationId);
+            .Where(message => message.TenantId == tenantId && message.ConversationId == conversationId)
+            .Include(message => message.ProductAttachments)
+            .Include(message => message.Dispatches)
+            .AsSplitQuery();
 
         if (beforeCreatedAt.HasValue && beforeId.HasValue)
         {
@@ -75,12 +80,36 @@ public class MessageRepository : IMessageRepository
 
     public Task<Message?> GetByIdAsync(Guid tenantId, Guid messageId, CancellationToken cancellationToken = default)
     {
-        return _context.Messages.FirstOrDefaultAsync(message => message.TenantId == tenantId && message.Id == messageId, cancellationToken);
+        return _context.Messages
+            .Include(message => message.ProductAttachments)
+            .Include(message => message.Dispatches)
+            .FirstOrDefaultAsync(message => message.TenantId == tenantId && message.Id == messageId, cancellationToken);
     }
 
     public Task<Message?> GetByClientMessageIdAsync(Guid tenantId, Guid clientMessageId, CancellationToken cancellationToken = default)
     {
-        return _context.Messages.AsNoTracking().FirstOrDefaultAsync(message => message.TenantId == tenantId && message.ClientMessageId == clientMessageId, cancellationToken);
+        return _context.Messages
+            .AsNoTracking()
+            .Include(message => message.ProductAttachments)
+            .Include(message => message.Dispatches)
+            .AsSplitQuery()
+            .FirstOrDefaultAsync(message => message.TenantId == tenantId && message.ClientMessageId == clientMessageId, cancellationToken);
+    }
+
+    public Task<MessageDispatch?> GetDispatchByProviderMessageIdAsync(
+        Guid tenantId,
+        Guid channelId,
+        string providerMessageId,
+        CancellationToken cancellationToken = default)
+    {
+        return _context.MessageDispatches
+            .Include(dispatch => dispatch.Message)
+            .ThenInclude(message => message.Dispatches)
+            .FirstOrDefaultAsync(dispatch =>
+                dispatch.TenantId == tenantId &&
+                dispatch.ProviderMessageId == providerMessageId &&
+                dispatch.Message.Conversation.ChannelId == channelId,
+                cancellationToken);
     }
 
     public Task<Message?> GetByChannelMessageIdAsync(
@@ -100,6 +129,7 @@ public class MessageRepository : IMessageRepository
     public Task<List<Message>> GetAgentMessagesBeforeAsync(Guid tenantId, Guid conversationId, DateTimeOffset timestamp, CancellationToken cancellationToken = default)
     {
         return _context.Messages
+            .Include(message => message.Dispatches)
             .Where(message =>
                 message.TenantId == tenantId &&
                 message.ConversationId == conversationId &&

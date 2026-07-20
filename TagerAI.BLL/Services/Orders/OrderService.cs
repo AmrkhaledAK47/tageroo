@@ -1,12 +1,15 @@
 using Microsoft.EntityFrameworkCore;
+using System.Globalization;
+using System.Text;
 using TagerAI.BLL.DTOs.Orders;
 using TagerAI.BLL.Services.Notifications;
 using TagerAI.Common.Constants;
 using TagerAI.Common.GeneralResult;
-using TagerAI.DAL.Data.Context;
 using TagerAI.DAL.Data.Models;
 using TagerAI.DAL.Data.Models.Orders.Enums;
+using TagerAI.DAL.Repositories.CSVOrderRep;
 using TagerAI.DAL.UnitOfWork;
+using TagerAI.DAL.Data.Context;
 
 namespace TagerAI.BLL.Services.Orders;
 
@@ -15,112 +18,42 @@ public class OrderService : IOrderService
     private readonly IUnitOfWork _unitOfWork;
     private readonly AppDbContext _context;
     private readonly INotificationService _notificationService;
+    private readonly ICSVOrderRepo _CSVOrderRepo;
 
-    public OrderService(IUnitOfWork unitOfWork, AppDbContext context, INotificationService notificationService)
+   
+    public OrderService(IUnitOfWork unitOfWork, ICSVOrderRepo CSVOrderRepo, AppDbContext context, INotificationService notificationService)
     {
         _unitOfWork = unitOfWork;
+        _CSVOrderRepo = CSVOrderRepo;
         _context = context;
         _notificationService = notificationService;
     }
+  
+    
 
     public async Task<GeneralResult<PaginatedList<OrderSummaryDto>>> GetOrdersAsync(
         Guid tenantId, string? status, string? dateFilter, string? search, int pageNumber, int pageSize)
     {
-        var query = _context.Orders
-            .Include(o => o.Customer)
-            .Where(o => o.TenantId == tenantId);
+        var (orders, totalCount) = await _unitOfWork.Orders.GetPagedAsync(
+            tenantId, status, dateFilter, search, pageNumber, pageSize);
 
-        if (!string.IsNullOrWhiteSpace(search))
+        var dtos = orders.Select(o => new OrderSummaryDto
         {
-            var s = search.Trim().ToLower();
-            query = query.Where(o => o.OrderNumber.ToLower().Contains(s) || o.Customer.Name!.ToLower().Contains(s));
-        }
+            Id = o.Id,
+            OrderNumber = o.OrderNumber,
+            CurrentState = o.CurrentState,
+            CustomerName = o.Customer != null ? o.Customer.Name! : "Unknown",
+            TotalAmount = o.TotalAmount,
+            CreatedAt = o.CreatedAt
+        }).ToList();
 
-        if (!string.IsNullOrWhiteSpace(status))
-        {
-            status = status.Trim().ToLowerInvariant();
-            query = query.Where(o => o.CurrentState.ToLower() == status);
-        }
-
-        if (!string.IsNullOrWhiteSpace(dateFilter))
-        {
-            var now = DateTimeOffset.UtcNow;
-            var today = new DateTimeOffset(now.Year, now.Month, now.Day, 0, 0, 0, TimeSpan.Zero);
-            var dateLower = dateFilter.ToLowerInvariant();
-
-            if (dateLower == "today")
-            {
-                query = query.Where(o => o.CreatedAt >= today);
-            }
-            else if (dateLower == "yesterday")
-            {
-                var yesterday = today.AddDays(-1);
-                query = query.Where(o => o.CreatedAt >= yesterday && o.CreatedAt < today);
-            }
-            else if (dateLower == "thisweek")
-            {
-                var startOfWeek = today.AddDays(-(int)now.DayOfWeek);
-                query = query.Where(o => o.CreatedAt >= startOfWeek);
-            }
-            else if (dateLower == "lastweek")
-            {
-                var startOfLastWeek = today.AddDays(-(int)now.DayOfWeek - 7);
-                var endOfLastWeek = today.AddDays(-(int)now.DayOfWeek);
-                query = query.Where(o => o.CreatedAt >= startOfLastWeek && o.CreatedAt < endOfLastWeek);
-            }
-            else if (dateLower == "month" || dateLower == "thismonth")
-            {
-                var startOfMonth = new DateTimeOffset(now.Year, now.Month, 1, 0, 0, 0, TimeSpan.Zero);
-                query = query.Where(o => o.CreatedAt >= startOfMonth);
-            }
-            else if (dateLower == "lastmonth")
-            {
-                var startOfMonth = new DateTimeOffset(now.Year, now.Month, 1, 0, 0, 0, TimeSpan.Zero);
-                var startOfLastMonth = startOfMonth.AddMonths(-1);
-                query = query.Where(o => o.CreatedAt >= startOfLastMonth && o.CreatedAt < startOfMonth);
-            }
-            else if (dateLower == "thisyear")
-            {
-                var startOfYear = new DateTimeOffset(now.Year, 1, 1, 0, 0, 0, TimeSpan.Zero);
-                query = query.Where(o => o.CreatedAt >= startOfYear);
-            }
-            else if (dateLower == "lastyear")
-            {
-                var startOfLastYear = new DateTimeOffset(now.Year - 1, 1, 1, 0, 0, 0, TimeSpan.Zero);
-                var startOfThisYear = new DateTimeOffset(now.Year, 1, 1, 0, 0, 0, TimeSpan.Zero);
-                query = query.Where(o => o.CreatedAt >= startOfLastYear && o.CreatedAt < startOfThisYear);
-            }
-        }
-
-        var totalCount = await query.CountAsync();
-
-        var orders = await query
-            .OrderByDescending(o => o.CreatedAt)
-            .Skip((pageNumber - 1) * pageSize)
-            .Take(pageSize)
-            .Select(o => new OrderSummaryDto
-            {
-                Id = o.Id,
-                OrderNumber = o.OrderNumber,
-                CurrentState = o.CurrentState,
-                CustomerName = o.Customer != null ? o.Customer.Name! : "Unknown",
-                TotalAmount = o.TotalAmount,
-                CreatedAt = o.CreatedAt
-            })
-            .ToListAsync();
-
-        var paginatedList = new PaginatedList<OrderSummaryDto>(orders, totalCount, pageNumber, pageSize);
+        var paginatedList = new PaginatedList<OrderSummaryDto>(dtos, totalCount, pageNumber, pageSize);
         return GeneralResult<PaginatedList<OrderSummaryDto>>.Ok(paginatedList);
     }
 
     public async Task<GeneralResult<OrderDetailsDto>> GetOrderDetailsAsync(Guid orderId, Guid tenantId)
     {
-        var order = await _context.Orders
-            .Include(o => o.Customer)
-            .Include(o => o.OrderItems)
-            .Include(o => o.StatusHistory)
-                .ThenInclude(h => h.ChangedByUser)
-            .FirstOrDefaultAsync(o => o.Id == orderId && o.TenantId == tenantId);
+        var order = await _unitOfWork.Orders.GetByIdWithDetailsAsync(orderId, tenantId);
 
         if (order == null)
             return GeneralResult<OrderDetailsDto>.Fail(Errors.NotFound("Order not found.", "OrderNotFound"));
@@ -188,11 +121,30 @@ public class OrderService : IOrderService
 
         decimal calculatedTotal = 0;
         var orderItems = new List<OrderItem>();
+        var errors = new List<Error>();
 
         foreach (var item in dto.Items)
         {
             var subTotal = item.UnitPrice * item.Quantity;
             calculatedTotal += subTotal;
+
+            if (item.ProductVariantSizeStockId.HasValue)
+            {
+                var sizeStock = await _unitOfWork.ProductVariantSizeStocks
+                    .GetByIdAsync(tenantId, item.ProductVariantSizeStockId.Value);
+
+                if (sizeStock != null)
+                {
+                    if (sizeStock.StockQuantity < item.Quantity)
+                    {
+                        errors.Add(new Error("Validation", "InsufficientStock", $"Insufficient stock for {item.ProductName} - {sizeStock.SizeLabel}."));
+                        continue;
+                    }
+
+                    // For manual creation natively (Received state), stock is mathematically validated here preventing impossibles,
+                    // but actual decrements only occur upon explicitly bridging states to 'Confirmed' via OrderStatusService.
+                }
+            }
 
             orderItems.Add(new OrderItem
             {
@@ -204,9 +156,15 @@ public class OrderService : IOrderService
                 UnitPrice = item.UnitPrice,
                 Quantity = item.Quantity,
                 Subtotal = subTotal,
+                ProductVariantSizeStockId = item.ProductVariantSizeStockId,
                 CreatedAt = DateTimeOffset.UtcNow,
                 UpdatedAt = DateTimeOffset.UtcNow
             });
+        }
+
+        if (errors.Any())
+        {
+            return GeneralResult<Guid>.Fail(errors);
         }
         var order = new Order
         {
@@ -274,10 +232,7 @@ public class OrderService : IOrderService
 
     public async Task<GeneralResult<bool>> UpdateOrderAsync(Guid orderId, UpdateOrderDto dto, Guid tenantId, Guid userId)
     {
-        var order = await _context.Orders
-            .Include(o => o.Customer)
-            .Include(o => o.OrderItems)
-            .FirstOrDefaultAsync(o => o.Id == orderId && o.TenantId == tenantId);
+        var order = await _unitOfWork.Orders.GetByIdWithItemsAsync(orderId, tenantId);
 
         if (order == null)
             return GeneralResult<bool>.Fail(Errors.NotFound("Order not found.", "OrderNotFound"));
@@ -288,8 +243,8 @@ public class OrderService : IOrderService
             {
                 if (!string.IsNullOrWhiteSpace(dto.CustomerName)) order.Customer.Name = dto.CustomerName;
                 if (!string.IsNullOrWhiteSpace(dto.CustomerPhone)) order.Customer.Phone = dto.CustomerPhone;
-                
-                _context.Customers.Update(order.Customer);
+
+                _unitOfWork.Orders.UpdateCustomer(order.Customer);
             }
         }
 
@@ -300,8 +255,8 @@ public class OrderService : IOrderService
         if (dto.Items != null)
         {
             // Step 1: Remove old items while EF still tracks them
-            _context.OrderItems.RemoveRange(order.OrderItems);
-            await _context.SaveChangesAsync(); // Flush deletes FIRST before adding new items
+            _unitOfWork.Orders.RemoveItems(order.OrderItems);
+            await _unitOfWork.Orders.SaveChangesAsync(); // Flush deletes FIRST before adding new items
 
             // Step 2: Build new items
             var newItems = new List<OrderItem>();
@@ -328,15 +283,15 @@ public class OrderService : IOrderService
                 });
             }
 
-            // Step 3: Add new items via context (NOT via order.OrderItems)
-            await _context.OrderItems.AddRangeAsync(newItems);
+            // Step 3: Add new items via repository (NOT via order.OrderItems)
+            await _unitOfWork.Orders.AddItemsAsync(newItems);
             order.TotalAmount = calculatedTotal;
         }
 
         order.UpdatedAt = DateTimeOffset.UtcNow;
         order.UpdatedBy = userId;
 
-        // Do NOT call _context.Orders.Update(order) — order was loaded by EF and is already
+        // Do NOT call Update(order) — order was loaded by EF and is already
         // in the change tracker as Modified. Calling Update() forces Modified state on all
         // navigation properties including the children, causing ConcurrencyException.
         await _context.SaveChangesAsync();
@@ -351,14 +306,77 @@ public class OrderService : IOrderService
         return GeneralResult<bool>.Ok(true);
     }
 
-    public async Task<GeneralResult<bool>> DeleteOrderAsync(Guid orderId, Guid tenantId)
-    {
-        var order = await _context.Orders.FirstOrDefaultAsync(o => o.Id == orderId && o.TenantId == tenantId);
-        if (order == null)
-            return GeneralResult<bool>.Fail(Errors.NotFound("Order not found.", "OrderNotFound"));
 
-        _unitOfWork.Orders.Delete(order);
+
+
+
+
+    public async Task<GeneralResult<byte[]>> ExportOrdersAsync(
+    Guid? tenantId, string? status, DateTimeOffset? dateFrom, DateTimeOffset? dateTo, Guid? customerId)
+    {
+        var orders = await _CSVOrderRepo.GetOrdersForExportAsync(tenantId, status, dateFrom, dateTo, customerId);
+
+        if (orders.Count == 0)
+        {
+            return new GeneralResult<byte[]>
+            {
+                Success = false
+            };
+        }
+
+        var csvBytes = BuildCsv(orders);
+
+        var now = DateTimeOffset.UtcNow;
+        foreach (var o in orders) o.ExportedAt = now;
         await _unitOfWork.SaveChangesAsync();
-        return GeneralResult<bool>.Ok(true);
+
+        var result = new GeneralResult<byte[]>
+        {
+            Success = true,
+            Data = csvBytes
+        };
+        return result;
     }
+    private byte[] BuildCsv(List<Order> orders)
+    {
+        var sb = new StringBuilder();
+        sb.AppendLine("Order Number,Customer Name,Phone,Address,City,Quantities,Total,Status,Date");
+
+        foreach (var o in orders)
+        {
+            var items = string.Join("; ", o.OrderItems.Select(i => i.ProductName));
+            var quantities = string.Join("; ", o.OrderItems.Select(i => i.Quantity));
+
+            sb.AppendLine(string.Join(",",
+                Escape(o.OrderNumber),
+                Escape(o.Customer.Name),
+                EscapePhone(o.Phone),
+                Escape(o.ShippingAddress),
+                Escape(o.City),
+                //Escape(items),
+                Escape(quantities),
+                o.TotalAmount,
+                Escape(o.CurrentState),
+                o.CreatedAt
+            ));
+        }
+
+        var utf8Bom = new UTF8Encoding(encoderShouldEmitUTF8Identifier: true);
+        return utf8Bom.GetBytes(sb.ToString());
+    }
+
+    private static string Escape(string? value)
+    {
+        if (string.IsNullOrEmpty(value)) return "\"\"";
+        if ("=+-@".Contains(value[0])) value = "'" + value;
+        return $"\"{value.Replace("\"", "\"\"")}\"";
+    }
+
+    private static string EscapePhone(string? phone)
+    {
+        if (string.IsNullOrEmpty(phone)) return "\"\"";
+        return $"\"=\"\"{phone}\"\"\"";
+    }
+
+    
 }

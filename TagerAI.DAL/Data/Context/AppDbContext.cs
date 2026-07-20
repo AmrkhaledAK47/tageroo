@@ -61,6 +61,10 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
 
     public DbSet<Attachment> Attachments => Set<Attachment>();
 
+    public DbSet<MessageProductAttachment> MessageProductAttachments => Set<MessageProductAttachment>();
+
+    public DbSet<MessageDispatch> MessageDispatches => Set<MessageDispatch>();
+
     public DbSet<Category> Categories => Set<Category>();
 
     public DbSet<Product> Products => Set<Product>();
@@ -75,12 +79,12 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
 
     public DbSet<OrderStatusHistory> OrderStatusHistories => Set<OrderStatusHistory>();
 
-    public DbSet<OrderDraft> OrderDrafts => Set<OrderDraft>();
 
     public DbSet<Notification> Notifications => Set<Notification>();
 
-
     public DbSet<Invitation> Invitations => Set<Invitation>();
+
+    public DbSet<OrderDraft> OrderDrafts => Set<OrderDraft>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

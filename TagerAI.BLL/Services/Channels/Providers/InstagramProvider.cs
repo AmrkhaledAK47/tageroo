@@ -111,15 +111,17 @@ public class InstagramProvider : IChannelProvider
 
     public async Task<SendMessageResultDto> SendMessageAsync(
         string senderExternalAccountId,
-        string recipientExternalId,
-        string content,
+        OutgoingMessageDto message,
         string accessToken,
         CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(message);
+        ArgumentException.ThrowIfNullOrWhiteSpace(message.RecipientExternalId);
+
         for (var attempt = 0; attempt <= RetryDelays.Length; attempt++)
         {
             var endpoint = BuildMessagesEndpoint(senderExternalAccountId);
-            using var response = await PostMessageAsync(endpoint, recipientExternalId, content, accessToken, cancellationToken);
+            using var response = await PostMessageAsync(endpoint, message, accessToken, cancellationToken);
             var responseBody = await response.Content.ReadAsStringAsync();
             var graphError = TryReadGraphError(responseBody);
 
@@ -129,7 +131,7 @@ public class InstagramProvider : IChannelProvider
                 _logger.LogInformation(
                     "Instagram message sent. Endpoint: {Endpoint}, RecipientId: {RecipientId}, GraphApiVersion: {GraphApiVersion}, StatusCode: {StatusCode}, MessageId: {MessageId}",
                     endpoint,
-                    recipientExternalId,
+                    message.RecipientExternalId,
                     GraphApiVersion,
                     (int)response.StatusCode,
                     externalMessageId);
@@ -150,7 +152,7 @@ public class InstagramProvider : IChannelProvider
                 _logger.LogWarning(
                     "Instagram rate limit. Endpoint: {Endpoint}, RecipientId: {RecipientId}, GraphApiVersion: {GraphApiVersion}, StatusCode: {StatusCode}, GraphErrorCode: {GraphErrorCode}, GraphErrorSubcode: {GraphErrorSubcode}, FbTraceId: {FbTraceId}, Attempt: {Attempt}, RetryingAfterSeconds: {DelaySeconds}",
                     endpoint,
-                    recipientExternalId,
+                    message.RecipientExternalId,
                     GraphApiVersion,
                     (int)response.StatusCode,
                     graphError?.Code,
@@ -165,21 +167,20 @@ public class InstagramProvider : IChannelProvider
 
             var shouldRetry = response.StatusCode == HttpStatusCode.TooManyRequests;
             _logger.LogError(
-                "Instagram send failed. Endpoint: {Endpoint}, RecipientId: {RecipientId}, GraphApiVersion: {GraphApiVersion}, StatusCode: {StatusCode}, GraphErrorCode: {GraphErrorCode}, GraphErrorSubcode: {GraphErrorSubcode}, FbTraceId: {FbTraceId}, Attempt: {Attempt}, Response: {Response}",
+                "Instagram send failed. Endpoint: {Endpoint}, RecipientId: {RecipientId}, GraphApiVersion: {GraphApiVersion}, StatusCode: {StatusCode}, GraphErrorCode: {GraphErrorCode}, GraphErrorSubcode: {GraphErrorSubcode}, FbTraceId: {FbTraceId}, Attempt: {Attempt}",
                 endpoint,
-                recipientExternalId,
+                message.RecipientExternalId,
                 GraphApiVersion,
                 (int)response.StatusCode,
                 graphError?.Code,
                 graphError?.ErrorSubcode,
                 graphError?.FbTraceId,
-                attempt + 1,
-                responseBody);
+                attempt + 1);
 
             return new SendMessageResultDto
             {
                 Success = false,
-                ErrorMessage = responseBody,
+                ErrorMessage = $"Instagram rejected the message with status {(int)response.StatusCode}.",
                 ShouldRetry = shouldRetry
             };
         }
@@ -485,25 +486,56 @@ public class InstagramProvider : IChannelProvider
 
     private async Task<HttpResponseMessage> PostMessageAsync(
         string endpoint,
-        string recipientExternalId,
-        string content,
+        OutgoingMessageDto message,
         string accessToken,
         CancellationToken cancellationToken)
     {
-        var requestUri = $"{endpoint}?access_token={Uri.EscapeDataString(accessToken)}";
+        object messagePayload = message.Kind switch
+        {
+            MessageDispatchKinds.Text when !string.IsNullOrWhiteSpace(message.Content) => new
+            {
+                text = message.Content
+            },
+            MessageDispatchKinds.ProductCarousel when message.ProductCards.Count > 0 => new
+            {
+                attachment = new
+                {
+                    type = "template",
+                    payload = new
+                    {
+                        template_type = "generic",
+                        elements = message.ProductCards.Select(card => new
+                        {
+                            title = card.Title,
+                            image_url = card.ImageUrl,
+                            subtitle = card.Subtitle,
+                            default_action = new { type = "web_url", url = card.ProductUrl },
+                            buttons = new[]
+                            {
+                                new { type = "web_url", url = card.ProductUrl, title = card.ButtonTitle }
+                            }
+                        })
+                    }
+                }
+            },
+            _ => throw new ArgumentException("The outbound Instagram message payload is invalid.", nameof(message))
+        };
+
         var payload = new
         {
             recipient = new
             {
-                id = recipientExternalId
+                id = message.RecipientExternalId
             },
-            message = new
-            {
-                text = content
-            }
+            message = messagePayload
         };
 
-        return await _httpClient.PostAsJsonAsync(requestUri, payload, JsonOptions, cancellationToken);
+        using var request = new HttpRequestMessage(HttpMethod.Post, endpoint)
+        {
+            Content = JsonContent.Create(payload, options: JsonOptions)
+        };
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        return await _httpClient.SendAsync(request, cancellationToken);
     }
 
     private static string? ReadStringProperty(string responseBody, string propertyName)

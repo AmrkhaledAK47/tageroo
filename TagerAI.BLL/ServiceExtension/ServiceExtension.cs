@@ -13,12 +13,14 @@ using TagerAI.BLL.Services.CustomerTags;
 using TagerAI.BLL.Services.Dashboard;
 using TagerAI.BLL.Services.Email;
 using TagerAI.BLL.Services.Notifications;
+using TagerAI.BLL.Services.Media;
 using TagerAI.BLL.Services.Orders;
 using TagerAI.BLL.Services.Search;
 using TagerAI.BLL.Services.Tenants;
 using TagerAI.BLL.Settings;
 using TagerAI.BLL.Validators.Account;
 using TagerAI.DAL.Repositories.Customers;
+using TagerAI.BLL.Services.FeatureFlags;
 
 namespace TagerAI.BLL.ServiceExtension;
 
@@ -40,6 +42,17 @@ public static class ServiceExtension
                 !string.IsNullOrWhiteSpace(settings.WebhookVerifyToken) &&
                 !string.IsNullOrWhiteSpace(settings.TokenEncryptionKey),
                 "Instagram configuration is incomplete.")
+            .ValidateOnStart();
+
+        services.AddOptions<StorefrontSettings>()
+            .Bind(configuration.GetSection(StorefrontSettings.SectionName))
+            .Validate(settings =>
+                    Uri.TryCreate(settings.BaseUrl, UriKind.Absolute, out var uri) &&
+                    (uri.Scheme == Uri.UriSchemeHttps || uri.IsLoopback) &&
+                    settings.CurrencyCode.Length == 3 &&
+                    !string.IsNullOrWhiteSpace(settings.ProductButtonTitle) &&
+                    settings.ProductButtonTitle.Length <= 20,
+                "Storefront configuration is invalid.")
             .ValidateOnStart();
 
         services.AddScoped<ITokenService, TokenService>();
@@ -72,6 +85,9 @@ public static class ServiceExtension
 
         services.AddScoped<IOutboundMessageService, OutboundMessageService>();
         services.AddScoped<IProductCatalogOrchestrator, ProductCatalogOrchestrator>();
+        services.AddScoped<IProductMessageSnapshotFactory, ProductMessageSnapshotFactory>();
+        services.AddScoped<IPublicCatalogService, PublicCatalogService>();
+        services.AddScoped<IMediaStorageService, AzureBlobStorageService>();
         services.AddValidatorsFromAssemblyContaining<RegisterDTOValidator>();
         services.Configure<EmailSettings>(
         configuration.GetSection("Email"));
@@ -80,12 +96,8 @@ public static class ServiceExtension
         services.AddScoped<IDashboardService, DashboardService>();
         services.AddScoped<IAlertEmailService, AlertEmailService>();
         services.AddHostedService<MorningAlertJob>();
-
-       
-        
-        services.AddScoped<INotificationService, NotificationService>();
-        services.AddHostedService<NotificationSweepService>();
-
+        services.AddScoped<IFeatureFlagAccessPolicy, AllowAllFeatureFlagAccessPolicy>();
+        services.AddScoped<IFeatureFlagOrchestrator, FeatureFlagOrchestrator>();
 
         return services;
     }

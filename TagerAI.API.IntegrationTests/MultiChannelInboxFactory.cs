@@ -15,9 +15,54 @@ namespace TagerAI.API.IntegrationTests;
 internal sealed class MultiChannelInboxFactory(string connectionString)
     : WebApplicationFactory<Program>
 {
+    private const string TestJwtSecret = "integration-test-secret-key-at-least-32-bytes-long";
+    private const string TestTokenEncryptionKey = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+
     internal TestChannelProvider ChannelProvider { get; } = new();
     internal TestInboxHubService InboxHub { get; } = new();
     internal TestInstagramGraphApiClient InstagramGraphApi { get; } = new();
+
+    protected override IHost CreateHost(IHostBuilder builder)
+    {
+        // Program validates configuration while WebApplication.CreateBuilder runs.
+        // ConfigureWebHost runs too late for that boundary in CI, so provide a
+        // complete, fake test configuration before the entry point starts.
+        var testEnvironment = new Dictionary<string, string?>
+        {
+            ["ConnectionStrings__DefaultConnection"] = connectionString,
+            ["JwtSettings__SecretKey"] = TestJwtSecret,
+            ["JwtSettings__Issuer"] = "integration-tests",
+            ["JwtSettings__Audience"] = "integration-tests",
+            ["Instagram__AppId"] = "test-app",
+            ["Instagram__AppSecret"] = "test-secret",
+            ["Instagram__LongLivedTokenUrl"] = "https://graph.example.test/access_token",
+            ["Instagram__CallbackUrl"] = "https://api.example.test/callback",
+            ["Instagram__FrontendCompletionUrl"] = "http://localhost/settings/channels",
+            ["Instagram__SubscribedWebhookFields__0"] = "messages",
+            ["Instagram__WebhookVerifyToken"] = "verify-token",
+            ["Instagram__TokenEncryptionKey"] = TestTokenEncryptionKey
+        };
+        var previousEnvironment = testEnvironment.ToDictionary(
+            item => item.Key,
+            item => Environment.GetEnvironmentVariable(item.Key));
+
+        try
+        {
+            foreach (var setting in testEnvironment)
+            {
+                Environment.SetEnvironmentVariable(setting.Key, setting.Value);
+            }
+
+            return base.CreateHost(builder);
+        }
+        finally
+        {
+            foreach (var setting in previousEnvironment)
+            {
+                Environment.SetEnvironmentVariable(setting.Key, setting.Value);
+            }
+        }
+    }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -30,7 +75,7 @@ internal sealed class MultiChannelInboxFactory(string connectionString)
                 ["Database:ApplyMigrationsOnStartup"] = "false",
                 ["SeedData:Enabled"] = "false",
                 ["Cors:AllowedOrigins:0"] = "http://localhost",
-                ["JwtSettings:SecretKey"] = "integration-test-secret-key-at-least-32-bytes-long",
+                ["JwtSettings:SecretKey"] = TestJwtSecret,
                 ["JwtSettings:Issuer"] = "integration-tests",
                 ["JwtSettings:Audience"] = "integration-tests",
                 ["Instagram:AppId"] = "test-app",
@@ -41,7 +86,7 @@ internal sealed class MultiChannelInboxFactory(string connectionString)
                 ["Instagram:FrontendCompletionUrl"] = "http://localhost/settings/channels",
                 ["Instagram:SubscribedWebhookFields:0"] = "messages",
                 ["Instagram:WebhookVerifyToken"] = "verify-token",
-                ["Instagram:TokenEncryptionKey"] = Convert.ToBase64String(new byte[32])
+                ["Instagram:TokenEncryptionKey"] = TestTokenEncryptionKey
             });
         });
         builder.ConfigureServices(services =>

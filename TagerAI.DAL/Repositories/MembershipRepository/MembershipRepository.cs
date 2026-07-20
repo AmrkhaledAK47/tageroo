@@ -3,6 +3,7 @@ using TagerAI.Common.Tenancy;
 using TagerAI.DAL.Data.Context;
 using TagerAI.DAL.Data.Models;
 using TagerAI.DAL.Data.Models.Tenancy.Enums;
+using TagerAI.DAL.UnitOfWork;
 
 namespace TagerAI.DAL.Repositories.MembershipRepository;
 
@@ -10,11 +11,13 @@ public class MembershipRepository : IMembershipRepository
 {
     private readonly AppDbContext _context;
     private readonly ICurrentTenantAccessor _currentTenantAccessor;
+    private readonly IUnitOfWork _unitOfWork;
 
-    public MembershipRepository(AppDbContext context, ICurrentTenantAccessor currentTenantAccessor)
+    public MembershipRepository(AppDbContext context, ICurrentTenantAccessor currentTenantAccessor, IUnitOfWork unitOfWork)
     {
         _context = context;
         _currentTenantAccessor = currentTenantAccessor;
+        _unitOfWork = unitOfWork;
     }
 
 
@@ -46,4 +49,27 @@ public class MembershipRepository : IMembershipRepository
             .OrderBy(m => m.CreatedAt)
             .ToListAsync();
     }
+
+    public async Task<Tenant> GetTenantByIdAsync(Guid tenantid)
+    {
+        var tenant = await _context.Tenants.FirstOrDefaultAsync(e => e.Id == tenantid);
+        if (tenant is null)
+            throw new KeyNotFoundException($"Tenant '{tenantid}' was not found.");
+
+        return tenant;
+    }
+
+    
+    public async Task UpdateAsync(TenantMembership membership)
+    {
+         _context.TenantMemberships.Update(membership);
+        await _unitOfWork.SaveChangesAsync();
+    }
+
+    public async Task DeleteAsync(TenantMembership member)
+    {
+        _context.TenantMemberships.Remove(member);
+        await _unitOfWork.SaveChangesAsync();
+    }
+
 }

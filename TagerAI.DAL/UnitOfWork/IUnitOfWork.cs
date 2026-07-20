@@ -3,7 +3,9 @@ using TagerAI.DAL.Repositories.Catalog;
 using TagerAI.DAL.Repositories.Customers;
 using TagerAI.DAL.Repositories.GenericRepository;
 using TagerAI.DAL.Repositories.Messaging;
+using TagerAI.DAL.Repositories.Orders;
 using TagerAI.DAL.Repositories.RefreshTokenRepository;
+using TagerAI.DAL.Repositories.FeatureFlags;
 
 namespace TagerAI.DAL.UnitOfWork;
 
@@ -25,16 +27,20 @@ public interface IUnitOfWork
 
     IGenericRepository<TenantMembership> TenantMemberships {  get; }
 
-    IGenericRepository<TenantFeature> TenantFeatures { get; }
+    IFeatureFlagRepository FeatureFlags { get; }
     ICustomerRepository Customers { get; }
 
     ICustomerChannelRepository CustomerChannels { get; }
 
-    IGenericRepository<Order> Orders { get; }
+    IOrderRepository Orders { get; }
 
-    IGenericRepository<OrderStatusHistory> OrderStatusHistories { get; }
+    IOrderStatusHistoryRepository OrderStatusHistories { get; }
+
+    IOrderDraftRepository OrderDrafts { get; }
 
     ICategoryRepository Categories { get; }
+
+    IGenericRepository<Notification> Notifications { get; }
 
     IProductRepository Products { get; }
 

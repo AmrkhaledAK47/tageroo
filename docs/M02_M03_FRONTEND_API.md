@@ -364,7 +364,7 @@ Pagination rules:
 - Stop requesting history when `hasMore=false` or `nextCursor=null`.
 - Invalid cursors return `400` with code `InvalidCursor`.
 
-### 4.2 Send a text message
+### 4.2 Send text and product messages (M-21)
 
 ```http
 POST /api/conversations/{conversationId}/messages
@@ -372,16 +372,22 @@ Content-Type: application/json
 
 {
   "clientMessageId": "9526553d-7559-4ac4-a40a-e295446721bf",
-  "content": "Yes, it is available in medium and large."
+  "content": "Yes, these are available.",
+  "productIds": [
+    "1c17f978-020b-4f68-a9a2-c41f2729d361",
+    "f7b32108-0791-444e-b9e8-ae6c55f9926c"
+  ]
 }
 ```
 
 Validation:
 
 - `clientMessageId` is required and must be a non-empty GUID.
-- `content` is required.
-- Maximum content length is 1000 characters.
-- MVP sends text only.
+- `content` is optional and has a maximum length of 1000 characters.
+- `productIds` is optional. When present, it contains 1-10 distinct product IDs.
+- At least nonblank text or one product is required.
+- Products must belong to the active tenant, be active/not deleted, and have a public HTTPS image.
+- Text-only requests remain backward compatible.
 
 Generate `clientMessageId` once in the browser with `crypto.randomUUID()`. Reuse that same value for every retry of the same logical message. Generate a new value only for a genuinely new message.
 
@@ -394,8 +400,46 @@ export interface SendMessageResponse {
   deliveryStatus: DeliveryStatus;
   success: boolean;
   errorMessage: string | null;
+  message: Message;
 }
 ```
+
+The authoritative `Message` includes immutable product snapshots and delivery parts:
+
+```ts
+export interface MessageProductAttachment {
+  id: Guid;
+  productId: Guid;
+  productName: string;
+  price: number;
+  currencyCode: string;
+  imageUrl: string;
+  productUrl: string;
+  sortOrder: number;
+  createdAt: IsoDateTime;
+}
+
+export interface MessageDeliveryPart {
+  id: Guid;
+  kind: 'text' | 'product_carousel';
+  providerMessageId: string | null;
+  deliveryStatus: DeliveryStatus;
+  attemptCount: number;
+  errorMessage: string | null;
+  createdAt: IsoDateTime;
+  updatedAt: IsoDateTime;
+}
+```
+
+For a mixed send, Instagram receives text first and one Generic Template carousel second. The two provider deliveries remain one logical TagerAI message. `data.success` is false if any delivery part fails, and the frontend should retain successful parts while showing the failed part.
+
+Picker endpoint:
+
+```http
+GET /api/products?status=active&search=jacket&page=1&pageSize=25
+```
+
+Use `isShareable` and `shareErrorCode` to disable image-less products. Historical cards must render from `productAttachments`; do not re-fetch mutable product data.
 
 Successful provider send:
 
@@ -453,7 +497,8 @@ There is no request body. Response is `GeneralResult<SendMessageResponse>`.
 Rules:
 
 - Only a tenant-owned agent message can be retried.
-- A failed message is returned to `pending`, then sent again.
+- Only failed delivery parts are returned to `pending` and sent again.
+- Successful text or carousel parts are never duplicated.
 - Calling retry for a message that is no longer failed returns its current state without sending it again.
 - Missing, customer-owned, or cross-tenant message IDs return `404` with code `MessageNotFound`.
 

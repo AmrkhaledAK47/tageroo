@@ -10,7 +10,8 @@ namespace TagerAI.BLL.DTOs
         public string Status { get; set; } = null!;
         public DateTimeOffset ExpiresAt { get; set; }
         public DateTimeOffset CreatedAt { get; set; }
-        
+        public DateTimeOffset UpdatedAt { get; set; }
+
 
     }
 }

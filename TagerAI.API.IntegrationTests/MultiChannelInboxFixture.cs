@@ -5,6 +5,7 @@ using TagerAI.Common.Tenancy;
 using TagerAI.DAL.Data.Context;
 using TagerAI.DAL.Data.Models;
 using TagerAI.DAL.Data.Models.Messaging.Enums;
+using TagerAI.DAL.Data.Models.Catalog.Enums;
 using Testcontainers.PostgreSql;
 
 namespace TagerAI.API.IntegrationTests;
@@ -19,6 +20,8 @@ public sealed class MultiChannelInboxFixture : IAsyncLifetime
     public static readonly Guid ForeignChannelId = Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc");
     public static readonly Guid ConversationAId = Guid.Parse("aaaaaaaa-1111-1111-1111-111111111111");
     public static readonly Guid ConversationBId = Guid.Parse("bbbbbbbb-2222-2222-2222-222222222222");
+    public static readonly Guid ProductAId = Guid.Parse("dddddddd-1111-1111-1111-111111111111");
+    public static readonly Guid ProductBId = Guid.Parse("dddddddd-2222-2222-2222-222222222222");
 
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine")
         .WithDatabase("tagerai_integration")
@@ -80,6 +83,12 @@ public sealed class MultiChannelInboxFixture : IAsyncLifetime
             context.Messages.AddRange(
                 Message(Guid.Parse("aaaaaaaa-9999-9999-9999-999999999999"), TenantId, ConversationAId, "same-provider-id"),
                 Message(Guid.Parse("bbbbbbbb-9999-9999-9999-999999999999"), TenantId, ConversationBId, "same-provider-id"));
+            var productA = Product(ProductAId, "Blue Jacket", 1200m);
+            var productB = Product(ProductBId, "Red Dress", 900m);
+            context.Products.AddRange(productA, productB);
+            context.ProductVariants.AddRange(
+                Variant(Guid.Parse("eeeeeeee-1111-1111-1111-111111111111"), ProductAId, "https://cdn.example.test/jacket.jpg"),
+                Variant(Guid.Parse("eeeeeeee-2222-2222-2222-222222222222"), ProductBId, "https://cdn.example.test/dress.jpg"));
             await context.SaveChangesAsync();
         }
 
@@ -153,5 +162,28 @@ public sealed class MultiChannelInboxFixture : IAsyncLifetime
         SenderType = MessageSenderTypes.Agent,
         DeliveryStatus = MessageDeliveryStatuses.Sent,
         CreatedAt = DateTimeOffset.UtcNow
+    };
+
+    private static Product Product(Guid id, string name, decimal price) => new()
+    {
+        Id = id,
+        TenantId = TenantId,
+        Name = name,
+        BasePrice = price,
+        Status = ProductStatuses.Active,
+        CreatedAt = DateTimeOffset.UtcNow,
+        UpdatedAt = DateTimeOffset.UtcNow
+    };
+
+    private static ProductVariant Variant(Guid id, Guid productId, string imageUrl) => new()
+    {
+        Id = id,
+        TenantId = TenantId,
+        ProductId = productId,
+        Price = 1m,
+        Status = ProductStatuses.Active,
+        Images = [new VariantImage { Url = imageUrl, IsPrimary = true, SortOrder = 0 }],
+        CreatedAt = DateTimeOffset.UtcNow,
+        UpdatedAt = DateTimeOffset.UtcNow
     };
 }

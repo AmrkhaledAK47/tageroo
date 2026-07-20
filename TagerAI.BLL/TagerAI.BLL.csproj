@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
 	<PropertyGroup>
 		<TargetFramework>net10.0</TargetFramework>
@@ -8,6 +8,7 @@
 
 
   <ItemGroup>
+    <PackageReference Include="Azure.Storage.Blobs" Version="12.24.0" />
     <PackageReference Include="MailKit" Version="4.17.0" />
     <PackageReference Include="Microsoft.AspNetCore.SignalR.Common" Version="10.0.10" />
     <PackageReference Include="Microsoft.AspNetCore.WebUtilities" Version="10.0.9" />
@@ -22,23 +23,8 @@
   </ItemGroup>
 
 	<ItemGroup>
-		<PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.0.0" />
-
-		<PackageReference Include="xunit" Version="2.9.2" />
-
-		<PackageReference Include="xunit.runner.visualstudio" Version="2.8.2">
-			<PrivateAssets>all</PrivateAssets>
-			<IncludeAssets>runtime;build;native;contentfiles;analyzers;buildtransitive</IncludeAssets>
-		</PackageReference>
-	</ItemGroup>
-
-	<ItemGroup>
 		<ProjectReference Include="..\TagerAI.Common\TagerAI.Common.csproj" />
 		<ProjectReference Include="..\TagerAI.DAL\TagerAI.DAL.csproj" />
-	</ItemGroup>
-
-	<ItemGroup>
-		<Folder Include="Managers\" />
 	</ItemGroup>
 
 </Project>

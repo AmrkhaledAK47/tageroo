@@ -2868,6 +2868,158 @@ namespace TagerAI.DAL.Migrations
                         });
                 });
 
+            modelBuilder.Entity("TagerAI.DAL.Data.Models.MessageDispatch", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("AttemptCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("attempt_count");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("LastError")
+                        .HasColumnType("text")
+                        .HasColumnName("last_error");
+
+                    b.Property<Guid>("MessageId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("message_id");
+
+                    b.Property<string>("ProviderMessageId")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("provider_message_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasDefaultValue("pending")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.HasKey("Id")
+                        .HasName("pk_message_dispatches");
+
+                    b.HasIndex("MessageId")
+                        .HasDatabaseName("ix_message_dispatches_message_id");
+
+                    b.HasIndex("TenantId", "ProviderMessageId")
+                        .HasDatabaseName("IX_message_dispatches_provider_message")
+                        .HasFilter("provider_message_id IS NOT NULL");
+
+                    b.HasIndex("TenantId", "MessageId", "Kind")
+                        .IsUnique()
+                        .HasDatabaseName("UX_message_dispatches_message_kind");
+
+                    b.ToTable("message_dispatches", (string)null);
+                });
+
+            modelBuilder.Entity("TagerAI.DAL.Data.Models.MessageProductAttachment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character(3)")
+                        .HasColumnName("currency_code")
+                        .IsFixedLength();
+
+                    b.Property<string>("ImageUrl")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("image_url");
+
+                    b.Property<Guid>("MessageId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("message_id");
+
+                    b.Property<decimal>("Price")
+                        .HasColumnType("numeric(10,2)")
+                        .HasColumnName("price");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("product_id");
+
+                    b.Property<string>("ProductName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("product_name");
+
+                    b.Property<string>("ProductUrl")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("product_url");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.HasKey("Id")
+                        .HasName("pk_message_product_attachments");
+
+                    b.HasIndex("MessageId")
+                        .HasDatabaseName("ix_message_product_attachments_message_id");
+
+                    b.HasIndex("ProductId")
+                        .HasDatabaseName("ix_message_product_attachments_product_id");
+
+                    b.HasIndex("TenantId", "ProductId")
+                        .HasDatabaseName("IX_message_product_attachments_product");
+
+                    b.HasIndex("TenantId", "MessageId", "SortOrder")
+                        .IsUnique()
+                        .HasDatabaseName("UX_message_product_attachments_message_order");
+
+                    b.ToTable("message_product_attachments", (string)null);
+                });
+
             modelBuilder.Entity("TagerAI.DAL.Data.Models.Notification", b =>
                 {
                     b.Property<Guid>("Id")
@@ -5716,6 +5868,39 @@ namespace TagerAI.DAL.Migrations
                     b.Navigation("Tenant");
                 });
 
+            modelBuilder.Entity("TagerAI.DAL.Data.Models.MessageDispatch", b =>
+                {
+                    b.HasOne("TagerAI.DAL.Data.Models.Message", "Message")
+                        .WithMany("Dispatches")
+                        .HasForeignKey("MessageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_message_dispatches_messages_message_id");
+
+                    b.Navigation("Message");
+                });
+
+            modelBuilder.Entity("TagerAI.DAL.Data.Models.MessageProductAttachment", b =>
+                {
+                    b.HasOne("TagerAI.DAL.Data.Models.Message", "Message")
+                        .WithMany("ProductAttachments")
+                        .HasForeignKey("MessageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_message_product_attachments_messages_message_id");
+
+                    b.HasOne("TagerAI.DAL.Data.Models.Product", "Product")
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_message_product_attachments_products_product_id");
+
+                    b.Navigation("Message");
+
+                    b.Navigation("Product");
+                });
+
             modelBuilder.Entity("TagerAI.DAL.Data.Models.Notification", b =>
                 {
                     b.HasOne("TagerAI.DAL.Data.Models.Tenant", "Tenant")
@@ -6121,6 +6306,10 @@ namespace TagerAI.DAL.Migrations
             modelBuilder.Entity("TagerAI.DAL.Data.Models.Message", b =>
                 {
                     b.Navigation("Attachments");
+
+                    b.Navigation("Dispatches");
+
+                    b.Navigation("ProductAttachments");
                 });
 
             modelBuilder.Entity("TagerAI.DAL.Data.Models.Order", b =>

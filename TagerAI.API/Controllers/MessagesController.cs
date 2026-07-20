@@ -21,11 +21,14 @@ public sealed class MessagesController : ControllerBase
     }
 
     [HttpPost("{messageId:guid}/retry")]
+    [ProducesResponseType(typeof(GeneralResult<SendMessageResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(GeneralResult<SendMessageResponse>), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Retry(Guid messageId, CancellationToken cancellationToken)
     {
         var tenantId = User.GetTenantId();
         var userId = User.GetUserId();
         if (!tenantId.HasValue || userId == Guid.Empty) return Unauthorized();
+        if (!User.IsAgentOrAbove()) return Forbid();
 
         try
         {

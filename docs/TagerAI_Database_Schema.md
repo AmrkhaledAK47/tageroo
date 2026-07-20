@@ -393,6 +393,46 @@ Media and file attachments associated with messages. Stored separately from `mes
 
 ---
 
+### 14a. message_product_attachments (M-21)
+
+Immutable product-card snapshots stored with an outbound logical message. Catalog edits and soft deletion never rewrite conversation history.
+
+| Column | Type | Constraints | Description |
+|---|---|---|---|
+| id | UUID | PK, NOT NULL | Snapshot ID |
+| tenant_id | UUID | NOT NULL | Tenant boundary |
+| message_id | UUID | NOT NULL, FK to messages.id, CASCADE | Owning logical message |
+| product_id | UUID | NOT NULL, FK to products.id, RESTRICT | Source product identity |
+| product_name | VARCHAR(255) | NOT NULL | Name captured at send time |
+| price | DECIMAL(10,2) | NOT NULL | Base price captured at send time |
+| currency_code | CHAR(3) | NOT NULL | MVP value `EGP` |
+| image_url | TEXT | NOT NULL | Public HTTPS image captured at send time |
+| product_url | TEXT | NOT NULL | Public storefront deep link |
+| sort_order | INTEGER | NOT NULL | Carousel order, zero-based |
+| created_at / updated_at | TIMESTAMPTZ | NOT NULL | Audit timestamps |
+
+Unique constraint: `(tenant_id, message_id, sort_order)`. Index: `(tenant_id, product_id)`.
+
+### 14b. message_dispatches (M-21)
+
+One row per provider delivery that belongs to a logical message. Mixed text/product messages have `text` and `product_carousel` rows.
+
+| Column | Type | Constraints | Description |
+|---|---|---|---|
+| id | UUID | PK, NOT NULL | Delivery-part ID |
+| tenant_id | UUID | NOT NULL | Tenant boundary |
+| message_id | UUID | NOT NULL, FK to messages.id, CASCADE | Owning logical message |
+| kind | VARCHAR(50) | NOT NULL | `text` or `product_carousel` |
+| provider_message_id | VARCHAR(255) | nullable | Provider receipt correlation ID |
+| status | VARCHAR(50) | NOT NULL, DEFAULT `pending` | Part lifecycle |
+| attempt_count | INTEGER | NOT NULL | Provider attempts |
+| last_error | TEXT | nullable | Sanitized failure only |
+| created_at / updated_at | TIMESTAMPTZ | NOT NULL | Audit timestamps |
+
+Unique constraint: `(tenant_id, message_id, kind)`. The filtered `(tenant_id, provider_message_id)` index is non-unique because providers may reuse identifiers across accounts; strict channel isolation is enforced through the owning message's conversation.
+
+---
+
 ### 15. categories
 
 Product categories for organizing the merchant's catalog. Flat list (no nested categories in MVP).

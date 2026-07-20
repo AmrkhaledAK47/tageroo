@@ -41,6 +41,9 @@ stages:
           - script: dotnet build TagerAI.API.slnx --configuration Release --no-restore
             displayName: Build solution
 
+          - script: dotnet test TagerAI.API.slnx --configuration Release --no-build
+            displayName: Run automated tests
+
   - stage: DeployDevelopment
     displayName: Deploy shared Azure development environment
     dependsOn: Validate

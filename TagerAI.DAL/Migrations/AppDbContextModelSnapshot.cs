@@ -3054,6 +3054,12 @@ namespace TagerAI.DAL.Migrations
                         .HasColumnType("text")
                         .HasColumnName("message");
 
+                    b.Property<DateOnly>("NotificationDay")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("date")
+                        .HasColumnName("notification_day")
+                        .HasComputedColumnSql("((created_at AT TIME ZONE 'UTC')::date)", true);
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid")
                         .HasColumnName("tenant_id");
@@ -3085,6 +3091,10 @@ namespace TagerAI.DAL.Migrations
 
                     b.HasIndex("TenantId", "UserId", "IsRead")
                         .HasDatabaseName("IX_notifications_tenant_user_is_read");
+
+                    b.HasIndex("TenantId", "UserId", "Type", "EntityId", "NotificationDay")
+                        .IsUnique()
+                        .HasDatabaseName("IX_notifications_dedup");
 
                     b.ToTable("notifications", (string)null);
 

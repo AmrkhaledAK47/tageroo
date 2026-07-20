@@ -281,7 +281,13 @@ public class OrderService : IOrderService
     {
         var orders = await _CSVOrderRepo.GetOrdersForExportAsync(tenantId, status, dateFrom, dateTo, customerId);
 
-        
+        if (orders.Count == 0)
+        {
+            return new GeneralResult<byte[]>
+            {
+                Success = false
+            };
+        }
 
         var csvBytes = BuildCsv(orders);
 

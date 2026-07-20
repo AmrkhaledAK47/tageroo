@@ -11,4 +11,6 @@ public class SendMessageResponse
     public bool Success { get; set; }
 
     public string? ErrorMessage { get; set; }
+
+    public MessageDto Message { get; set; } = null!;
 }

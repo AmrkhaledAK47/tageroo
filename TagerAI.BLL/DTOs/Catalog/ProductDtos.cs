@@ -27,6 +27,8 @@ public class ProductListItemResponse
     public string Status { get; init; } = null!;
     public string? CategoryName { get; init; }
     public string? PrimaryImageUrl { get; init; }
+    public bool IsShareable { get; init; }
+    public string? ShareErrorCode { get; init; }
     public DateTimeOffset UpdatedAt { get; init; }
 }
 

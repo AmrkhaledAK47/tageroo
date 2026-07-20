@@ -29,8 +29,7 @@ public interface IChannelProvider
     /// </summary>
     Task<SendMessageResultDto> SendMessageAsync(
         string senderExternalAccountId,
-        string recipientExternalId,
-        string content,
+        OutgoingMessageDto message,
         string accessToken,
         CancellationToken cancellationToken = default);
 

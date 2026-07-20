@@ -42,6 +42,17 @@ public static class ServiceExtension
                 "Instagram configuration is incomplete.")
             .ValidateOnStart();
 
+        services.AddOptions<StorefrontSettings>()
+            .Bind(configuration.GetSection(StorefrontSettings.SectionName))
+            .Validate(settings =>
+                    Uri.TryCreate(settings.BaseUrl, UriKind.Absolute, out var uri) &&
+                    (uri.Scheme == Uri.UriSchemeHttps || uri.IsLoopback) &&
+                    settings.CurrencyCode.Length == 3 &&
+                    !string.IsNullOrWhiteSpace(settings.ProductButtonTitle) &&
+                    settings.ProductButtonTitle.Length <= 20,
+                "Storefront configuration is invalid.")
+            .ValidateOnStart();
+
         services.AddScoped<ITokenService, TokenService>();
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IEmailService, EmailService>();
@@ -71,6 +82,8 @@ public static class ServiceExtension
 
         services.AddScoped<IOutboundMessageService, OutboundMessageService>();
         services.AddScoped<IProductCatalogOrchestrator, ProductCatalogOrchestrator>();
+        services.AddScoped<IProductMessageSnapshotFactory, ProductMessageSnapshotFactory>();
+        services.AddScoped<IPublicCatalogService, PublicCatalogService>();
         services.AddScoped<IMediaStorageService, AzureBlobStorageService>();
         services.AddValidatorsFromAssemblyContaining<RegisterDTOValidator>();
         services.Configure<EmailSettings>(

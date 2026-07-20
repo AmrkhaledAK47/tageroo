@@ -63,6 +63,7 @@ if (builder.ExecutionContext.IsPublishMode)
     var webhookVerifyToken = builder.AddParameter("instagram-webhook-verify-token", secret: true);
     var tokenEncryptionKey = builder.AddParameter("instagram-token-encryption-key", secret: true);
     var mailpitUiAuth = builder.AddParameter("mailpit-ui-auth", secret: true);
+    var azureBlobConnection = builder.AddParameter("azure-blob-connection", secret: true);
 
     mailpit.WithEnvironment("MP_UI_AUTH", mailpitUiAuth);
 
@@ -74,8 +75,8 @@ if (builder.ExecutionContext.IsPublishMode)
         .WithEnvironment("Instagram__WebhookVerifyToken", webhookVerifyToken)
         .WithEnvironment("Instagram__TokenEncryptionKey", tokenEncryptionKey)
         .WithEnvironment("Cors__AllowedOrigins__0", frontendOrigin)
-        .WithEnvironment("Email__FrontendBaseUrl", frontendOrigin);
-    api.WithEnvironment("Storefront__BaseUrl", frontendOrigin);
+        .WithEnvironment("Email__FrontendBaseUrl", frontendOrigin)
+        .WithEnvironment("ConnectionStrings__AzureBlobStorage", azureBlobConnection);
 }
 
 builder.Build().Run();

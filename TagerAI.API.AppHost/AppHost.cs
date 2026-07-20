@@ -75,6 +75,7 @@ if (builder.ExecutionContext.IsPublishMode)
         .WithEnvironment("Instagram__TokenEncryptionKey", tokenEncryptionKey)
         .WithEnvironment("Cors__AllowedOrigins__0", frontendOrigin)
         .WithEnvironment("Email__FrontendBaseUrl", frontendOrigin);
+    api.WithEnvironment("Storefront__BaseUrl", frontendOrigin);
 }
 
 builder.Build().Run();

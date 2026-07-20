@@ -4,10 +4,12 @@ using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using TagerAI.BLL.DTOs.Channels;
+using TagerAI.BLL.DTOs.Catalog;
 using TagerAI.BLL.Services.Channels.Interfaces;
 using TagerAI.Common.Tenancy;
 using TagerAI.DAL.Data.Context;
 using TagerAI.DAL.Data.Models;
+using TagerAI.DAL.Data.Models.Catalog.Enums;
 using TagerAI.DAL.Data.Models.Messaging.Enums;
 using TagerAI.DAL.Repositories.Messaging;
 
@@ -16,6 +18,215 @@ namespace TagerAI.API.IntegrationTests;
 public sealed class MultiChannelInboxTests(MultiChannelInboxFixture fixture)
     : IClassFixture<MultiChannelInboxFixture>
 {
+    [Fact]
+    public async Task OpenApi_exposes_the_additive_M21_contract()
+    {
+        var response = await fixture.Client.GetAsync("/openapi/v1.json");
+        response.EnsureSuccessStatusCode();
+        var document = await response.Content.ReadAsStringAsync();
+
+        Assert.Contains("productIds", document, StringComparison.Ordinal);
+        Assert.Contains("productAttachments", document, StringComparison.Ordinal);
+        Assert.Contains("deliveryParts", document, StringComparison.Ordinal);
+        Assert.Contains("/api/public/stores/{tenantSlug}/products/{productId}", document, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Product_snapshot_remains_unchanged_after_catalog_edit()
+    {
+        var productId = Guid.NewGuid();
+        await using (var scope = fixture.Factory.Services.CreateAsyncScope())
+        {
+            var tenant = scope.ServiceProvider.GetRequiredService<ICurrentTenantAccessor>();
+            using var tenantScope = tenant.UseTenant(
+                MultiChannelInboxFixture.TenantId,
+                MultiChannelInboxFixture.UserId,
+                "owner");
+            var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            context.Products.Add(new Product
+            {
+                Id = productId,
+                TenantId = MultiChannelInboxFixture.TenantId,
+                Name = "Snapshot Product",
+                BasePrice = 450m,
+                Status = ProductStatuses.Active
+            });
+            context.ProductVariants.Add(new ProductVariant
+            {
+                Id = Guid.NewGuid(),
+                TenantId = MultiChannelInboxFixture.TenantId,
+                ProductId = productId,
+                Price = 450m,
+                Status = ProductStatuses.Active,
+                Images =
+                [
+                    new VariantImage
+                    {
+                        Url = "https://cdn.example.test/snapshot-original.jpg",
+                        IsPrimary = true
+                    }
+                ]
+            });
+            await context.SaveChangesAsync();
+        }
+
+        var send = await fixture.Client.PostAsJsonAsync(
+            $"/api/conversations/{MultiChannelInboxFixture.ConversationAId}/messages",
+            new SendMessageRequest
+            {
+                ClientMessageId = Guid.NewGuid(),
+                ProductIds = [productId]
+            });
+        send.EnsureSuccessStatusCode();
+        var sent = await send.Content.ReadFromJsonAsync<ApiEnvelope<SendMessageResponse>>();
+        var messageId = sent!.Data!.MessageId;
+
+        await using (var scope = fixture.Factory.Services.CreateAsyncScope())
+        {
+            var tenant = scope.ServiceProvider.GetRequiredService<ICurrentTenantAccessor>();
+            using var tenantScope = tenant.UseTenant(
+                MultiChannelInboxFixture.TenantId,
+                MultiChannelInboxFixture.UserId,
+                "owner");
+            var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var product = await context.Products.SingleAsync(item => item.Id == productId);
+            product.Name = "Changed Product";
+            product.BasePrice = 999m;
+            await context.SaveChangesAsync();
+
+            var snapshot = await context.MessageProductAttachments
+                .AsNoTracking()
+                .SingleAsync(item => item.MessageId == messageId);
+            Assert.Equal("Snapshot Product", snapshot.ProductName);
+            Assert.Equal(450m, snapshot.Price);
+            Assert.Equal("https://cdn.example.test/snapshot-original.jpg", snapshot.ImageUrl);
+        }
+    }
+
+    [Fact]
+    public async Task Image_less_product_is_rejected_with_stable_error_code()
+    {
+        var productId = Guid.NewGuid();
+        await using (var scope = fixture.Factory.Services.CreateAsyncScope())
+        {
+            var tenant = scope.ServiceProvider.GetRequiredService<ICurrentTenantAccessor>();
+            using var tenantScope = tenant.UseTenant(
+                MultiChannelInboxFixture.TenantId,
+                MultiChannelInboxFixture.UserId,
+                "owner");
+            var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            context.Products.Add(new Product
+            {
+                Id = productId,
+                TenantId = MultiChannelInboxFixture.TenantId,
+                Name = "No Public Image",
+                BasePrice = 100m,
+                Status = ProductStatuses.Active
+            });
+            await context.SaveChangesAsync();
+        }
+
+        var response = await fixture.Client.PostAsJsonAsync(
+            $"/api/conversations/{MultiChannelInboxFixture.ConversationAId}/messages",
+            new SendMessageRequest
+            {
+                ClientMessageId = Guid.NewGuid(),
+                ProductIds = [productId]
+            });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var result = await response.Content.ReadFromJsonAsync<ApiEnvelope<SendMessageResponse>>();
+        Assert.Contains(
+            result!.Errors,
+            error => error.Code == "Catalog.ProductMessage.ImageRequired");
+    }
+
+    [Fact]
+    public async Task Mixed_product_message_is_one_history_item_with_two_provider_dispatches()
+    {
+        var beforeCount = fixture.Factory.ChannelProvider.SentMessages.Count;
+        var clientMessageId = Guid.NewGuid();
+        var request = new SendMessageRequest
+        {
+            ClientMessageId = clientMessageId,
+            Content = "These are available",
+            ProductIds =
+            [
+                MultiChannelInboxFixture.ProductAId,
+                MultiChannelInboxFixture.ProductBId
+            ]
+        };
+
+        var response = await fixture.Client.PostAsJsonAsync(
+            $"/api/conversations/{MultiChannelInboxFixture.ConversationAId}/messages",
+            request);
+        response.EnsureSuccessStatusCode();
+        var result = await response.Content.ReadFromJsonAsync<ApiEnvelope<SendMessageResponse>>();
+
+        Assert.NotNull(result?.Data?.Message);
+        Assert.Equal("mixed", result.Data.Message.ContentType);
+        Assert.Equal(2, result.Data.Message.ProductAttachments.Count);
+        Assert.Equal(2, result.Data.Message.DeliveryParts.Count);
+        Assert.All(result.Data.Message.DeliveryParts, part =>
+        {
+            Assert.Equal(1, part.AttemptCount);
+            Assert.False(string.IsNullOrWhiteSpace(part.ProviderMessageId));
+        });
+        Assert.Equal(2, fixture.Factory.ChannelProvider.SentMessages.Count - beforeCount);
+        Assert.Equal(
+            new[] { MessageDispatchKinds.Text, MessageDispatchKinds.ProductCarousel },
+            fixture.Factory.ChannelProvider.SentMessages.Skip(beforeCount).Select(item => item.Kind));
+        Assert.Equal(2, fixture.Factory.ChannelProvider.SentMessages.Last().ProductCards.Count);
+
+        var duplicate = await fixture.Client.PostAsJsonAsync(
+            $"/api/conversations/{MultiChannelInboxFixture.ConversationAId}/messages",
+            request);
+        duplicate.EnsureSuccessStatusCode();
+        Assert.Equal(beforeCount + 2, fixture.Factory.ChannelProvider.SentMessages.Count);
+    }
+
+    [Fact]
+    public async Task Public_catalog_returns_only_the_shareable_product_contract()
+    {
+        var response = await fixture.Client.GetAsync(
+            $"/api/public/stores/unified-store/products/{MultiChannelInboxFixture.ProductAId}");
+        response.EnsureSuccessStatusCode();
+        var result = await response.Content.ReadFromJsonAsync<ApiEnvelope<PublicProductDto>>();
+
+        Assert.Equal("Blue Jacket", result?.Data?.Name);
+        Assert.Equal("EGP", result?.Data?.CurrencyCode);
+        Assert.StartsWith("https://", result?.Data?.ImageUrl);
+    }
+
+    [Fact]
+    public async Task Retry_resends_only_the_failed_carousel_part()
+    {
+        var provider = fixture.Factory.ChannelProvider;
+        var beforeCount = provider.SentMessages.Count;
+        provider.FailNextKind = MessageDispatchKinds.ProductCarousel;
+        var response = await fixture.Client.PostAsJsonAsync(
+            $"/api/conversations/{MultiChannelInboxFixture.ConversationAId}/messages",
+            new SendMessageRequest
+            {
+                ClientMessageId = Guid.NewGuid(),
+                Content = "Text succeeds",
+                ProductIds = [MultiChannelInboxFixture.ProductAId]
+            });
+        response.EnsureSuccessStatusCode();
+        var failed = await response.Content.ReadFromJsonAsync<ApiEnvelope<SendMessageResponse>>();
+        Assert.Equal(MessageDeliveryStatuses.Failed, failed?.Data?.DeliveryStatus);
+
+        var retry = await fixture.Client.PostAsync(
+            $"/api/messages/{failed!.Data!.MessageId}/retry",
+            null);
+        retry.EnsureSuccessStatusCode();
+        var retried = await retry.Content.ReadFromJsonAsync<ApiEnvelope<SendMessageResponse>>();
+
+        Assert.Equal(MessageDeliveryStatuses.Sent, retried?.Data?.DeliveryStatus);
+        Assert.Equal(3, provider.SentMessages.Count - beforeCount);
+        Assert.Equal(MessageDispatchKinds.ProductCarousel, provider.SentMessages.Last().Kind);
+    }
+
     [Fact]
     public async Task Inbox_returns_all_accounts_with_channel_identity()
     {
@@ -61,8 +272,31 @@ public sealed class MultiChannelInboxTests(MultiChannelInboxFixture fixture)
         await using var scope = fixture.Factory.Services.CreateAsyncScope();
         var tenantAccessor = scope.ServiceProvider.GetRequiredService<ICurrentTenantAccessor>();
         using var tenantScope = tenantAccessor.UseTenant(MultiChannelInboxFixture.TenantId, MultiChannelInboxFixture.UserId, "owner");
+        var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var conversations = scope.ServiceProvider.GetRequiredService<IConversationRepository>();
         var messages = scope.ServiceProvider.GetRequiredService<IMessageRepository>();
+
+        const string sharedDispatchProviderId = "same-dispatch-provider-id";
+        context.MessageDispatches.AddRange(
+            new MessageDispatch
+            {
+                Id = Guid.NewGuid(),
+                TenantId = MultiChannelInboxFixture.TenantId,
+                MessageId = Guid.Parse("aaaaaaaa-9999-9999-9999-999999999999"),
+                Kind = MessageDispatchKinds.Text,
+                ProviderMessageId = sharedDispatchProviderId,
+                Status = MessageDeliveryStatuses.Sent
+            },
+            new MessageDispatch
+            {
+                Id = Guid.NewGuid(),
+                TenantId = MultiChannelInboxFixture.TenantId,
+                MessageId = Guid.Parse("bbbbbbbb-9999-9999-9999-999999999999"),
+                Kind = MessageDispatchKinds.Text,
+                ProviderMessageId = sharedDispatchProviderId,
+                Status = MessageDeliveryStatuses.Sent
+            });
+        await context.SaveChangesAsync();
 
         var alphaConversation = await conversations.GetByInstagramThreadIdAsync(
             MultiChannelInboxFixture.TenantId,
@@ -80,11 +314,21 @@ public sealed class MultiChannelInboxTests(MultiChannelInboxFixture fixture)
             MultiChannelInboxFixture.TenantId,
             MultiChannelInboxFixture.ChannelBId,
             "same-provider-id");
+        var alphaDispatch = await messages.GetDispatchByProviderMessageIdAsync(
+            MultiChannelInboxFixture.TenantId,
+            MultiChannelInboxFixture.ChannelAId,
+            sharedDispatchProviderId);
+        var betaDispatch = await messages.GetDispatchByProviderMessageIdAsync(
+            MultiChannelInboxFixture.TenantId,
+            MultiChannelInboxFixture.ChannelBId,
+            sharedDispatchProviderId);
 
         Assert.Equal(MultiChannelInboxFixture.ConversationAId, alphaConversation?.Id);
         Assert.Equal(MultiChannelInboxFixture.ConversationBId, betaConversation?.Id);
         Assert.Equal(MultiChannelInboxFixture.ConversationAId, alphaMessage?.ConversationId);
         Assert.Equal(MultiChannelInboxFixture.ConversationBId, betaMessage?.ConversationId);
+        Assert.Equal(MultiChannelInboxFixture.ConversationAId, alphaDispatch?.Message.ConversationId);
+        Assert.Equal(MultiChannelInboxFixture.ConversationBId, betaDispatch?.Message.ConversationId);
     }
 
     [Fact]
@@ -247,6 +491,12 @@ public sealed class MultiChannelInboxTests(MultiChannelInboxFixture fixture)
     {
         public bool Success { get; init; }
         public T? Data { get; init; }
+        public List<ApiError> Errors { get; init; } = [];
+    }
+
+    private sealed class ApiError
+    {
+        public string Code { get; init; } = string.Empty;
     }
 
     private sealed class PageEnvelope<T>

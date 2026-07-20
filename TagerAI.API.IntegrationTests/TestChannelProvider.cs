@@ -6,9 +6,12 @@ namespace TagerAI.API.IntegrationTests;
 internal sealed class TestChannelProvider : IChannelProvider
 {
     private readonly List<string> _sentFrom = [];
+    private readonly List<OutgoingMessageDto> _sentMessages = [];
 
     public string ChannelType => "instagram";
     public IReadOnlyList<string> SentFrom => _sentFrom;
+    public IReadOnlyList<OutgoingMessageDto> SentMessages => _sentMessages;
+    public string? FailNextKind { get; set; }
 
     public bool ValidateSignature(byte[] payload, string signatureHeader) => true;
 
@@ -16,12 +19,22 @@ internal sealed class TestChannelProvider : IChannelProvider
 
     public Task<SendMessageResultDto> SendMessageAsync(
         string senderExternalAccountId,
-        string recipientExternalId,
-        string content,
+        OutgoingMessageDto message,
         string accessToken,
         CancellationToken cancellationToken = default)
     {
         _sentFrom.Add(senderExternalAccountId);
+        _sentMessages.Add(message);
+        if (FailNextKind == message.Kind)
+        {
+            FailNextKind = null;
+            return Task.FromResult(new SendMessageResultDto
+            {
+                Success = false,
+                ErrorMessage = "Simulated provider rejection."
+            });
+        }
+
         return Task.FromResult(new SendMessageResultDto
         {
             Success = true,

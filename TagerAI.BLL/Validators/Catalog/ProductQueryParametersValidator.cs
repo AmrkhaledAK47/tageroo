@@ -14,7 +14,7 @@ public class ProductQueryParametersValidator : AbstractValidator<ProductQueryPar
             .GreaterThanOrEqualTo(1);
 
         RuleFor(x => x.PageSize)
-            .InclusiveBetween(1, 100);
+            .InclusiveBetween(1, 501);
 
         RuleFor(x => x.Status)
             .Must(s => AllowedStatuses.Contains(s))

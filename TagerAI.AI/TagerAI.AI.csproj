@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -9,6 +9,19 @@
   <ItemGroup>
     <ProjectReference Include="..\TagerAI.Common\TagerAI.Common.csproj" />
     <ProjectReference Include="..\TagerAI.DAL\TagerAI.DAL.csproj" />
+  </ItemGroup>
+
+  <!--
+    Prompt files are compiled as embedded resources so they ship inside the DLL.
+    They are never copied to the output directory — this prevents them from going
+    missing at deploy time. Key convention: filename without extension = prompt key.
+  -->
+  <ItemGroup>
+    <EmbeddedResource Include="Prompts\Resources\*.prompt.txt" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.9" />
   </ItemGroup>
 
 </Project>

@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using TagerAI.BLL.Infrastructure.Email;
 using TagerAI.BLL.Jobs;
+using TagerAI.BLL.Orchestrators;
 using TagerAI.BLL.Services;
 using TagerAI.BLL.Services.Catalog;
 using TagerAI.BLL.Services.Channels;
@@ -98,6 +99,14 @@ public static class ServiceExtension
         services.AddHostedService<MorningAlertJob>();
         services.AddScoped<IFeatureFlagAccessPolicy, AllowAllFeatureFlagAccessPolicy>();
         services.AddScoped<IFeatureFlagOrchestrator, FeatureFlagOrchestrator>();
+
+        // AI orchestrators — implementations are stubs until each story lands.
+        // AI-SYS-01/02/03: live path (classify → draft → guardrail → persist/send)
+        services.AddScoped<IAiMessageOrchestrator, AiMessageOrchestrator>();
+        // AI-SYS-07: background — persist MerchantTasksAgent output (tags + insights)
+        services.AddScoped<IAiInsightsOrchestrator, AiInsightsOrchestrator>();
+        // AI-SYS-08: background — persist MemoryAgent output (conversation summaries)
+        services.AddScoped<IAiMemoryOrchestrator, AiMemoryOrchestrator>();
 
         return services;
     }

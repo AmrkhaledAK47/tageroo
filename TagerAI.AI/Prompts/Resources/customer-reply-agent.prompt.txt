@@ -1,0 +1,2 @@
+# PLACEHOLDER — real prompt content is out of scope for AI-SYS-00 (scaffolding story).
+# This file will be filled in during the CustomerReplyAgent implementation story (AI-SYS-03).

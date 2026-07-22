@@ -65,6 +65,13 @@ if (builder.ExecutionContext.IsPublishMode)
     var tokenEncryptionKey = builder.AddParameter("instagram-token-encryption-key", secret: true);
     var mailpitUiAuth = builder.AddParameter("mailpit-ui-auth", secret: true);
     var azureBlobConnection = builder.AddParameter("azure-blob-connection", secret: true);
+    var aiProviderApiKey = builder.AddParameter("ai-provider-api-key", secret: true);
+    var aiProviderEndpoint = builder.AddParameter("ai-provider-endpoint");
+    var orchestratorDeployment = builder.AddParameter("ai-deployment-orchestrator");
+    var orderAgentDeployment = builder.AddParameter("ai-deployment-order-agent");
+    var customerReplyAgentDeployment = builder.AddParameter("ai-deployment-customer-reply-agent");
+    var merchantTasksAgentDeployment = builder.AddParameter("ai-deployment-merchant-tasks-agent");
+    var memoryAgentDeployment = builder.AddParameter("ai-deployment-memory-agent");
 
     mailpit.WithEnvironment("MP_UI_AUTH", mailpitUiAuth);
 
@@ -77,7 +84,14 @@ if (builder.ExecutionContext.IsPublishMode)
         .WithEnvironment("Instagram__TokenEncryptionKey", tokenEncryptionKey)
         .WithEnvironment("Cors__AllowedOrigins__0", frontendOrigin)
         .WithEnvironment("Email__FrontendBaseUrl", frontendOrigin)
-        .WithEnvironment("ConnectionStrings__AzureBlobStorage", azureBlobConnection);
+        .WithEnvironment("ConnectionStrings__AzureBlobStorage", azureBlobConnection)
+        .WithEnvironment("AiProvider__Endpoint", aiProviderEndpoint)
+        .WithEnvironment("AiProvider__ApiKey", aiProviderApiKey)
+        .WithEnvironment("AiProvider__DeploymentNames__orchestrator", orchestratorDeployment)
+        .WithEnvironment("AiProvider__DeploymentNames__order-agent", orderAgentDeployment)
+        .WithEnvironment("AiProvider__DeploymentNames__customer-reply-agent", customerReplyAgentDeployment)
+        .WithEnvironment("AiProvider__DeploymentNames__merchant-tasks-agent", merchantTasksAgentDeployment)
+        .WithEnvironment("AiProvider__DeploymentNames__memory-agent", memoryAgentDeployment);
 }
 
 builder.Build().Run();

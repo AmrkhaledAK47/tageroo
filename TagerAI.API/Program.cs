@@ -16,6 +16,7 @@ using TagerAI.API.ServiceExtensions;
 using TagerAI.API.Validators;
 using TagerAI.BLL.ServiceExtension;
 using TagerAI.BLL.Services;
+using TagerAI.AI.Extensions;
 using TagerAI.BLL.Services.Channels.Interfaces;
 using TagerAI.BLL.Services.Email;
 using TagerAI.BLL.Services.Notifications;
@@ -41,6 +42,7 @@ public class Program
         builder.Services.AddDAL(builder.Configuration);
         builder.Services.AddApiIdentity();
         builder.Services.AddBLL(builder.Configuration);
+        builder.Services.AddTagerAiServices(builder.Configuration);
         builder.Services.AddMemoryCache();
         builder.Services.AddSignalR();
         builder.Services.AddScoped<IInboxHubService, InboxHubService>();

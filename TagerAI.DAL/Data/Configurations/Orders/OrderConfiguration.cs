@@ -30,6 +30,8 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.Property(order => order.ConfirmationSent).HasColumnName("confirmation_sent").HasDefaultValue(false);
         builder.Property(order => order.ConfirmationSentAt).HasColumnName("confirmation_sent_at").HasColumnType("timestamp with time zone");
         builder.Property(order => order.ExportedAt).HasColumnName("exported_at").HasColumnType("timestamp with time zone");
+        builder.Property(order => order.UndoDeadline).HasColumnName("undo_deadline").HasColumnType("timestamp with time zone");
+        builder.Property(order => order.AutoSendStatus).HasColumnName("auto_send_status").HasMaxLength(50);
         builder.ConfigureAudit();
         builder.HasIndex(order => order.TenantId).HasDatabaseName("IX_orders_tenant_id");
         builder.HasIndex(order => new { order.TenantId, order.CurrentState }).HasDatabaseName("IX_orders_tenant_current_state");

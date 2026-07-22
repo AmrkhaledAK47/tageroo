@@ -16,6 +16,8 @@ public class OrderDraftConfiguration : IEntityTypeConfiguration<OrderDraft>
         builder.Property(draft => draft.ConversationId).HasColumnName("conversation_id");
         builder.Property(draft => draft.CustomerId).HasColumnName("customer_id");
         builder.Property(draft => draft.Items).HasColumnName("items").HasColumnType("jsonb").IsRequired();
+        builder.Property(draft => draft.Source).HasColumnName("source").HasMaxLength(20).HasDefaultValue("manual").IsRequired();
+        builder.Property(draft => draft.AiMeta).HasColumnName("ai_meta").HasColumnType("jsonb");
         
         builder.ConfigureAudit();
         

@@ -18,6 +18,18 @@ public class OrderDraft : IAuditableEntity, ITenantScoped
     /// </summary>
     public string Items { get; set; } = "[]";
 
+    /// <summary>
+    /// Indicates the origin of this draft: 'manual' (merchant-created) or 'ai_extracted' (created by OrderAgent).
+    /// Defaults to 'manual' so all pre-existing rows remain behaviorally unchanged.
+    /// </summary>
+    public string Source { get; set; } = "manual";
+
+    /// <summary>
+    /// JSONB blob written by the AI guardrail service. Contains per-field confidence scores,
+    /// missing fields, and overall confidence. NULL for all manually created drafts.
+    /// </summary>
+    public string? AiMeta { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
 
     public DateTimeOffset UpdatedAt { get; set; }

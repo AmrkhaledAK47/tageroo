@@ -24,7 +24,21 @@ public static class TenantFeatureSeed
         {
             foreach (var key in Keys)
             {
-                var enabled = tenant == "tenant-a" || (tenant == "tenant-b" && key is FeatureKeys.KanbanBoard or FeatureKeys.CsvExport);
+                bool enabled;
+
+                if (key is FeatureKeys.AiOrderExtraction or FeatureKeys.AiReplySuggestions)
+                {
+                    enabled = tenant is "tenant-a" or "tenant-b";
+                }
+                else if (key == FeatureKeys.AiAutoSend)
+                {
+                    enabled = false;
+                }
+                else
+                {
+                    enabled = tenant == "tenant-a" || (tenant == "tenant-b" && key is FeatureKeys.KanbanBoard or FeatureKeys.CsvExport);
+                }
+
                 rows.Add(new TenantFeature
                 {
                     Id = SeedIds.Id($"{tenant}-{key}"),

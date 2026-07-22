@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
+using Pgvector;
 using TagerAI.DAL.Data.Context;
 
 #nullable disable
@@ -3179,6 +3180,11 @@ namespace TagerAI.DAL.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("assigned_to");
 
+                    b.Property<string>("AutoSendStatus")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("auto_send_status");
+
                     b.Property<string>("City")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
@@ -3264,6 +3270,10 @@ namespace TagerAI.DAL.Migrations
                     b.Property<decimal>("TotalAmount")
                         .HasColumnType("numeric(10,2)")
                         .HasColumnName("total_amount");
+
+                    b.Property<DateTimeOffset?>("UndoDeadline")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("undo_deadline");
 
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .ValueGeneratedOnAdd()
@@ -3514,6 +3524,10 @@ namespace TagerAI.DAL.Migrations
                         .HasColumnName("id")
                         .HasDefaultValueSql("gen_random_uuid()");
 
+                    b.Property<string>("AiMeta")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("ai_meta");
+
                     b.Property<Guid>("ConversationId")
                         .HasColumnType("uuid")
                         .HasColumnName("conversation_id");
@@ -3536,6 +3550,14 @@ namespace TagerAI.DAL.Migrations
                         .IsRequired()
                         .HasColumnType("jsonb")
                         .HasColumnName("items");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("manual")
+                        .HasColumnName("source");
 
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid")
@@ -4330,6 +4352,52 @@ namespace TagerAI.DAL.Migrations
                         });
                 });
 
+            modelBuilder.Entity("TagerAI.DAL.Data.Models.ProductEmbedding", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<Vector>("Embedding")
+                        .IsRequired()
+                        .HasColumnType("vector(1536)")
+                        .HasColumnName("embedding");
+
+                    b.Property<Guid>("ProductVariantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("product_variant_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.HasKey("Id")
+                        .HasName("pk_product_embeddings");
+
+                    b.HasIndex("ProductVariantId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_product_embeddings_product_variant_id");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("IX_product_embeddings_tenant_id");
+
+                    b.ToTable("product_embeddings", (string)null);
+                });
+
             modelBuilder.Entity("TagerAI.DAL.Data.Models.ProductVariant", b =>
                 {
                     b.Property<Guid>("Id")
@@ -5046,7 +5114,7 @@ namespace TagerAI.DAL.Migrations
                         {
                             Id = new Guid("bf5d3424-6355-cd59-2974-31883b159fb7"),
                             FeatureKey = "ai_auto_send",
-                            IsEnabled = true,
+                            IsEnabled = false,
                             TenantId = new Guid("8fbc1a2a-9e19-4fae-62e9-189bb3c28326"),
                             UpdatedAt = new DateTimeOffset(new DateTime(2026, 7, 7, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
                         },
@@ -5086,7 +5154,7 @@ namespace TagerAI.DAL.Migrations
                         {
                             Id = new Guid("f6da6eb7-7f2b-a287-66cb-0ce7804597fa"),
                             FeatureKey = "ai_reply_suggestions",
-                            IsEnabled = false,
+                            IsEnabled = true,
                             Metadata = "{\"monthly_token_budget\":500000,\"min_confidence\":0.75}",
                             TenantId = new Guid("771fcb86-16bf-39ba-325f-7ab575dd937e"),
                             UpdatedAt = new DateTimeOffset(new DateTime(2026, 7, 7, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
@@ -5095,7 +5163,7 @@ namespace TagerAI.DAL.Migrations
                         {
                             Id = new Guid("c89c88f1-c622-4eef-dfd2-656aa3f759b1"),
                             FeatureKey = "ai_order_extraction",
-                            IsEnabled = false,
+                            IsEnabled = true,
                             TenantId = new Guid("771fcb86-16bf-39ba-325f-7ab575dd937e"),
                             UpdatedAt = new DateTimeOffset(new DateTime(2026, 7, 7, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
                         },
@@ -6110,6 +6178,27 @@ namespace TagerAI.DAL.Migrations
                         .HasConstraintName("fk_products_users_updated_by");
 
                     b.Navigation("Category");
+
+                    b.Navigation("Tenant");
+                });
+
+            modelBuilder.Entity("TagerAI.DAL.Data.Models.ProductEmbedding", b =>
+                {
+                    b.HasOne("TagerAI.DAL.Data.Models.ProductVariant", "ProductVariant")
+                        .WithMany()
+                        .HasForeignKey("ProductVariantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_product_embeddings_product_variants_product_variant_id");
+
+                    b.HasOne("TagerAI.DAL.Data.Models.Tenant", "Tenant")
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_product_embeddings_tenants_tenant_id");
+
+                    b.Navigation("ProductVariant");
 
                     b.Navigation("Tenant");
                 });

@@ -9,6 +9,13 @@ public sealed class AiProviderOptions
 {
     public const string SectionName = "AiProvider";
 
+    /// <summary>
+    /// Controls whether the authenticated Foundry startup gate is registered.
+    /// Test hosts can disable the gate while retaining provider registrations
+    /// and options validation.
+    /// </summary>
+    public bool StartupCheckEnabled { get; set; } = true;
+
     public string Endpoint { get; set; } = string.Empty;
 
     public string ApiKey { get; set; } = string.Empty;

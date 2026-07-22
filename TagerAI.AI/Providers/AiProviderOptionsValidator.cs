@@ -21,6 +21,13 @@ public sealed class AiProviderOptionsValidator : IValidateOptions<AiProviderOpti
     {
         var errors = new List<string>();
 
+        // Validation remains registered in every host. Test hosts do not need
+        // external credentials when the startup gate is explicitly disabled.
+        if (!options.StartupCheckEnabled)
+        {
+            return ValidateOptionsResult.Success;
+        }
+
         if (string.IsNullOrWhiteSpace(options.Endpoint))
         {
             errors.Add("Endpoint is required.");

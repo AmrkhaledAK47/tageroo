@@ -33,6 +33,10 @@ public static class AiServiceCollectionExtensions
             .ValidateOnStart();
         services.AddSingleton<IValidateOptions<AiProviderOptions>, AiProviderOptionsValidator>();
 
+        var startupCheckEnabled = configuration.GetValue(
+            $"{AiProviderOptions.SectionName}:StartupCheckEnabled",
+            defaultValue: true);
+
         // IPromptProvider is safe as Singleton — embedded resource content
         // is immutable for the process lifetime and ResourcePromptProvider
         // caches reads internally.
@@ -41,7 +45,10 @@ public static class AiServiceCollectionExtensions
         services.AddSingleton<AiFoundryConnectivityProbe>(serviceProvider =>
             new AiFoundryConnectivityProbe(
                 serviceProvider.GetRequiredKeyedService<IChatClient>("orchestrator")));
-        services.AddHostedService<AiFoundryStartupCheck>();
+        if (startupCheckEnabled)
+        {
+            services.AddHostedService<AiFoundryStartupCheck>();
+        }
         services.AddHealthChecks()
             .AddCheck<AiFoundryHealthCheck>("azure-ai-foundry", tags: ["ready"]);
 

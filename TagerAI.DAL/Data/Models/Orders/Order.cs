@@ -38,6 +38,18 @@ public class Order : IAuditableEntity, ITenantScoped
 
     public DateTimeOffset? ExportedAt { get; set; }
 
+    /// <summary>
+    /// US-6 (auto-send stretch): the point-in-time before which the merchant can revert an auto-sent order.
+    /// NULL for all manually confirmed orders. No logic reads this yet — schema-only for this migration.
+    /// </summary>
+    public DateTimeOffset? UndoDeadline { get; set; }
+
+    /// <summary>
+    /// US-6 (auto-send stretch): lifecycle state of the auto-send job (e.g. 'pending', 'sent', 'reverted').
+    /// NULL for all manually confirmed orders. No logic reads this yet — schema-only for this migration.
+    /// </summary>
+    public string? AutoSendStatus { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
 
     public DateTimeOffset UpdatedAt { get; set; }

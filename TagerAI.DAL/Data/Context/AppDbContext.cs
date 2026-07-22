@@ -73,6 +73,8 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
 
     public DbSet<ProductVariantSizeStock> ProductVariantSizeStocks => Set<ProductVariantSizeStock>();
 
+    public DbSet<ProductEmbedding> ProductEmbeddings => Set<ProductEmbedding>();
+
     public DbSet<Order> Orders => Set<Order>();
 
     public DbSet<OrderItem> OrderItems => Set<OrderItem>();

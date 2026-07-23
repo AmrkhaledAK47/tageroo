@@ -13,8 +13,8 @@ using TagerAI.DAL.Data.Context;
 namespace TagerAI.DAL.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20260722081038_AiEmbeddingsAndOrderDraftAdded")]
-    partial class AiEmbeddingsAndOrderDraftAdded
+    [Migration("20260723073939_InitialCreate")]
+    partial class InitialCreate
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)

@@ -1,6 +1,7 @@
 
 using FluentValidation.AspNetCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -210,6 +211,27 @@ public class Program
         app.MapControllers();
         app.MapHub<InboxHub>("/hubs/inbox");
         app.MapHub<NotificationHub>("/hubs/notifications");
+
+        // Map Health Check Endpoints for ACA Probes
+        
+        // 1. Liveness: Is the process running? (No external dependencies)
+        app.MapHealthChecks("/health/live", new HealthCheckOptions
+        {
+            Predicate = r => false // Evaluates no registered checks, just returns 200 OK
+        });
+
+        // 2. Readiness: Can the app serve traffic? (Checks DB, Azure AI, etc.)
+        app.MapHealthChecks("/health/ready", new HealthCheckOptions
+        {
+            Predicate = r => r.Tags.Contains("ready")
+        });
+
+        // 3. Startup: Has the app finished initializing? (e.g. Migrations)
+        app.MapHealthChecks("/health/startup", new HealthCheckOptions
+        {
+            Predicate = r => r.Tags.Contains("startup")
+        });
+
         app.Run();
     }
 

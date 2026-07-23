@@ -4,6 +4,8 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Options;
 using TagerAI.Common.Config;
 
+using Polly;
+
 namespace TagerAI.AI.Providers;
 
 /// <summary>
@@ -12,10 +14,12 @@ namespace TagerAI.AI.Providers;
 public sealed class AzureOpenAiProviderFactory
 {
     private readonly AiProviderOptions _options;
+    private readonly ResiliencePipeline _pipeline;
 
-    public AzureOpenAiProviderFactory(IOptions<AiProviderOptions> options)
+    public AzureOpenAiProviderFactory(IOptions<AiProviderOptions> options, ResiliencePipeline pipeline)
     {
         _options = options.Value;
+        _pipeline = pipeline;
     }
 
     /// <summary>
@@ -35,14 +39,16 @@ public sealed class AzureOpenAiProviderFactory
         }
 
         // Azure.AI.OpenAI supplies the single retry layer for this client through
-        // its ClientModel pipeline. Do not add an IChatClient retry decorator here.
+        // its ClientModel pipeline. We wrap it with our shared Circuit Breaker via ResilientChatClient.
         var azureClient = new AzureOpenAIClient(
             new Uri(_options.Endpoint),
             new AzureKeyCredential(_options.ApiKey),
             new AzureOpenAIClientOptions());
 
-        return azureClient
+        var innerClient = azureClient
             .GetChatClient(deploymentName)
             .AsIChatClient();
+
+        return new ResilientChatClient(innerClient, _pipeline);
     }
 }

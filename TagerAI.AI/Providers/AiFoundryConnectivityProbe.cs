@@ -16,9 +16,14 @@ public sealed class AiFoundryConnectivityProbe
 
     public async Task CheckAsync(CancellationToken cancellationToken)
     {
+        // Enforce a strict 5-second timeout for the startup probe
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        cts.CancelAfter(TimeSpan.FromSeconds(5));
+
+        // Use the smallest possible prompt and strictly limit tokens to minimize latency/cost
         await _chatClient.GetResponseAsync(
             [new ChatMessage(ChatRole.User, "Reply with OK.")],
             new ChatOptions { MaxOutputTokens = 10 },
-            cancellationToken);
+            cts.Token);
     }
 }

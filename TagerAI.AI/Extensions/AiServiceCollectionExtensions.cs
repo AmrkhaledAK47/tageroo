@@ -6,6 +6,8 @@ using Microsoft.Extensions.Options;
 using TagerAI.Common.Config;
 using TagerAI.AI.Prompts;
 using TagerAI.AI.Providers;
+using Polly;
+using Polly.CircuitBreaker;
 
 namespace TagerAI.AI.Extensions;
 
@@ -41,6 +43,28 @@ public static class AiServiceCollectionExtensions
         // is immutable for the process lifetime and ResourcePromptProvider
         // caches reads internally.
         services.AddSingleton<IPromptProvider, ResourcePromptProvider>();
+        
+        // Register the shared Azure AI Resilience Pipeline (Circuit Breaker)
+        services.AddSingleton<ResiliencePipeline>(sp =>
+        {
+            return new ResiliencePipelineBuilder()
+                .AddCircuitBreaker(new CircuitBreakerStrategyOptions
+                {
+                    FailureRatio = 0.5,
+                    MinimumThroughput = 10,
+                    SamplingDuration = TimeSpan.FromSeconds(30),
+                    BreakDuration = TimeSpan.FromSeconds(20),
+                    ShouldHandle = new PredicateBuilder().Handle<Exception>(ex => 
+                    {
+                        // Do not circuit-break on fatal configuration errors
+                        if (ex is System.ClientModel.ClientResultException cre && (cre.Status is 400 or 401 or 403 or 404))
+                            return false;
+                        return true;
+                    })
+                })
+                .Build();
+        });
+
         services.AddSingleton<AzureOpenAiProviderFactory>();
         services.AddSingleton<AiFoundryConnectivityProbe>(serviceProvider =>
             new AiFoundryConnectivityProbe(

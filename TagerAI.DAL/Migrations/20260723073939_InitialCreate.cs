@@ -1,6 +1,7 @@
 ﻿using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
+using Pgvector;
 
 #nullable disable
 
@@ -9,7 +10,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace TagerAI.DAL.Migrations
 {
     /// <inheritdoc />
-    public partial class IntialCreate : Migration
+    public partial class InitialCreate : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -966,6 +967,8 @@ namespace TagerAI.DAL.Migrations
                     conversation_id = table.Column<Guid>(type: "uuid", nullable: false),
                     customer_id = table.Column<Guid>(type: "uuid", nullable: false),
                     items = table.Column<string>(type: "jsonb", nullable: false),
+                    source = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false, defaultValue: "manual"),
+                    ai_meta = table.Column<string>(type: "jsonb", nullable: true),
                     created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false, defaultValueSql: "now()"),
                     updated_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false, defaultValueSql: "now()"),
                     created_by = table.Column<Guid>(type: "uuid", nullable: true),
@@ -1027,6 +1030,8 @@ namespace TagerAI.DAL.Migrations
                     confirmation_sent = table.Column<bool>(type: "boolean", nullable: false, defaultValue: false),
                     confirmation_sent_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
                     exported_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                    undo_deadline = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                    auto_send_status = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: true),
                     created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false, defaultValueSql: "now()"),
                     updated_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false, defaultValueSql: "now()"),
                     created_by = table.Column<Guid>(type: "uuid", nullable: true),
@@ -1071,6 +1076,34 @@ namespace TagerAI.DAL.Migrations
                         principalTable: "users",
                         principalColumn: "id",
                         onDelete: ReferentialAction.SetNull);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "product_embeddings",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false, defaultValueSql: "gen_random_uuid()"),
+                    tenant_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    product_variant_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    embedding = table.Column<Vector>(type: "vector(1536)", nullable: false),
+                    created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false, defaultValueSql: "now()"),
+                    updated_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false, defaultValueSql: "now()")
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_product_embeddings", x => x.id);
+                    table.ForeignKey(
+                        name: "fk_product_embeddings_product_variants_product_variant_id",
+                        column: x => x.product_variant_id,
+                        principalTable: "product_variants",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "fk_product_embeddings_tenants_tenant_id",
+                        column: x => x.tenant_id,
+                        principalTable: "tenants",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateTable(
@@ -1500,15 +1533,19 @@ namespace TagerAI.DAL.Migrations
             migrationBuilder.InsertData(
                 table: "tenant_features",
                 columns: new[] { "id", "feature_key", "metadata", "tenant_id", "updated_at" },
-                values: new object[] { new Guid("a852d345-9d20-b5af-3d5a-61ba7d8ca340"), "ai_order_extraction", null, new Guid("228b01c3-3346-d735-3316-25fb1e10a52e"), new DateTimeOffset(new DateTime(2026, 7, 7, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)) });
+                values: new object[,]
+                {
+                    { new Guid("a852d345-9d20-b5af-3d5a-61ba7d8ca340"), "ai_order_extraction", null, new Guid("228b01c3-3346-d735-3316-25fb1e10a52e"), new DateTimeOffset(new DateTime(2026, 7, 7, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)) },
+                    { new Guid("bf5d3424-6355-cd59-2974-31883b159fb7"), "ai_auto_send", null, new Guid("8fbc1a2a-9e19-4fae-62e9-189bb3c28326"), new DateTimeOffset(new DateTime(2026, 7, 7, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)) }
+                });
 
             migrationBuilder.InsertData(
                 table: "tenant_features",
                 columns: new[] { "id", "feature_key", "is_enabled", "metadata", "tenant_id", "updated_at" },
                 values: new object[,]
                 {
-                    { new Guid("bf5d3424-6355-cd59-2974-31883b159fb7"), "ai_auto_send", true, null, new Guid("8fbc1a2a-9e19-4fae-62e9-189bb3c28326"), new DateTimeOffset(new DateTime(2026, 7, 7, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)) },
-                    { new Guid("c4a3225c-1dd5-b8ba-1bab-83cf6cb7721f"), "kanban_board", true, null, new Guid("771fcb86-16bf-39ba-325f-7ab575dd937e"), new DateTimeOffset(new DateTime(2026, 7, 7, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)) }
+                    { new Guid("c4a3225c-1dd5-b8ba-1bab-83cf6cb7721f"), "kanban_board", true, null, new Guid("771fcb86-16bf-39ba-325f-7ab575dd937e"), new DateTimeOffset(new DateTime(2026, 7, 7, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)) },
+                    { new Guid("c89c88f1-c622-4eef-dfd2-656aa3f759b1"), "ai_order_extraction", true, null, new Guid("771fcb86-16bf-39ba-325f-7ab575dd937e"), new DateTimeOffset(new DateTime(2026, 7, 7, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)) }
                 });
 
             migrationBuilder.InsertData(
@@ -1516,7 +1553,6 @@ namespace TagerAI.DAL.Migrations
                 columns: new[] { "id", "feature_key", "metadata", "tenant_id", "updated_at" },
                 values: new object[,]
                 {
-                    { new Guid("c89c88f1-c622-4eef-dfd2-656aa3f759b1"), "ai_order_extraction", null, new Guid("771fcb86-16bf-39ba-325f-7ab575dd937e"), new DateTimeOffset(new DateTime(2026, 7, 7, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)) },
                     { new Guid("d55b9d8b-82a1-b220-06ce-ed23aa6f776a"), "ai_profile_building", null, new Guid("228b01c3-3346-d735-3316-25fb1e10a52e"), new DateTimeOffset(new DateTime(2026, 7, 7, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)) },
                     { new Guid("dafa3b18-3407-3c95-b421-55685c966518"), "ai_reply_suggestions", "{\"monthly_token_budget\":500000,\"min_confidence\":0.75}", new Guid("228b01c3-3346-d735-3316-25fb1e10a52e"), new DateTimeOffset(new DateTime(2026, 7, 7, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)) }
                 });
@@ -1537,9 +1573,13 @@ namespace TagerAI.DAL.Migrations
                 {
                     { new Guid("e9658a69-049e-162e-7a00-1c2df286b027"), "ai_auto_send", null, new Guid("771fcb86-16bf-39ba-325f-7ab575dd937e"), new DateTimeOffset(new DateTime(2026, 7, 7, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)) },
                     { new Guid("eeb8177b-a8fb-66fc-f15f-471d8682b6d1"), "ai_auto_tagging", null, new Guid("771fcb86-16bf-39ba-325f-7ab575dd937e"), new DateTimeOffset(new DateTime(2026, 7, 7, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)) },
-                    { new Guid("f13aa31c-26e5-5f10-4d22-c9da6e1ab441"), "ai_profile_building", null, new Guid("771fcb86-16bf-39ba-325f-7ab575dd937e"), new DateTimeOffset(new DateTime(2026, 7, 7, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)) },
-                    { new Guid("f6da6eb7-7f2b-a287-66cb-0ce7804597fa"), "ai_reply_suggestions", "{\"monthly_token_budget\":500000,\"min_confidence\":0.75}", new Guid("771fcb86-16bf-39ba-325f-7ab575dd937e"), new DateTimeOffset(new DateTime(2026, 7, 7, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)) }
+                    { new Guid("f13aa31c-26e5-5f10-4d22-c9da6e1ab441"), "ai_profile_building", null, new Guid("771fcb86-16bf-39ba-325f-7ab575dd937e"), new DateTimeOffset(new DateTime(2026, 7, 7, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)) }
                 });
+
+            migrationBuilder.InsertData(
+                table: "tenant_features",
+                columns: new[] { "id", "feature_key", "is_enabled", "metadata", "tenant_id", "updated_at" },
+                values: new object[] { new Guid("f6da6eb7-7f2b-a287-66cb-0ce7804597fa"), "ai_reply_suggestions", true, "{\"monthly_token_budget\":500000,\"min_confidence\":0.75}", new Guid("771fcb86-16bf-39ba-325f-7ab575dd937e"), new DateTimeOffset(new DateTime(2026, 7, 7, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)) });
 
             migrationBuilder.InsertData(
                 table: "tenant_memberships",
@@ -1620,12 +1660,12 @@ namespace TagerAI.DAL.Migrations
 
             migrationBuilder.InsertData(
                 table: "orders",
-                columns: new[] { "id", "assigned_to", "city", "confirmation_sent_at", "conversation_id", "created_at", "created_by", "current_state", "customer_id", "exported_at", "order_number", "phone", "shipping_address", "source_type", "special_instructions", "tenant_id", "total_amount", "updated_at", "updated_by" },
+                columns: new[] { "id", "assigned_to", "auto_send_status", "city", "confirmation_sent_at", "conversation_id", "created_at", "created_by", "current_state", "customer_id", "exported_at", "order_number", "phone", "shipping_address", "source_type", "special_instructions", "tenant_id", "total_amount", "undo_deadline", "updated_at", "updated_by" },
                 values: new object[,]
                 {
-                    { new Guid("15dc764c-716e-7289-4ce8-cff5ae588a54"), null, "Cairo", null, null, new DateTimeOffset(new DateTime(2026, 7, 1, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), new Guid("f00463e9-99b1-8372-7075-1fb124154ff7"), "cancelled", new Guid("e9651d81-18b8-941c-99b2-b1d122f4b3e7"), null, "ORD-2026-006", "+20 100 555 1122", "Nasr City, Cairo", "manual", null, new Guid("8fbc1a2a-9e19-4fae-62e9-189bb3c28326"), 700m, new DateTimeOffset(new DateTime(2026, 7, 7, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), new Guid("f00463e9-99b1-8372-7075-1fb124154ff7") },
-                    { new Guid("4acbe5f4-79da-4d59-e672-7a7be0c2899d"), null, "Cairo", null, null, new DateTimeOffset(new DateTime(2026, 7, 1, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), new Guid("f00463e9-99b1-8372-7075-1fb124154ff7"), "cancelled", new Guid("f09028dc-c230-88f0-0738-91ac7ff09966"), null, "ORD-2026-003", "+20 111 222 3399", "Maadi, Cairo", "manual", null, new Guid("771fcb86-16bf-39ba-325f-7ab575dd937e"), 1290m, new DateTimeOffset(new DateTime(2026, 7, 7, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), new Guid("f00463e9-99b1-8372-7075-1fb124154ff7") },
-                    { new Guid("cbc16269-2b85-fa12-a76b-9e888c31ffa5"), new Guid("7ba813ca-f2b2-48e5-b51e-c0d9349529c6"), "Cairo", null, null, new DateTimeOffset(new DateTime(2026, 7, 1, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), new Guid("f00463e9-99b1-8372-7075-1fb124154ff7"), "preparing", new Guid("de1110bc-e553-890a-d226-13b89c26a45d"), new DateTimeOffset(new DateTime(2026, 7, 7, 7, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "ORD-2026-003", "+20 100 555 1122", "Nasr City, Cairo", "manual", null, new Guid("8fbc1a2a-9e19-4fae-62e9-189bb3c28326"), 1850m, new DateTimeOffset(new DateTime(2026, 7, 7, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), new Guid("f00463e9-99b1-8372-7075-1fb124154ff7") }
+                    { new Guid("15dc764c-716e-7289-4ce8-cff5ae588a54"), null, null, "Cairo", null, null, new DateTimeOffset(new DateTime(2026, 7, 1, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), new Guid("f00463e9-99b1-8372-7075-1fb124154ff7"), "cancelled", new Guid("e9651d81-18b8-941c-99b2-b1d122f4b3e7"), null, "ORD-2026-006", "+20 100 555 1122", "Nasr City, Cairo", "manual", null, new Guid("8fbc1a2a-9e19-4fae-62e9-189bb3c28326"), 700m, null, new DateTimeOffset(new DateTime(2026, 7, 7, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), new Guid("f00463e9-99b1-8372-7075-1fb124154ff7") },
+                    { new Guid("4acbe5f4-79da-4d59-e672-7a7be0c2899d"), null, null, "Cairo", null, null, new DateTimeOffset(new DateTime(2026, 7, 1, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), new Guid("f00463e9-99b1-8372-7075-1fb124154ff7"), "cancelled", new Guid("f09028dc-c230-88f0-0738-91ac7ff09966"), null, "ORD-2026-003", "+20 111 222 3399", "Maadi, Cairo", "manual", null, new Guid("771fcb86-16bf-39ba-325f-7ab575dd937e"), 1290m, null, new DateTimeOffset(new DateTime(2026, 7, 7, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), new Guid("f00463e9-99b1-8372-7075-1fb124154ff7") },
+                    { new Guid("cbc16269-2b85-fa12-a76b-9e888c31ffa5"), new Guid("7ba813ca-f2b2-48e5-b51e-c0d9349529c6"), null, "Cairo", null, null, new DateTimeOffset(new DateTime(2026, 7, 1, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), new Guid("f00463e9-99b1-8372-7075-1fb124154ff7"), "preparing", new Guid("de1110bc-e553-890a-d226-13b89c26a45d"), new DateTimeOffset(new DateTime(2026, 7, 7, 7, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "ORD-2026-003", "+20 100 555 1122", "Nasr City, Cairo", "manual", null, new Guid("8fbc1a2a-9e19-4fae-62e9-189bb3c28326"), 1850m, null, new DateTimeOffset(new DateTime(2026, 7, 7, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), new Guid("f00463e9-99b1-8372-7075-1fb124154ff7") }
                 });
 
             migrationBuilder.InsertData(
@@ -1749,32 +1789,32 @@ namespace TagerAI.DAL.Migrations
 
             migrationBuilder.InsertData(
                 table: "orders",
-                columns: new[] { "id", "assigned_to", "city", "confirmation_sent", "confirmation_sent_at", "conversation_id", "created_at", "created_by", "current_state", "customer_id", "exported_at", "order_number", "phone", "shipping_address", "source_type", "special_instructions", "tenant_id", "total_amount", "updated_at", "updated_by" },
+                columns: new[] { "id", "assigned_to", "auto_send_status", "city", "confirmation_sent", "confirmation_sent_at", "conversation_id", "created_at", "created_by", "current_state", "customer_id", "exported_at", "order_number", "phone", "shipping_address", "source_type", "special_instructions", "tenant_id", "total_amount", "undo_deadline", "updated_at", "updated_by" },
                 values: new object[,]
                 {
-                    { new Guid("216588ed-2a05-67d0-3c95-9e2837210896"), new Guid("af2cd913-51e6-c286-82d3-33c7052842d7"), "Cairo", true, new DateTimeOffset(new DateTime(2026, 7, 5, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), new Guid("453340e0-2f1c-d762-3236-4a7eaf48f749"), new DateTimeOffset(new DateTime(2026, 7, 1, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), new Guid("f00463e9-99b1-8372-7075-1fb124154ff7"), "shipped", new Guid("04c79c52-95c2-674e-c0eb-341b17ba01d6"), new DateTimeOffset(new DateTime(2026, 7, 6, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "ORD-2026-002", "+20 111 222 3399", "Maadi, Cairo", "manual", null, new Guid("771fcb86-16bf-39ba-325f-7ab575dd937e"), 1040m, new DateTimeOffset(new DateTime(2026, 7, 7, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), new Guid("f00463e9-99b1-8372-7075-1fb124154ff7") },
-                    { new Guid("53332c45-f4bb-b2f9-feb0-f6425be5bde8"), new Guid("7ba813ca-f2b2-48e5-b51e-c0d9349529c6"), "Cairo", true, new DateTimeOffset(new DateTime(2026, 7, 4, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), new Guid("9ec18e95-bfce-5886-66a7-4356cb7baeb7"), new DateTimeOffset(new DateTime(2026, 7, 1, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), new Guid("f00463e9-99b1-8372-7075-1fb124154ff7"), "ready", new Guid("8a86732a-57b8-b18d-11d7-b332d2eadcb3"), null, "ORD-2026-004", "+20 100 555 1122", "Nasr City, Cairo", "customer_initiated", "Call before delivery.", new Guid("8fbc1a2a-9e19-4fae-62e9-189bb3c28326"), 660m, new DateTimeOffset(new DateTime(2026, 7, 7, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), new Guid("f00463e9-99b1-8372-7075-1fb124154ff7") }
+                    { new Guid("216588ed-2a05-67d0-3c95-9e2837210896"), new Guid("af2cd913-51e6-c286-82d3-33c7052842d7"), null, "Cairo", true, new DateTimeOffset(new DateTime(2026, 7, 5, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), new Guid("453340e0-2f1c-d762-3236-4a7eaf48f749"), new DateTimeOffset(new DateTime(2026, 7, 1, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), new Guid("f00463e9-99b1-8372-7075-1fb124154ff7"), "shipped", new Guid("04c79c52-95c2-674e-c0eb-341b17ba01d6"), new DateTimeOffset(new DateTime(2026, 7, 6, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "ORD-2026-002", "+20 111 222 3399", "Maadi, Cairo", "manual", null, new Guid("771fcb86-16bf-39ba-325f-7ab575dd937e"), 1040m, null, new DateTimeOffset(new DateTime(2026, 7, 7, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), new Guid("f00463e9-99b1-8372-7075-1fb124154ff7") },
+                    { new Guid("53332c45-f4bb-b2f9-feb0-f6425be5bde8"), new Guid("7ba813ca-f2b2-48e5-b51e-c0d9349529c6"), null, "Cairo", true, new DateTimeOffset(new DateTime(2026, 7, 4, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), new Guid("9ec18e95-bfce-5886-66a7-4356cb7baeb7"), new DateTimeOffset(new DateTime(2026, 7, 1, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), new Guid("f00463e9-99b1-8372-7075-1fb124154ff7"), "ready", new Guid("8a86732a-57b8-b18d-11d7-b332d2eadcb3"), null, "ORD-2026-004", "+20 100 555 1122", "Nasr City, Cairo", "customer_initiated", "Call before delivery.", new Guid("8fbc1a2a-9e19-4fae-62e9-189bb3c28326"), 660m, null, new DateTimeOffset(new DateTime(2026, 7, 7, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), new Guid("f00463e9-99b1-8372-7075-1fb124154ff7") }
                 });
 
             migrationBuilder.InsertData(
                 table: "orders",
-                columns: new[] { "id", "assigned_to", "city", "confirmation_sent", "confirmation_sent_at", "confirmed_by_ai", "conversation_id", "created_at", "created_by", "current_state", "customer_id", "exported_at", "order_number", "phone", "shipping_address", "source_type", "special_instructions", "tenant_id", "total_amount", "updated_at", "updated_by" },
-                values: new object[] { new Guid("6765b3a8-e2df-941f-c215-2716a71f3644"), new Guid("29e72e97-579d-94f4-c2be-2687a808e167"), "Cairo", true, new DateTimeOffset(new DateTime(2026, 7, 7, 4, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), true, new Guid("de699e7b-778e-fe20-1496-c707bf6a2a48"), new DateTimeOffset(new DateTime(2026, 7, 1, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), new Guid("f00463e9-99b1-8372-7075-1fb124154ff7"), "received", new Guid("8a86732a-57b8-b18d-11d7-b332d2eadcb3"), null, "ORD-2026-001", "+20 100 555 1122", "Nasr City, Cairo", "ai_extracted", "Call before delivery.", new Guid("8fbc1a2a-9e19-4fae-62e9-189bb3c28326"), 1450m, new DateTimeOffset(new DateTime(2026, 7, 7, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), new Guid("f00463e9-99b1-8372-7075-1fb124154ff7") });
+                columns: new[] { "id", "assigned_to", "auto_send_status", "city", "confirmation_sent", "confirmation_sent_at", "confirmed_by_ai", "conversation_id", "created_at", "created_by", "current_state", "customer_id", "exported_at", "order_number", "phone", "shipping_address", "source_type", "special_instructions", "tenant_id", "total_amount", "undo_deadline", "updated_at", "updated_by" },
+                values: new object[] { new Guid("6765b3a8-e2df-941f-c215-2716a71f3644"), new Guid("29e72e97-579d-94f4-c2be-2687a808e167"), null, "Cairo", true, new DateTimeOffset(new DateTime(2026, 7, 7, 4, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), true, new Guid("de699e7b-778e-fe20-1496-c707bf6a2a48"), new DateTimeOffset(new DateTime(2026, 7, 1, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), new Guid("f00463e9-99b1-8372-7075-1fb124154ff7"), "received", new Guid("8a86732a-57b8-b18d-11d7-b332d2eadcb3"), null, "ORD-2026-001", "+20 100 555 1122", "Nasr City, Cairo", "ai_extracted", "Call before delivery.", new Guid("8fbc1a2a-9e19-4fae-62e9-189bb3c28326"), 1450m, null, new DateTimeOffset(new DateTime(2026, 7, 7, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), new Guid("f00463e9-99b1-8372-7075-1fb124154ff7") });
 
             migrationBuilder.InsertData(
                 table: "orders",
-                columns: new[] { "id", "assigned_to", "city", "confirmation_sent_at", "conversation_id", "created_at", "created_by", "current_state", "customer_id", "exported_at", "order_number", "phone", "shipping_address", "source_type", "special_instructions", "tenant_id", "total_amount", "updated_at", "updated_by" },
-                values: new object[] { new Guid("b51a8243-04d2-cb7a-a3e0-17c9980abdd1"), new Guid("af2cd913-51e6-c286-82d3-33c7052842d7"), "Cairo", null, new Guid("fcf6acf2-94d3-8be4-0dae-dbf0218b8365"), new DateTimeOffset(new DateTime(2026, 7, 1, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), new Guid("f00463e9-99b1-8372-7075-1fb124154ff7"), "received", new Guid("f09028dc-c230-88f0-0738-91ac7ff09966"), null, "ORD-2026-001", "+20 111 222 3399", "Maadi, Cairo", "customer_initiated", "Call before delivery.", new Guid("771fcb86-16bf-39ba-325f-7ab575dd937e"), 1250m, new DateTimeOffset(new DateTime(2026, 7, 7, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), new Guid("f00463e9-99b1-8372-7075-1fb124154ff7") });
+                columns: new[] { "id", "assigned_to", "auto_send_status", "city", "confirmation_sent_at", "conversation_id", "created_at", "created_by", "current_state", "customer_id", "exported_at", "order_number", "phone", "shipping_address", "source_type", "special_instructions", "tenant_id", "total_amount", "undo_deadline", "updated_at", "updated_by" },
+                values: new object[] { new Guid("b51a8243-04d2-cb7a-a3e0-17c9980abdd1"), new Guid("af2cd913-51e6-c286-82d3-33c7052842d7"), null, "Cairo", null, new Guid("fcf6acf2-94d3-8be4-0dae-dbf0218b8365"), new DateTimeOffset(new DateTime(2026, 7, 1, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), new Guid("f00463e9-99b1-8372-7075-1fb124154ff7"), "received", new Guid("f09028dc-c230-88f0-0738-91ac7ff09966"), null, "ORD-2026-001", "+20 111 222 3399", "Maadi, Cairo", "customer_initiated", "Call before delivery.", new Guid("771fcb86-16bf-39ba-325f-7ab575dd937e"), 1250m, null, new DateTimeOffset(new DateTime(2026, 7, 7, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), new Guid("f00463e9-99b1-8372-7075-1fb124154ff7") });
 
             migrationBuilder.InsertData(
                 table: "orders",
-                columns: new[] { "id", "assigned_to", "city", "confirmation_sent", "confirmation_sent_at", "conversation_id", "created_at", "created_by", "current_state", "customer_id", "exported_at", "order_number", "phone", "shipping_address", "source_type", "special_instructions", "tenant_id", "total_amount", "updated_at", "updated_by" },
-                values: new object[] { new Guid("d8223be6-25a7-4b2f-cd93-065d8ebc63ee"), new Guid("29e72e97-579d-94f4-c2be-2687a808e167"), "Cairo", true, new DateTimeOffset(new DateTime(2026, 7, 6, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), new Guid("5152be82-7518-9a8c-dc6a-6b1624a5b396"), new DateTimeOffset(new DateTime(2026, 7, 1, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), new Guid("f00463e9-99b1-8372-7075-1fb124154ff7"), "confirmed", new Guid("e9651d81-18b8-941c-99b2-b1d122f4b3e7"), null, "ORD-2026-002", "+20 100 555 1122", "Nasr City, Cairo", "customer_initiated", "Call before delivery.", new Guid("8fbc1a2a-9e19-4fae-62e9-189bb3c28326"), 2900m, new DateTimeOffset(new DateTime(2026, 7, 7, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), new Guid("f00463e9-99b1-8372-7075-1fb124154ff7") });
+                columns: new[] { "id", "assigned_to", "auto_send_status", "city", "confirmation_sent", "confirmation_sent_at", "conversation_id", "created_at", "created_by", "current_state", "customer_id", "exported_at", "order_number", "phone", "shipping_address", "source_type", "special_instructions", "tenant_id", "total_amount", "undo_deadline", "updated_at", "updated_by" },
+                values: new object[] { new Guid("d8223be6-25a7-4b2f-cd93-065d8ebc63ee"), new Guid("29e72e97-579d-94f4-c2be-2687a808e167"), null, "Cairo", true, new DateTimeOffset(new DateTime(2026, 7, 6, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), new Guid("5152be82-7518-9a8c-dc6a-6b1624a5b396"), new DateTimeOffset(new DateTime(2026, 7, 1, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), new Guid("f00463e9-99b1-8372-7075-1fb124154ff7"), "confirmed", new Guid("e9651d81-18b8-941c-99b2-b1d122f4b3e7"), null, "ORD-2026-002", "+20 100 555 1122", "Nasr City, Cairo", "customer_initiated", "Call before delivery.", new Guid("8fbc1a2a-9e19-4fae-62e9-189bb3c28326"), 2900m, null, new DateTimeOffset(new DateTime(2026, 7, 7, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), new Guid("f00463e9-99b1-8372-7075-1fb124154ff7") });
 
             migrationBuilder.InsertData(
                 table: "orders",
-                columns: new[] { "id", "assigned_to", "city", "confirmation_sent_at", "conversation_id", "created_at", "created_by", "current_state", "customer_id", "exported_at", "order_number", "phone", "shipping_address", "source_type", "special_instructions", "tenant_id", "total_amount", "updated_at", "updated_by" },
-                values: new object[] { new Guid("fa0c9371-ebfb-eb39-9e1d-f9a49c91dfd6"), new Guid("29e72e97-579d-94f4-c2be-2687a808e167"), "Cairo", null, new Guid("9ec18e95-bfce-5886-66a7-4356cb7baeb7"), new DateTimeOffset(new DateTime(2026, 7, 1, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), new Guid("f00463e9-99b1-8372-7075-1fb124154ff7"), "shipped", new Guid("de1110bc-e553-890a-d226-13b89c26a45d"), new DateTimeOffset(new DateTime(2026, 7, 6, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "ORD-2026-005", "+20 100 555 1122", "Nasr City, Cairo", "manual", null, new Guid("8fbc1a2a-9e19-4fae-62e9-189bb3c28326"), 1850m, new DateTimeOffset(new DateTime(2026, 7, 7, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), new Guid("f00463e9-99b1-8372-7075-1fb124154ff7") });
+                columns: new[] { "id", "assigned_to", "auto_send_status", "city", "confirmation_sent_at", "conversation_id", "created_at", "created_by", "current_state", "customer_id", "exported_at", "order_number", "phone", "shipping_address", "source_type", "special_instructions", "tenant_id", "total_amount", "undo_deadline", "updated_at", "updated_by" },
+                values: new object[] { new Guid("fa0c9371-ebfb-eb39-9e1d-f9a49c91dfd6"), new Guid("29e72e97-579d-94f4-c2be-2687a808e167"), null, "Cairo", null, new Guid("9ec18e95-bfce-5886-66a7-4356cb7baeb7"), new DateTimeOffset(new DateTime(2026, 7, 1, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), new Guid("f00463e9-99b1-8372-7075-1fb124154ff7"), "shipped", new Guid("de1110bc-e553-890a-d226-13b89c26a45d"), new DateTimeOffset(new DateTime(2026, 7, 6, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "ORD-2026-005", "+20 100 555 1122", "Nasr City, Cairo", "manual", null, new Guid("8fbc1a2a-9e19-4fae-62e9-189bb3c28326"), 1850m, null, new DateTimeOffset(new DateTime(2026, 7, 7, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), new Guid("f00463e9-99b1-8372-7075-1fb124154ff7") });
 
             migrationBuilder.InsertData(
                 table: "product_variants",
@@ -2372,6 +2412,17 @@ namespace TagerAI.DAL.Migrations
                 column: "updated_by");
 
             migrationBuilder.CreateIndex(
+                name: "IX_product_embeddings_product_variant_id",
+                table: "product_embeddings",
+                column: "product_variant_id",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_product_embeddings_tenant_id",
+                table: "product_embeddings",
+                column: "tenant_id");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_product_variant_size_stocks_product_variant_id",
                 table: "product_variant_size_stocks",
                 column: "product_variant_id");
@@ -2610,6 +2661,9 @@ namespace TagerAI.DAL.Migrations
 
             migrationBuilder.DropTable(
                 name: "order_status_history");
+
+            migrationBuilder.DropTable(
+                name: "product_embeddings");
 
             migrationBuilder.DropTable(
                 name: "refresh_tokens");

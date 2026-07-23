@@ -220,16 +220,10 @@ public class Program
             Predicate = r => false // Evaluates no registered checks, just returns 200 OK
         });
 
-        // 2. Readiness: Can the app serve traffic? (Checks DB, Azure AI, etc.)
+        // 2. Readiness: Can the app serve traffic? (Checks DB, etc.)
         app.MapHealthChecks("/health/ready", new HealthCheckOptions
         {
             Predicate = r => r.Tags.Contains("ready")
-        });
-
-        // 3. Startup: Has the app finished initializing? (e.g. Migrations)
-        app.MapHealthChecks("/health/startup", new HealthCheckOptions
-        {
-            Predicate = r => r.Tags.Contains("startup")
         });
 
         app.Run();

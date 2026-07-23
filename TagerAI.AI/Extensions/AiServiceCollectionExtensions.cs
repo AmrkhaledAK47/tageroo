@@ -66,15 +66,6 @@ public static class AiServiceCollectionExtensions
         });
 
         services.AddSingleton<AzureOpenAiProviderFactory>();
-        services.AddSingleton<AiFoundryConnectivityProbe>(serviceProvider =>
-            new AiFoundryConnectivityProbe(
-                serviceProvider.GetRequiredKeyedService<IChatClient>("orchestrator")));
-        if (startupCheckEnabled)
-        {
-            services.AddHostedService<AiFoundryStartupCheck>();
-        }
-        services.AddHealthChecks()
-            .AddCheck<AiFoundryHealthCheck>("azure-ai-foundry", tags: ["ready"]);
 
         foreach (var agentKey in AiProviderAgentKeys.All)
         {

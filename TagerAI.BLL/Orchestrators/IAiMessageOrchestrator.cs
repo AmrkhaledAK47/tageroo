@@ -1,3 +1,7 @@
+using System.Threading;
+using System.Threading.Tasks;
+using TagerAI.AI.Models.Responses;
+
 namespace TagerAI.BLL.Orchestrators;
 
 /// <summary>
@@ -13,4 +17,5 @@ public interface IAiMessageOrchestrator
 {
     // TODO (AI-SYS-01): add HandleIncomingMessageAsync(Guid tenantId, Guid conversationId,
     //                   Guid messageId, CancellationToken ct) once the agent interfaces exist.
+    Task<IntentClassificationResult> HandleIncomingMessageAsync(string customerMessage, CancellationToken ct = default);
 }

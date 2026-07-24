@@ -1,4 +1,8 @@
+using System.Threading;
+using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
+using TagerAI.AI.Agents;
+using TagerAI.AI.Models.Responses;
 using TagerAI.DAL.UnitOfWork;
 
 namespace TagerAI.BLL.Orchestrators;
@@ -19,9 +23,7 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly ILogger<AiMessageOrchestrator> _logger;
-
-    // TODO (AI-SYS-01): inject IOrchestratorAgent (keyed IChatClient wrapper) once
-    //                   the agent interface is defined in TagerAI.AI/Agents/.
+    private readonly IOrchestratorAgent _orchestratorAgent;
 
     // TODO (AI-SYS-02): inject IOrderAgent once defined in TagerAI.AI/Agents/.
 
@@ -43,9 +45,11 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
 
     public AiMessageOrchestrator(
         IUnitOfWork unitOfWork,
+        IOrchestratorAgent orchestratorAgent,
         ILogger<AiMessageOrchestrator> logger)
     {
         _unitOfWork = unitOfWork;
+        _orchestratorAgent = orchestratorAgent;
         _logger = logger;
     }
 
@@ -53,4 +57,23 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
     //                   Guid conversationId, Guid messageId, CancellationToken ct).
     //                   Signature is deferred until agent interfaces exist so that
     //                   the method signature can match the agent output types exactly.
+    public async Task<IntentClassificationResult> HandleIncomingMessageAsync(string customerMessage, CancellationToken ct = default)
+    {
+        _logger.LogInformation("Orchestrator received message for classification.");
+        
+        var classificationResult = await _orchestratorAgent.ClassifyMessageAsync(customerMessage, ct);
+        
+        _logger.LogInformation("Message classified as {Intent}", classificationResult.Intent);
+
+        // Extension point prepared for future user stories. Example:
+        // switch (classificationResult.Intent)
+        // {
+        //     case AiIntents.Purchase:
+        //         // call OrderAgent
+        //         break;
+        //     ...
+        // }
+
+        return classificationResult;
+    }
 }

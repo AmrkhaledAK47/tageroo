@@ -10,6 +10,10 @@ public class ConversationTag : IAuditableEntity, ITenantScoped, ISoftDeletable
 
     public string Color { get; set; } = null!;
 
+    public bool IsSystem { get; set; } = false;
+
+
+
     public DateTimeOffset? DeletedAt { get; set; }
 
     public DateTimeOffset CreatedAt { get; set; }

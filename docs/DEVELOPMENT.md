@@ -53,6 +53,7 @@ Key settings (see `appsettings.json`):
 | `JwtSettings:SecretKey` | JWT signing key (≥32 chars) | dev placeholder |
 | `JwtSettings:AccessTokenExpiryMinutes` | access token TTL | 15 |
 | `JwtSettings:RefreshTokenExpiryDays` | refresh token TTL | 7 |
+| `AiProvider:NetworkTimeoutSeconds` | Maximum duration of one Azure OpenAI network operation | 300 |
 | `Instagram:AppId` / `AppSecret` | Meta app creds | dev placeholder |
 | `Instagram:GraphApiBaseUrl` | Versioned Instagram Graph API base for account and messaging calls | `https://graph.instagram.com/v25.0` |
 | `Instagram:LongLivedTokenUrl` | Dedicated, unversioned short-to-long-lived token exchange endpoint | `https://graph.instagram.com/access_token` |
@@ -67,24 +68,58 @@ Key settings (see `appsettings.json`):
 ## 3. Running the App
 
 ### Option A — Aspire AppHost (recommended)
-Launches PostgreSQL (+ pgAdmin) and the API together with proper service discovery.
+
+Launches pgvector PostgreSQL (+ pgAdmin), Redis, Mailpit, the API, and the Aspire
+dashboard together with service discovery.
 
 ```bash
 # From repo root
+dotnet tool restore
 dotnet run --project TagerAI.API.AppHost
 ```
 
-- Aspire dashboard URL is printed in the console (usually `http://localhost:18888`).
-- API is reachable at its configured port (see Aspire dashboard).
-- **PostgreSQL host port:** Aspire exposes Postgres on **port 6666** (see `AppHost.cs` → `WithEndpoint(port: 6666, ...)`). The connection string in the API is overridden at runtime by Aspire's `WithReference(database)`, so you usually don't need to edit it.
-- pgAdmin runs in the Aspire resource list.
+- The Aspire dashboard URL is printed in the console.
+- The API uses a dynamic endpoint shown in the Aspire dashboard.
+- Agent Framework DevUI is available at the API endpoint plus `/devui`.
+- AppHost sets `DevTools:Enabled=true` only for local run mode.
+- PostgreSQL and Redis use dynamic local ports. Aspire injects both connection
+  strings into the API, so no local ports belong in tracked settings.
+- pgAdmin and Mailpit appear in the Aspire resource list.
 
-### Option B — API directly (you bring your own Postgres)
+#### Agent DevUI
+
+1. Start `TagerAI.API.AppHost`.
+2. Open the `tagerai-api` endpoint shown by Aspire.
+3. Append `/devui`.
+4. Select `orchestrator`, `order-agent`, or `customer-reply-agent`.
+5. Ask the agent to call `load_replay_transcript` with
+   `order-classification`, `order-handling`, or `customer-reply`.
+
+The fixtures are synthetic and embedded in the API. DevUI shares the local Redis
+session cache with the API and never calls the Instagram webhook.
+
+Long-running agent responses use the AI-specific
+`AiProvider:NetworkTimeoutSeconds` setting. The default is five minutes, and
+startup validation accepts values from 30 through 900 seconds. This setting is
+applied to the Azure OpenAI SDK only; it does not weaken timeout policies for
+ordinary API HTTP clients. Requests remain cancellable when the caller
+disconnects.
+
+### Option B — API directly (you bring your own dependencies)
+
 ```bash
-# Ensure a Postgres is running and ConnectionStrings:DefaultConnection points to it
+# Configure PostgreSQL and optionally Redis in User Secrets first
 dotnet run --project TagerAI.API
+
+# Or launch isolated agent tooling without migrations or seeding
+dotnet run --project TagerAI.API --launch-profile devui
 ```
-On startup the API **auto-applies migrations** (`Database.Migrate()`) and runs `SeedDataProvider.SeedAsync()`. Seed data uses deterministic GUIDs so it's stable across runs.
+
+Without `ConnectionStrings:session-cache`, the API uses an in-memory distributed
+cache for direct development. DevUI remains disabled unless both Development and
+`DevTools:Enabled=true` are explicitly configured. The `devui` profile also
+disables database delivery workers, migrations, and seeding so it can run as an
+isolated agent workbench.
 
 ---
 
@@ -145,8 +180,8 @@ The easiest path. POST to `POST /api/mock/webhook/instagram` with a `MockIncomin
 # Build whole solution
 dotnet build TagerAI.API.slnx
 
-# Run unit tests (currently TagerAI.BLL.Tests only)
-dotnet test TagerAI.BLL.Tests/TagerAI.BLL.Tests.csproj
+# Run all unit and integration tests
+dotnet test TagerAI.API.slnx
 
 # Watch run for hot reload during dev
 dotnet watch run --project TagerAI.API.AppHost

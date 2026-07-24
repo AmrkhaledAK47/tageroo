@@ -142,12 +142,12 @@ public class ProductCatalogOrchestrator : IProductCatalogOrchestrator
         var source = await GetProductWithVariantsOrThrowAsync(tenantId, id);
         var copy = new Product
         {
-            TenantId   = tenantId,
+            TenantId = tenantId,
             CategoryId = source.CategoryId,
-            Category   = source.Category,
-            Name        = $"{source.Name} (Copy)",
+            Category = source.Category,
+            Name = $"{source.Name} (Copy)",
             Description = source.Description,
-            BasePrice   = source.BasePrice,
+            BasePrice = source.BasePrice,
             // Cloned products are always drafted first; they must be explicitly published.
             Status = ProductStatuses.Draft
         };
@@ -156,16 +156,16 @@ public class ProductCatalogOrchestrator : IProductCatalogOrchestrator
         {
             var variantCopy = new ProductVariant
             {
-                TenantId          = tenantId,
-                Sku               = null,
-                Color             = sourceVariant.Color,
-                Description       = sourceVariant.Description,
-                Price             = sourceVariant.Price,
+                TenantId = tenantId,
+                Sku = null,
+                Color = sourceVariant.Color,
+                Description = sourceVariant.Description,
+                Price = sourceVariant.Price,
                 LowStockThreshold = sourceVariant.LowStockThreshold,
-                Images            = sourceVariant.Images
+                Images = sourceVariant.Images
                                         .Select(img => new VariantImage
                                         {
-                                            Url       = img.Url,
+                                            Url = img.Url,
                                             IsPrimary = img.IsPrimary,
                                             SortOrder = img.SortOrder
                                         })
@@ -178,8 +178,8 @@ public class ProductCatalogOrchestrator : IProductCatalogOrchestrator
             {
                 variantCopy.SizeStocks.Add(new ProductVariantSizeStock
                 {
-                    TenantId      = tenantId,
-                    SizeLabel     = sourceStock.SizeLabel,
+                    TenantId = tenantId,
+                    SizeLabel = sourceStock.SizeLabel,
                     StockQuantity = 0
                 });
             }
@@ -209,10 +209,10 @@ public class ProductCatalogOrchestrator : IProductCatalogOrchestrator
     {
         var variant = await GetVariantOrThrowAsync(tenantId, variantId);
 
-        variant.Sku               = request.Sku;
-        variant.Color             = request.Color;
-        variant.Description       = request.Description;
-        variant.Price             = request.Price;
+        variant.Sku = request.Sku;
+        variant.Color = request.Color;
+        variant.Description = request.Description;
+        variant.Price = request.Price;
         variant.LowStockThreshold = request.LowStockThreshold;
         UpdateVariantImages(variant, request.Images);
 
@@ -373,14 +373,14 @@ public class ProductCatalogOrchestrator : IProductCatalogOrchestrator
     {
         var variant = new ProductVariant
         {
-            TenantId          = tenantId,
-            Sku               = request.Sku,
-            Color             = request.Color,
-            Description       = request.Description,
-            Price             = request.Price,
+            TenantId = tenantId,
+            Sku = request.Sku,
+            Color = request.Color,
+            Description = request.Description,
+            Price = request.Price,
             LowStockThreshold = request.LowStockThreshold,
-            Images            = request.Images.Select(MapDtoToImage).ToList(),
-            Status            = ProductStatuses.Active
+            Images = request.Images.Select(MapDtoToImage).ToList(),
+            Status = ProductStatuses.Active
         };
 
         foreach (var stockRequest in request.SizeStocks)
@@ -457,17 +457,17 @@ public class ProductCatalogOrchestrator : IProductCatalogOrchestrator
     {
         return new VariantResponse
         {
-            Id                = variant.Id,
-            Sku               = variant.Sku,
-            Color             = variant.Color ?? string.Empty,
-            Description       = variant.Description,
-            Price             = variant.Price,
-            Status            = variant.Status,
+            Id = variant.Id,
+            Sku = variant.Sku,
+            Color = variant.Color ?? string.Empty,
+            Description = variant.Description,
+            Price = variant.Price,
+            Status = variant.Status,
             LowStockThreshold = variant.LowStockThreshold,
-            Images            = variant.Images.Select(MapImageToDto).ToList(),
-            SizeStocks        = variant.SizeStocks.OrderBy(stock => stock.SizeLabel).Select(MapSizeStock).ToList(),
-            CreatedAt         = variant.CreatedAt,
-            UpdatedAt         = variant.UpdatedAt
+            Images = variant.Images.Select(MapImageToDto).ToList(),
+            SizeStocks = variant.SizeStocks.OrderBy(stock => stock.SizeLabel).Select(MapSizeStock).ToList(),
+            CreatedAt = variant.CreatedAt,
+            UpdatedAt = variant.UpdatedAt
         };
     }
 
@@ -510,7 +510,7 @@ public class ProductCatalogOrchestrator : IProductCatalogOrchestrator
     private static VariantImage MapDtoToImage(VariantImageDto dto) =>
         new()
         {
-            Url       = dto.Url,
+            Url = dto.Url,
             IsPrimary = dto.IsPrimary,
             SortOrder = dto.SortOrder
         };

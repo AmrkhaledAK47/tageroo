@@ -336,7 +336,7 @@ public class InstagramProvider : IChannelProvider
         {
             return;
         }
-        
+
 
         foreach (var messagingEvent in messagingEvents.EnumerateArray())
         {

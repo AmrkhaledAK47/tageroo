@@ -21,11 +21,18 @@ public sealed class AiProviderOptionsValidator : IValidateOptions<AiProviderOpti
     {
         var errors = new List<string>();
 
+        if (options.NetworkTimeoutSeconds is < 30 or > 900)
+        {
+            errors.Add("NetworkTimeoutSeconds must be between 30 and 900 seconds.");
+        }
+
         // Validation remains registered in every host. Test hosts do not need
         // external credentials when the startup gate is explicitly disabled.
         if (!options.StartupCheckEnabled)
         {
-            return ValidateOptionsResult.Success;
+            return errors.Count == 0
+                ? ValidateOptionsResult.Success
+                : ValidateOptionsResult.Fail(errors);
         }
 
         if (string.IsNullOrWhiteSpace(options.Endpoint))

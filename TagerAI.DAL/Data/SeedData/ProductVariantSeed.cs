@@ -24,23 +24,23 @@ public static class ProductVariantSeed
         string sku, string color, decimal price,
         string status, List<VariantImage> images,
         DateTimeOffset? deletedAt) => new()
-    {
-        Id                = SeedIds.Id(id),
-        TenantId          = SeedIds.Id(tenant),
-        ProductId         = SeedIds.Id(product),
-        Sku               = sku,
-        Color             = color,
-        Description       = color + " colorway",
-        Price             = price,
-        Status            = status,
-        LowStockThreshold = 5,
-        Images            = images,
-        DeletedAt         = deletedAt,
-        CreatedAt         = SeedIds.CreatedAt,
-        UpdatedAt         = SeedIds.UpdatedAt,
-        CreatedBy         = SeedIds.Id("platform-admin"),
-        UpdatedBy         = SeedIds.Id("platform-admin")
-    };
+        {
+            Id = SeedIds.Id(id),
+            TenantId = SeedIds.Id(tenant),
+            ProductId = SeedIds.Id(product),
+            Sku = sku,
+            Color = color,
+            Description = color + " colorway",
+            Price = price,
+            Status = status,
+            LowStockThreshold = 5,
+            Images = images,
+            DeletedAt = deletedAt,
+            CreatedAt = SeedIds.CreatedAt,
+            UpdatedAt = SeedIds.UpdatedAt,
+            CreatedBy = SeedIds.Id("platform-admin"),
+            UpdatedBy = SeedIds.Id("platform-admin")
+        };
 
     /// <summary>
     /// Builds a demo image list.

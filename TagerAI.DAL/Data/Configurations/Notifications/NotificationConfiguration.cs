@@ -28,12 +28,12 @@ public class NotificationConfiguration : IEntityTypeConfiguration<Notification>
         builder.HasQueryFilter("SoftDelete", notification => notification.User.DeletedAt == null);
         builder.HasData(NotificationSeed.Data);
 
-       
+
         builder.Property<DateOnly>("NotificationDay")
             .HasColumnName("notification_day")
             .HasComputedColumnSql("((created_at AT TIME ZONE 'UTC')::date)", stored: true);
 
-        
+
         builder.HasIndex("TenantId", "UserId", "Type", "EntityId", "NotificationDay")
             .IsUnique()
             .HasDatabaseName("IX_notifications_dedup");

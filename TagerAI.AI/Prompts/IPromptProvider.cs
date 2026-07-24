@@ -6,6 +6,8 @@ namespace TagerAI.AI.Prompts;
 /// </summary>
 public interface IPromptProvider
 {
+    string GetPrompt(string promptKey);
+
     /// <summary>
     /// Returns the full text of the prompt identified by <paramref name="promptKey"/>.
     /// </summary>

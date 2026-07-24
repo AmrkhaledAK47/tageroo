@@ -18,7 +18,7 @@ namespace TagerAI.API.Controllers.Search
             _searchService = searchService;
         }
 
-      
+
         [HttpGet]
         public async Task<IActionResult> Search([FromQuery] string q)
         {

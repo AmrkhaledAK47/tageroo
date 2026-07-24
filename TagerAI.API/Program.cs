@@ -17,11 +17,11 @@ using TagerAI.API.ServiceExtensions;
 using TagerAI.API.Validators;
 using TagerAI.BLL.ServiceExtension;
 using TagerAI.BLL.Services;
-using TagerAI.AI.Extensions;
 using TagerAI.BLL.Services.Channels.Interfaces;
 using TagerAI.BLL.Services.Email;
 using TagerAI.BLL.Services.Notifications;
 using TagerAI.Common.Constants;
+using TagerAI.Common.Config;
 using TagerAI.Common.GeneralResult;
 using TagerAI.DAL.Data.Context;
 using TagerAI.DAL.SeedDataProvider;
@@ -39,18 +39,30 @@ public class Program
             .Enrich.FromLogContext());
 
         builder.AddServiceDefaults();
+        builder.AddTagerAiDistributedCache();
 
         builder.Services.AddDAL(builder.Configuration);
         builder.Services.AddApiIdentity();
         builder.Services.AddBLL(builder.Configuration);
-        builder.Services.AddTagerAiServices(builder.Configuration);
+        builder.AddTagerAiAgentRuntime();
         builder.Services.AddMemoryCache();
         builder.Services.AddSignalR();
         builder.Services.AddScoped<IInboxHubService, InboxHubService>();
         builder.Services.AddScoped<INotificationBroadcaster, NotificationBroadcaster>();
-        builder.Services.AddHostedService<WebhookDeliveryWorker>();
-        builder.Services.AddHostedService<ChannelActionDeliveryWorker>();
-        builder.Services.AddHostedService<ChannelTokenRefreshWorker>();
+        var devTools = builder.Configuration
+            .GetSection(DevToolsOptions.SectionName)
+            .Get<DevToolsOptions>() ?? new DevToolsOptions();
+        var disableBackgroundServices =
+            builder.Environment.IsDevelopment() &&
+            devTools.Enabled &&
+            devTools.DisableBackgroundServices;
+
+        if (!disableBackgroundServices)
+        {
+            builder.Services.AddHostedService<WebhookDeliveryWorker>();
+            builder.Services.AddHostedService<ChannelActionDeliveryWorker>();
+            builder.Services.AddHostedService<ChannelTokenRefreshWorker>();
+        }
 
         var jwtSettings = builder.Configuration.GetSection("JwtSettings");
         var secretKey = jwtSettings["SecretKey"]
@@ -195,6 +207,8 @@ public class Program
         app.UseAuthentication();
         app.UseCurrentTenant();
         app.UseAuthorization();
+        app.MapAiDiagnostics();
+        app.MapTagerAiAgentDevTools();
 
         if (app.Configuration.GetValue<bool>("Database:ApplyMigrationsOnStartup"))
         {
@@ -213,7 +227,7 @@ public class Program
         app.MapHub<NotificationHub>("/hubs/notifications");
 
         // Map Health Check Endpoints for ACA Probes
-        
+
         // 1. Liveness: Is the process running? (No external dependencies)
         app.MapHealthChecks("/health/live", new HealthCheckOptions
         {

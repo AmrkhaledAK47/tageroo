@@ -4,7 +4,7 @@ using System.Text;
 
 namespace TagerAI.Common.DTOs.Customer
 {
-    
+
 
     public class UpdateCustomerProfileDto
     {
@@ -12,6 +12,6 @@ namespace TagerAI.Common.DTOs.Customer
         public string? Phone { get; set; }
         public string? Email { get; set; }
         public string? City { get; set; }
-       
+
     }
 }

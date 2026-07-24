@@ -17,12 +17,7 @@ else
 {
     postgres.RunAsContainer(container => container
         .WithImage("pgvector/pgvector", "pg17")
-        .WithEndpoint("tcp", endpoint =>
-        {
-            endpoint.Port = 6666;
-            endpoint.TargetPort = 5432;
-            endpoint.IsProxied = false;
-        })
+        .WithEndpoint("tcp", endpoint => endpoint.TargetPort = 5432)
         .WithDataVolume("tagerai-postgres-data")
         .WithPgAdmin());
 }
@@ -30,8 +25,8 @@ else
 var database = postgres.AddDatabase("DefaultConnection");
 
 var mailpit = builder.AddContainer("mailpit", "axllent/mailpit")
-    .WithHttpEndpoint(port: 8025, targetPort: 8025, name: "ui")
-    .WithEndpoint(port: 1025, targetPort: 1025, name: "smtp")
+    .WithHttpEndpoint(targetPort: 8025, name: "ui")
+    .WithEndpoint(targetPort: 1025, name: "smtp")
     .WithExternalHttpEndpoints()
     .PublishAsAzureContainerApp((_, app) =>
     {
@@ -44,6 +39,7 @@ var api = builder.AddProject<Projects.TagerAI_API>("tagerai-api")
     .WithEnvironment("ASPNETCORE_ENVIRONMENT", builder.Environment.EnvironmentName)
     .WithEnvironment("Email__Host", mailpit.GetEndpoint("smtp").Property(EndpointProperty.Host))
     .WithEnvironment("Email__Port", mailpit.GetEndpoint("smtp").Property(EndpointProperty.Port))
+    .WithEnvironment("OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT", "false")
     .WaitFor(database)
     .WaitFor(mailpit)
     .WithExternalHttpEndpoints()
@@ -52,6 +48,16 @@ var api = builder.AddProject<Projects.TagerAI_API>("tagerai-api")
     {
         app.Template.Scale = SingleReplicaScale();
     });
+
+if (builder.ExecutionContext.IsRunMode)
+{
+    var redis = builder.AddRedis("session-cache");
+
+    api.WithReference(redis)
+        .WaitFor(redis)
+        .WithEnvironment("DevTools__Enabled", "true")
+        .WithEnvironment("DevTools__EnableAiTraceSmoke", "true");
+}
 
 if (builder.ExecutionContext.IsPublishMode)
 {
@@ -89,4 +95,3 @@ static ContainerAppScale SingleReplicaScale() => new()
     MinReplicas = 1,
     MaxReplicas = 1
 };
-

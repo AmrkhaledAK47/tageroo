@@ -16,7 +16,7 @@ namespace TagerAI.BLL.Services.Media;
 public sealed class AzureBlobStorageService : IMediaStorageService
 {
     private const string ConnectionStringKey = "AzureBlobStorage";
-    private const string ContainerNameKey    = "AzureStorage:ProductImageContainer";
+    private const string ContainerNameKey = "AzureStorage:ProductImageContainer";
 
     private readonly string _connectionString;
     private readonly string _containerName;
@@ -37,13 +37,13 @@ public sealed class AzureBlobStorageService : IMediaStorageService
     {
         try
         {
-            var serviceClient   = new BlobServiceClient(_connectionString);
+            var serviceClient = new BlobServiceClient(_connectionString);
             var containerClient = serviceClient.GetBlobContainerClient(_containerName);
 
             await containerClient.CreateIfNotExistsAsync(PublicAccessType.Blob);
 
-            var extension  = Path.GetExtension(fileName).TrimStart('.');
-            var blobName   = extension.Length > 0
+            var extension = Path.GetExtension(fileName).TrimStart('.');
+            var blobName = extension.Length > 0
                 ? $"{Guid.NewGuid()}.{extension}"
                 : Guid.NewGuid().ToString();
 

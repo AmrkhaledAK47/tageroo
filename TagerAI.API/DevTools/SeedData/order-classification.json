@@ -1,0 +1,9 @@
+{
+  "tenantId": "11111111-1111-1111-1111-111111111111",
+  "conversationId": "10000000-0000-0000-0000-000000000001",
+  "messages": [
+    { "role": "customer", "content": "Do you have the black hoodie in medium?" },
+    { "role": "merchant", "content": "Yes, it is available for EGP 850." },
+    { "role": "customer", "content": "Great, I want one." }
+  ]
+}

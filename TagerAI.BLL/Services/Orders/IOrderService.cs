@@ -11,6 +11,6 @@ public interface IOrderService
     Task<GeneralResult<bool>> UpdateOrderAsync(Guid orderId, UpdateOrderDto dto, Guid tenantId, Guid userId);
 
     Task<GeneralResult<byte[]>> ExportOrdersAsync(
-    Guid ?tenantId, string? status, DateTimeOffset? dateFrom, DateTimeOffset? dateTo, Guid? customerId);
+    Guid? tenantId, string? status, DateTimeOffset? dateFrom, DateTimeOffset? dateTo, Guid? customerId);
 
 }

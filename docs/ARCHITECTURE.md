@@ -346,9 +346,16 @@ Client GET /api/customers (with JWT)
 
 `TagerAI.API.AppHost/AppHost.cs` defines the local dev topology:
 
-- **PostgreSQL** resource (+ pgAdmin) — Aspire-managed container.
-- **TagerAI.API** service — wired to the Postgres resource.
+- **PostgreSQL** resource (+ pgAdmin) using `pgvector/pgvector:pg17`.
+- **Redis** resource used by the AI conversation/session cache.
+- **Mailpit** for local email capture.
+- **TagerAI.API** wired to the named database, Redis, and Mailpit through service discovery.
 
 `TagerAI.API.ServiceDefaults/Extensions.cs` adds the standard Aspire service defaults (OpenTelemetry tracing/metrics/logging, health checks, resiliency) shared across services.
 
-To run locally: launch the `TagerAI.API.AppHost` project (not the API directly). This spins up Postgres + the API together.
+The API also hosts Agent Framework DevUI at `/devui` in local AppHost run mode.
+There is no separate DevHost process. The committed dev-tools switch is disabled,
+and AppHost enables it only for local runs.
+
+To run locally: launch the `TagerAI.API.AppHost` project (not the API directly).
+This spins up pgvector PostgreSQL, Redis, Mailpit, the API, and the Aspire dashboard.

@@ -134,22 +134,22 @@ public sealed class MultiChannelInboxFixture : IAsyncLifetime
         string threadId,
         int unread,
         string preview) => new()
-    {
-        Id = id,
-        TenantId = tenantId,
-        CustomerId = customerId,
-        ChannelId = channelId,
-        ChannelType = ChannelTypes.Instagram,
-        InstagramThreadId = threadId,
-        CustomerName = "Shared Customer",
-        CustomerChannelHandle = "customer-1",
-        UnreadCount = unread,
-        LastMessagePreview = preview,
-        LastMessageAt = DateTimeOffset.UtcNow,
-        Status = ConversationStatuses.Open,
-        CreatedAt = DateTimeOffset.UtcNow,
-        UpdatedAt = DateTimeOffset.UtcNow
-    };
+        {
+            Id = id,
+            TenantId = tenantId,
+            CustomerId = customerId,
+            ChannelId = channelId,
+            ChannelType = ChannelTypes.Instagram,
+            InstagramThreadId = threadId,
+            CustomerName = "Shared Customer",
+            CustomerChannelHandle = "customer-1",
+            UnreadCount = unread,
+            LastMessagePreview = preview,
+            LastMessageAt = DateTimeOffset.UtcNow,
+            Status = ConversationStatuses.Open,
+            CreatedAt = DateTimeOffset.UtcNow,
+            UpdatedAt = DateTimeOffset.UtcNow
+        };
 
     private static Message Message(Guid id, Guid tenantId, Guid conversationId, string providerId) => new()
     {

@@ -33,9 +33,9 @@ public class ProductVariantSizeStockRepository : IProductVariantSizeStockReposit
         return await _context.ProductVariantSizeStocks
             .Include(s => s.ProductVariant)
             .ThenInclude(v => v.Product)
-            .FirstOrDefaultAsync(s => s.TenantId == tenantId 
-                && s.SizeLabel == sizeLabel 
-                && s.ProductVariant.Product.Name == productName 
+            .FirstOrDefaultAsync(s => s.TenantId == tenantId
+                && s.SizeLabel == sizeLabel
+                && s.ProductVariant.Product.Name == productName
                 && (s.ProductVariant.Color == variantLabel || s.ProductVariant.Sku == variantLabel || (string.IsNullOrWhiteSpace(s.ProductVariant.Color) && string.IsNullOrWhiteSpace(variantLabel))));
     }
 

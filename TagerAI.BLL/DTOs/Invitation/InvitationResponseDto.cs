@@ -15,4 +15,4 @@ namespace TagerAI.BLL.DTOs
 
     }
 }
-    
+

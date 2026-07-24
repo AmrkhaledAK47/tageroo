@@ -27,7 +27,7 @@ public static class IdentityServiceExtensions
         .AddRoles<IdentityRole<Guid>>()          //  needed since AddIdentityCore doesn't add roles
         .AddEntityFrameworkStores<AppDbContext>()
         .AddDefaultTokenProviders()
-        .AddSignInManager();                      
+        .AddSignInManager();
 
         return services;
     }

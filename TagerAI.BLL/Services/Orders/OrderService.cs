@@ -20,7 +20,7 @@ public class OrderService : IOrderService
     private readonly INotificationService _notificationService;
     private readonly ICSVOrderRepo _CSVOrderRepo;
 
-   
+
     public OrderService(IUnitOfWork unitOfWork, ICSVOrderRepo CSVOrderRepo, AppDbContext context, INotificationService notificationService)
     {
         _unitOfWork = unitOfWork;
@@ -28,8 +28,8 @@ public class OrderService : IOrderService
         _context = context;
         _notificationService = notificationService;
     }
-  
-    
+
+
 
     public async Task<GeneralResult<PaginatedList<OrderSummaryDto>>> GetOrdersAsync(
         Guid tenantId, string? status, string? dateFilter, string? search, int pageNumber, int pageSize)
@@ -378,5 +378,5 @@ public class OrderService : IOrderService
         return $"\"=\"\"{phone}\"\"\"";
     }
 
-    
+
 }

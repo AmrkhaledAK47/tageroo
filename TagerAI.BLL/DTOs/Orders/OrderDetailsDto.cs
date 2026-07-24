@@ -11,7 +11,7 @@ public class OrderDetailsDto
     public string? City { get; set; }
     public string? SpecialInstructions { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
-    
+
     public CustomerDto Customer { get; set; } = null!;
     public List<OrderItemDto> Items { get; set; } = new();
     public List<OrderStatusHistoryDto> StatusHistory { get; set; } = new();

@@ -15,8 +15,8 @@ public class ProductVariantConfiguration : IEntityTypeConfiguration<ProductVaria
     // Shared JSON options: snake_case keys, matching what was hand-serialized before.
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
-        PropertyNamingPolicy         = JsonNamingPolicy.SnakeCaseLower,
-        PropertyNameCaseInsensitive  = true
+        PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
+        PropertyNameCaseInsensitive = true
     };
 
     public void Configure(EntityTypeBuilder<ProductVariant> builder)
@@ -48,15 +48,15 @@ public class ProductVariantConfiguration : IEntityTypeConfiguration<ProductVaria
         // -----------------------------------------------------------------------
 
         var imagesConverter = new ValueConverter<List<VariantImage>, string>(
-            images  => JsonSerializer.Serialize(images, JsonOptions),
-            json    => JsonSerializer.Deserialize<List<VariantImage>>(json, JsonOptions) ?? new List<VariantImage>()
+            images => JsonSerializer.Serialize(images, JsonOptions),
+            json => JsonSerializer.Deserialize<List<VariantImage>>(json, JsonOptions) ?? new List<VariantImage>()
         );
 
         var imagesComparer = new ValueComparer<List<VariantImage>>(
-            (left, right) => JsonSerializer.Serialize(left,  JsonOptions)
+            (left, right) => JsonSerializer.Serialize(left, JsonOptions)
                           == JsonSerializer.Serialize(right, JsonOptions),
-            images  => JsonSerializer.Serialize(images, JsonOptions).GetHashCode(StringComparison.Ordinal),
-            images  => JsonSerializer.Deserialize<List<VariantImage>>(
+            images => JsonSerializer.Serialize(images, JsonOptions).GetHashCode(StringComparison.Ordinal),
+            images => JsonSerializer.Deserialize<List<VariantImage>>(
                            JsonSerializer.Serialize(images, JsonOptions), JsonOptions)
                        ?? new List<VariantImage>()
         );

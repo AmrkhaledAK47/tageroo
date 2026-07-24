@@ -126,18 +126,18 @@ namespace TagerAI.API.Controllers.Customer
         }
         [HttpPatch("{id:guid}")]
         public async Task<IActionResult> UpdateProfile(
-        Guid id,[FromBody] UpdateCustomerProfileDto dto)
-            {
-                var tenantId = User.GetTenantId();
-                if (tenantId == null)
-                    return Unauthorized(GeneralResult<bool>.Fail(
-                        Errors.Unauthorized("No tenant context", "NoTenantContext")));
+        Guid id, [FromBody] UpdateCustomerProfileDto dto)
+        {
+            var tenantId = User.GetTenantId();
+            if (tenantId == null)
+                return Unauthorized(GeneralResult<bool>.Fail(
+                    Errors.Unauthorized("No tenant context", "NoTenantContext")));
 
-                var result = await _customerService.UpdateProfileAsync(tenantId.Value, id, dto);
-                if (!result.Success)
-                    return NotFound(result);
+            var result = await _customerService.UpdateProfileAsync(tenantId.Value, id, dto);
+            if (!result.Success)
+                return NotFound(result);
 
-                return Ok(result);
+            return Ok(result);
         }
     }
 }

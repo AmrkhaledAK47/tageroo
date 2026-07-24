@@ -158,11 +158,11 @@ public static class ErrorCodes
     {
         public static class Upload
         {
-            public const string FileMissing          = "Media.Upload.FileMissing";
-            public const string FileTooLarge         = "Media.Upload.FileTooLarge";
-            public const string UnsupportedMimeType  = "Media.Upload.UnsupportedMimeType";
-            public const string AzureRequestFailed   = "Media.Upload.AzureRequestFailed";
-            public const string Unexpected           = "Media.Upload.Unexpected";
+            public const string FileMissing = "Media.Upload.FileMissing";
+            public const string FileTooLarge = "Media.Upload.FileTooLarge";
+            public const string UnsupportedMimeType = "Media.Upload.UnsupportedMimeType";
+            public const string AzureRequestFailed = "Media.Upload.AzureRequestFailed";
+            public const string Unexpected = "Media.Upload.Unexpected";
         }
     }
 

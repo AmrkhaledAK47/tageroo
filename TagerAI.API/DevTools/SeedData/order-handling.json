@@ -1,0 +1,9 @@
+{
+  "tenantId": "11111111-1111-1111-1111-111111111111",
+  "conversationId": "10000000-0000-0000-0000-000000000002",
+  "messages": [
+    { "role": "customer", "content": "Please send two blue shirts, size large." },
+    { "role": "merchant", "content": "Please confirm your delivery area." },
+    { "role": "customer", "content": "Nasr City, Cairo." }
+  ]
+}

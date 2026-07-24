@@ -20,7 +20,7 @@ public class ExceptionHandlingMiddleware
         RequestDelegate next,
         ILogger<ExceptionHandlingMiddleware> logger,
         IHostEnvironment environment,
-        IOptions<JsonOptions> jsonOptions   )
+        IOptions<JsonOptions> jsonOptions)
     {
         _next = next;
         _logger = logger;
@@ -55,7 +55,7 @@ public class ExceptionHandlingMiddleware
             await context.Response.WriteAsync(json);
         }
     }
-    
+
     private (int StatusCode, GeneralResult<bool> Result) BuildErrorResult(HttpContext context, Exception exception)
     {
         return exception switch
@@ -83,7 +83,7 @@ public class ExceptionHandlingMiddleware
             )
         };
     }
-  
+
 }
 
 public static class ExceptionHandlingMiddlewareExtensions

@@ -72,7 +72,7 @@ public class AuthController : ControllerBase
         return Ok(result);
     }
 
-   
+
 
     [HttpPost("logout")]
     [DisableRateLimiting]
@@ -83,6 +83,6 @@ public class AuthController : ControllerBase
         return Ok(result);
     }
 
-   
+
 
 }

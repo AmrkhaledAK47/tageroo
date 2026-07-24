@@ -20,5 +20,11 @@ public sealed class AiProviderOptions
 
     public string ApiKey { get; set; } = string.Empty;
 
+    /// <summary>
+    /// Maximum duration, in seconds, for an individual Azure OpenAI network operation.
+    /// The overall request can include multiple operations and remains cancellable by its caller.
+    /// </summary>
+    public int NetworkTimeoutSeconds { get; set; } = 300;
+
     public Dictionary<string, string> DeploymentNames { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 }

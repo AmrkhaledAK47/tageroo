@@ -6,13 +6,13 @@ using TagerAI.DAL.Data.Models.Invitation;
 
 namespace TagerAI.BLL
 {
-    public interface IInvitationsService 
+    public interface IInvitationsService
     {
         Task<InvitationResult> CreateInvitationAsync(Guid tenantId, Guid invitedByUserId, string email, string role);
 
         Task<List<Invitation>> GetAllInvitByTenantAsync(Guid tenantId, InvitationStatus? status = null);
         InvitationResponseDto MapToDto(Invitation i);
-       Task<AcceptInvitationResult> AcceptInvitationAsync(string rawToken, string password);
+        Task<AcceptInvitationResult> AcceptInvitationAsync(string rawToken, string password);
         //Task<List<AllUserInvitationsDTO>> GetAcceptedByEmailAndTenantAsync(string email);
 
         Task<InvitationResult> UpdateMemberRoleAsync(Guid tenantId, string email, string role);

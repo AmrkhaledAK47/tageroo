@@ -14,7 +14,7 @@ public class OrderDraftResponseDto
 
     public decimal CartTotal { get; set; }
     public bool IsValid { get; set; }
-    
+
     public List<OrderDraftItemResponseDto> Lines { get; set; } = new();
 }
 
@@ -28,7 +28,7 @@ public class OrderDraftItemResponseDto
     public string ProductName { get; set; } = string.Empty;
     public string VariantName { get; set; } = string.Empty;
     public string SizeName { get; set; } = string.Empty;
-    
+
     public decimal UnitPrice { get; set; }
     public decimal LineTotal { get; set; }
 

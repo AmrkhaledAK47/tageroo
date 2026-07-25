@@ -1,31 +1,21 @@
+using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
-using TagerAI.Common.Config;
-using TagerAI.AI.Prompts;
-using TagerAI.AI.Providers;
 using Polly;
 using Polly.CircuitBreaker;
+using TagerAI.AI.Agents;
+using TagerAI.AI.Caching;
+using TagerAI.AI.Prompts;
+using TagerAI.AI.Providers;
+using TagerAI.Common.Config;
 
 namespace TagerAI.AI.Extensions;
 
-/// <summary>
-/// DI registration helpers for the TagerAI.AI library.
-///
-/// IMPORTANT — this class is intentionally minimal for the scaffolding story (AI-SYS-00).
-/// The full <c>AddTagerAiServices()</c> extension that wires keyed <c>IChatClient</c>
-/// instances, all agents, tools, guardrails, and embeddings is built in AI-SYS-01.
-/// Add registrations here as each subsequent story lands — do not scatter
-/// <c>AddSingleton</c>/<c>AddScoped</c> calls across the API project.
-/// </summary>
 public static class AiServiceCollectionExtensions
 {
-    /// <summary>
-    /// Registers the core TagerAI AI services.
-    /// Call this from the API/AppHost's DI setup: <c>services.AddTagerAiServices();</c>
-    /// </summary>
     public static IServiceCollection AddTagerAiServices(
         this IServiceCollection services,
         IConfiguration configuration)
@@ -35,35 +25,35 @@ public static class AiServiceCollectionExtensions
             .ValidateOnStart();
         services.AddSingleton<IValidateOptions<AiProviderOptions>, AiProviderOptionsValidator>();
 
-        var startupCheckEnabled = configuration.GetValue(
-            $"{AiProviderOptions.SectionName}:StartupCheckEnabled",
-            defaultValue: true);
+        services.AddOptions<AiSessionCacheOptions>()
+            .Bind(configuration.GetSection(AiSessionCacheOptions.SectionName))
+            .Validate(
+                options => options.TimeToLiveMinutes is >= 1 and <= 1_440,
+                "AiSessionCache:TimeToLiveMinutes must be between 1 and 1440.")
+            .Validate(
+                options => !string.IsNullOrWhiteSpace(options.KeyPrefix),
+                "AiSessionCache:KeyPrefix is required.")
+            .ValidateOnStart();
 
-        // IPromptProvider is safe as Singleton — embedded resource content
-        // is immutable for the process lifetime and ResourcePromptProvider
-        // caches reads internally.
         services.AddSingleton<IPromptProvider, ResourcePromptProvider>();
-        
-        // Register the shared Azure AI Resilience Pipeline (Circuit Breaker)
-        services.AddSingleton<ResiliencePipeline>(sp =>
-        {
-            return new ResiliencePipelineBuilder()
+        services.AddSingleton<IAiSessionCache, DistributedAiSessionCache>();
+        services.TryAddSingleton<ITagerAiAgentToolProvider, EmptyAgentToolProvider>();
+
+        services.AddSingleton<ResiliencePipeline>(_ =>
+            new ResiliencePipelineBuilder()
                 .AddCircuitBreaker(new CircuitBreakerStrategyOptions
                 {
                     FailureRatio = 0.5,
                     MinimumThroughput = 10,
                     SamplingDuration = TimeSpan.FromSeconds(30),
                     BreakDuration = TimeSpan.FromSeconds(20),
-                    ShouldHandle = new PredicateBuilder().Handle<Exception>(ex => 
-                    {
-                        // Do not circuit-break on fatal configuration errors
-                        if (ex is System.ClientModel.ClientResultException cre && (cre.Status is 400 or 401 or 403 or 404))
-                            return false;
-                        return true;
-                    })
+                    ShouldHandle = new PredicateBuilder().Handle<Exception>(exception =>
+                        exception is not System.ClientModel.ClientResultException
+                        {
+                            Status: 400 or 401 or 403 or 404
+                        })
                 })
-                .Build();
-        });
+                .Build());
 
         services.AddSingleton<AzureOpenAiProviderFactory>();
 
@@ -73,12 +63,38 @@ public static class AiServiceCollectionExtensions
                 serviceProvider.GetRequiredService<AzureOpenAiProviderFactory>().CreateClient(agentKey));
         }
 
+
         // ── Future registrations added here per story ────────────────────────
         // AI-SYS-01: keyed IChatClient per agent, OrchestratorAgent, GuardrailService
         services.AddScoped<TagerAI.AI.Agents.IOrchestratorAgent, TagerAI.AI.Agents.OrchestratorAgent>();
+        services.AddKeyedSingleton<AIAgent>(AgentServiceKeys.Source(AgentNames.Orchestrator), (sp, _) =>
+        {
+            var proxy = new ScopedChatClientProxy<TagerAI.AI.Agents.IOrchestratorAgent>(sp, AgentNames.Orchestrator);
+            return proxy.AsAIAgent(
+                name: AgentNames.Orchestrator,
+                description: $"TagerAI {AgentNames.Orchestrator} agent",
+                loggerFactory: sp.GetService<Microsoft.Extensions.Logging.ILoggerFactory>(),
+                services: sp
+            ).AsBuilder()
+             .UseOpenTelemetry(sourceName: AiTelemetry.AgentSourceName, configure: t => t.EnableSensitiveData = false)
+             .Build(sp);
+        });
+
         // AI-SYS-02: OrderAgent, SearchActiveProductsTool
         services.AddScoped<TagerAI.AI.Tools.SearchActiveProductsTool>();
         services.AddScoped<TagerAI.AI.Agents.IOrderAgent, TagerAI.AI.Agents.OrderAgent>();
+        services.AddKeyedSingleton<AIAgent>(AgentServiceKeys.Source(AgentNames.Order), (sp, _) =>
+        {
+            var proxy = new ScopedChatClientProxy<TagerAI.AI.Agents.IOrderAgent>(sp, AgentNames.Order);
+            return proxy.AsAIAgent(
+                name: AgentNames.Order,
+                description: $"TagerAI {AgentNames.Order} agent",
+                loggerFactory: sp.GetService<Microsoft.Extensions.Logging.ILoggerFactory>(),
+                services: sp
+            ).AsBuilder()
+             .UseOpenTelemetry(sourceName: AiTelemetry.AgentSourceName, configure: t => t.EnableSensitiveData = false)
+             .Build(sp);
+        });
         // AI-SYS-03: CustomerReplyAgent
         // AI-SYS-04: IEmbeddingService, PgVectorEmbeddingService
         // AI-SYS-07: MerchantTasksAgent, GetCustomerHistoryTool
@@ -92,9 +108,9 @@ public static class AiServiceCollectionExtensions
     {
         public static readonly string[] All =
         [
-            "orchestrator",
-            "order-agent",
-            "customer-reply-agent",
+            AgentNames.Orchestrator,
+            AgentNames.Order,
+            AgentNames.CustomerReply,
             "merchant-tasks-agent",
             "memory-agent"
         ];

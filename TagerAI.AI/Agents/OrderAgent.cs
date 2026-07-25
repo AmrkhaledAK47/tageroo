@@ -7,13 +7,14 @@ using System.Linq;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Runtime.CompilerServices;
 using TagerAI.AI.Models.Responses;
 using TagerAI.AI.Prompts;
 using TagerAI.AI.Tools;
 
 namespace TagerAI.AI.Agents;
 
-public class OrderAgent : IOrderAgent
+public class OrderAgent : IOrderAgent, IChatClient
 {
     private readonly IChatClient _chatClient;
     private readonly IPromptProvider _promptProvider;
@@ -111,5 +112,47 @@ public class OrderAgent : IOrderAgent
             _logger.LogError(ex, "Error occurred during order extraction.");
             return new OrderExtractionResult();
         }
+    }
+
+    // IChatClient Implementation for DevUI Integration
+    public ChatClientMetadata Metadata => new ChatClientMetadata("OrderAgent");
+
+    public async Task<ChatResponse> GetResponseAsync(
+        IEnumerable<ChatMessage> chatMessages, 
+        ChatOptions? options = null, 
+        CancellationToken cancellationToken = default)
+    {
+        var result = await ExtractOrderAsync(chatMessages, cancellationToken);
+        
+        var jsonResult = JsonSerializer.Serialize(result, new JsonSerializerOptions { WriteIndented = true });
+        return new ChatResponse(new ChatMessage(ChatRole.Assistant, jsonResult));
+    }
+
+    public async IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
+        IEnumerable<ChatMessage> chatMessages, 
+        ChatOptions? options = null, 
+        [EnumeratorCancellation] CancellationToken cancellationToken = default)
+    {
+        var response = await GetResponseAsync(chatMessages, options, cancellationToken);
+        var text = response.Messages[^1].Text ?? string.Empty;
+        yield return new ChatResponseUpdate 
+        { 
+            Role = ChatRole.Assistant, 
+            Contents = new List<AIContent> { new TextContent(text) }
+        };
+    }
+
+    public void Dispose()
+    {
+        // Internal _chatClient is managed by DI
+    }
+
+    public object? GetService(Type serviceType, object? serviceKey = null)
+    {
+        if (serviceType == typeof(IChatClient))
+        {
+            return this;
+        }
+        return null;
     }
 }

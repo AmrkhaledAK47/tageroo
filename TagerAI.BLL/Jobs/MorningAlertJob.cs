@@ -51,7 +51,7 @@ namespace TagerAI.BLL.Jobs
 
             try
             {
-                
+
                 var tenants = await context.TenantMemberships
                     .IgnoreQueryFilters()
                     .Include(m => m.Tenant)
@@ -66,7 +66,7 @@ namespace TagerAI.BLL.Jobs
 
                 foreach (var membership in tenants)
                 {
-                    
+
                     using var tenantScope = _services.CreateScope();
                     var alertEmailService = tenantScope.ServiceProvider
                         .GetRequiredService<IAlertEmailService>();
@@ -75,7 +75,7 @@ namespace TagerAI.BLL.Jobs
 
                     try
                     {
-                       
+
                         using (currentTenantAccessor.UseTenant(
                             membership.TenantId, membership.UserId, membership.Role))
                         {

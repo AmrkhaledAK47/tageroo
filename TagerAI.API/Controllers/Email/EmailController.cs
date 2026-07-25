@@ -23,7 +23,7 @@ namespace TagerAI.API.Controllers.Email
         [ProducesResponseType(typeof(GeneralResult<bool>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(GeneralResult<bool>), StatusCodes.Status400BadRequest)]
         public async Task<IActionResult> ConfirmEmail(
-        [FromQuery] string userId,  
+        [FromQuery] string userId,
         [FromQuery] string token)
         {
             var result = await _authService.ConfirmEmailAsync(userId, token);
@@ -48,4 +48,4 @@ namespace TagerAI.API.Controllers.Email
         }
     }
 
-    }
+}

@@ -26,10 +26,10 @@ public class OrdersController : ControllerBase
     [HttpGet]
     [ProducesResponseType(typeof(GeneralResult<PaginatedList<OrderSummaryDto>>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetOrders(
-        [FromQuery] string? status, 
+        [FromQuery] string? status,
         [FromQuery] string? dateFilter,
         [FromQuery] string? search,
-        [FromQuery] int pageNumber = 1, 
+        [FromQuery] int pageNumber = 1,
         [FromQuery] int pageSize = 10)
     {
         var (tenantId, _, _) = ExtractClaims();
@@ -105,10 +105,10 @@ public class OrdersController : ControllerBase
         if (tenantId == null || userId == null) return Unauthorized();
 
         var result = await _orderStatusService.UpdateStatusAsync(
-            orderId, 
-            new UpdateOrderStatusDto { ToStatus = DAL.Data.Models.Orders.Enums.OrderStates.Cancelled, Note = "Order cancelled via DELETE mapping." }, 
-            tenantId.Value, 
-            userId.Value, 
+            orderId,
+            new UpdateOrderStatusDto { ToStatus = DAL.Data.Models.Orders.Enums.OrderStates.Cancelled, Note = "Order cancelled via DELETE mapping." },
+            tenantId.Value,
+            userId.Value,
             tenantRole ?? string.Empty);
 
         if (!result.Success)
@@ -183,7 +183,7 @@ public class OrdersController : ControllerBase
             DAL.Data.Models.Orders.Enums.OrderStates.Complete,
             DAL.Data.Models.Orders.Enums.OrderStates.Cancelled
         };
-        
+
         return Ok(GeneralResult<List<string>>.Ok(statuses));
     }
 

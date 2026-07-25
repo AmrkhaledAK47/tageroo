@@ -21,7 +21,7 @@ public class RegisterDTOValidator : AbstractValidator<RegisterRequestDto>
             .MinimumLength(2).MaximumLength(255);
 
         RuleFor(x => x.PhoneNumber)
-            .NotEmpty().WithMessage("Phone number is required.") 
+            .NotEmpty().WithMessage("Phone number is required.")
             .MaximumLength(20);
 
         RuleFor(x => x.StoreName)

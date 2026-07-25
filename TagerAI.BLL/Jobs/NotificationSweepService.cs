@@ -50,7 +50,7 @@ namespace TagerAI.BLL.Jobs
             using var scope = _scopeFactory.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
-           
+
             var rawConnStr = db.Database.GetConnectionString();
             var maskedConnStr = System.Text.RegularExpressions.Regex.Replace(
                 rawConnStr ?? "(null)",
@@ -94,12 +94,12 @@ namespace TagerAI.BLL.Jobs
                 pair.UserId);
                 if (stoppingToken.IsCancellationRequested) break;
 
-               
+
                 using var pairScope = _scopeFactory.CreateScope();
                 var notificationService = pairScope.ServiceProvider
                     .GetRequiredService<INotificationService>();
 
-                
+
                 var currentTenantAccessor = pairScope.ServiceProvider
                     .GetRequiredService<ICurrentTenantAccessor>();
 

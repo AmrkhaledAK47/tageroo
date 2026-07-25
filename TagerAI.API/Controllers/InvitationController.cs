@@ -89,7 +89,7 @@ namespace TagerAI.API.Controllers
 
 
 
-        [Authorize] 
+        [Authorize]
         [HttpPatch("update/role")]
         public async Task<IActionResult> UpdateMemberRole([FromBody] ManipulateInvitationDTO dto)
         {

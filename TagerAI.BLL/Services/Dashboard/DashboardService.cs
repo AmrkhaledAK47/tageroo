@@ -51,7 +51,7 @@ namespace TagerAI.BLL.Services.Dashboard
         private async Task<DashboardStatsDto> GetStatsInternalAsync(Guid tenantId)
         {
             var now = DateTimeOffset.UtcNow;
-        
+
             var todayStart = new DateTimeOffset(now.UtcDateTime.Date, TimeSpan.Zero);
             var yesterdayStart = todayStart.AddDays(-1);
             var thirtyDaysAgo = now.AddDays(-30);

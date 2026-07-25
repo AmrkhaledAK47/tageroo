@@ -113,7 +113,7 @@ public class ConversationsController : ControllerBase
         {
             return Forbid();
         }
-        
+
         try
         {
             var response = await _outboundMessageService.SendAsync(

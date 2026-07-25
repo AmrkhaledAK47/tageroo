@@ -12,7 +12,7 @@ namespace TagerAI.Common.DTOs.Customer
         public string? Email { get; set; }
         public string? City { get; set; }
         public int TotalOrders { get; set; }
-        public decimal LifetimeValue {  get; set;}
+        public decimal LifetimeValue { get; set; }
         public DateTimeOffset? LastActiveAt { get; set; }
         public string Status { get; set; } = string.Empty;
         public List<string> Tags { get; set; } = new();

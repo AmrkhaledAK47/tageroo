@@ -31,8 +31,8 @@ namespace TagerAI.BLL
         private readonly IUnitOfWork _unitOfWork;
 
 
-        public InvitationsService(IInvitationsRepository invitationRepo, IEmailService emailService, 
-            IMembershipRepository membershipRepository ,
+        public InvitationsService(IInvitationsRepository invitationRepo, IEmailService emailService,
+            IMembershipRepository membershipRepository,
             UserManager<ApplicationUser> userManager, ITenantService tenantService, IUnitOfWork unitOfWork)
         {
             _invitationRepo = invitationRepo;
@@ -44,9 +44,9 @@ namespace TagerAI.BLL
         }
 
 
-        public async  Task<InvitationResult> CreateInvitationAsync(Guid tenantId, Guid invitedByUserId, string email, string role)
+        public async Task<InvitationResult> CreateInvitationAsync(Guid tenantId, Guid invitedByUserId, string email, string role)
         {
-            
+
 
             // 1. Confirm inviter belongs to this tenant AND has permission to invite
             var getMembership = await _membershipRepository.GetActiveMembershipAsync(invitedByUserId, tenantId);
@@ -58,7 +58,7 @@ namespace TagerAI.BLL
                 return new InvitationResult { Success = false, Error = "Only the tenant owner can send invitations." };
 
 
-            if(role == null || (role != "agent" && role != "viewer"))
+            if (role == null || (role != "agent" && role != "viewer"))
                 return new InvitationResult { Success = false, Error = "Enter Valid Role" };
 
 
@@ -110,9 +110,9 @@ namespace TagerAI.BLL
 
             return new InvitationResult { Success = true, Messege = "Invitation is sent !" };
         }
-        
-        
-        
+
+
+
         private static (string rawToken, string tokenHash) GenerateToken()
         {
             var raw = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32))
@@ -131,7 +131,7 @@ namespace TagerAI.BLL
         {
             return await _invitationRepo.GetAllByTenantAsync(tenantId, status);
         }
-        public  InvitationResponseDto MapToDto(Invitation i) => new()
+        public InvitationResponseDto MapToDto(Invitation i) => new()
         {
             Id = i.Id,
             Email = i.Email,
@@ -188,7 +188,7 @@ namespace TagerAI.BLL
 
 
             var tokenHash = HashToken(rawToken);
-            var invitation = await _invitationRepo.GetByTokenHashAsync(tokenHash);  
+            var invitation = await _invitationRepo.GetByTokenHashAsync(tokenHash);
 
             if (invitation == null)
                 return new AcceptInvitationResult { Success = false, Error = "Invalid invitation link." };
@@ -214,7 +214,7 @@ namespace TagerAI.BLL
             }
             else
             {
-                
+
 
                 if (string.IsNullOrWhiteSpace(password) || password.Length < 8)
                     return new AcceptInvitationResult { Success = false, Error = "Password is required (min 8 characters).", UserIsExisted = UserIsExistedBefore };

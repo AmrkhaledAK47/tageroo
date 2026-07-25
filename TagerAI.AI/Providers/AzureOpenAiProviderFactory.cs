@@ -38,17 +38,27 @@ public sealed class AzureOpenAiProviderFactory
             throw new AzureOpenAiDeploymentNotConfiguredException(agentKey);
         }
 
-        // Azure.AI.OpenAI supplies the single retry layer for this client through
-        // its ClientModel pipeline. We wrap it with our shared Circuit Breaker via ResilientChatClient.
+        // Azure.AI.OpenAI supplies the single retry layer and the AI-specific
+        // network-operation timeout. The shared wrapper adds a circuit breaker.
+        var clientOptions = new AzureOpenAIClientOptions
+        {
+            NetworkTimeout = TimeSpan.FromSeconds(_options.NetworkTimeoutSeconds)
+        };
+
         var azureClient = new AzureOpenAIClient(
             new Uri(_options.Endpoint),
             new AzureKeyCredential(_options.ApiKey),
-            new AzureOpenAIClientOptions());
+            clientOptions);
 
         var innerClient = azureClient
             .GetChatClient(deploymentName)
             .AsIChatClient();
 
-        return new ResilientChatClient(innerClient, _pipeline);
+        return new ResilientChatClient(innerClient, _pipeline)
+            .AsBuilder()
+            .UseOpenTelemetry(
+                sourceName: AiTelemetry.ChatSourceName,
+                configure: telemetry => telemetry.EnableSensitiveData = false)
+            .Build();
     }
 }

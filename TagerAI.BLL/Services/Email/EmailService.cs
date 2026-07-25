@@ -116,7 +116,7 @@ namespace TagerAI.BLL.Services.Email
 
             await smtp.DisconnectAsync(true);
 
-           
+
         }
 
         //private readonly IConfiguration _configuration;
@@ -181,7 +181,7 @@ namespace TagerAI.BLL.Services.Email
 
         public async Task SendDashboardAlertAsync(string toEmail, string subject, string htmlBody)
         {
-           
+
             var message = BuildMessage(
                 toEmail: toEmail,
                 subject: subject,

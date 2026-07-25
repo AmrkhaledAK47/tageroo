@@ -31,7 +31,7 @@ public class RequireFeatureAttribute : Attribute, IAsyncActionFilter
     public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
     {
         var tenantId = context.HttpContext.User.GetTenantId();
-        
+
         // Retrieve standard JSON options to ensure consistent response formatting
         var jsonOptions = context.HttpContext.RequestServices.GetRequiredService<IOptions<JsonOptions>>().Value.JsonSerializerOptions;
 

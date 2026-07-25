@@ -246,7 +246,7 @@ public class OrderDraftService : IOrderDraftService
 
                 // Decrease stock safely
                 size.StockQuantity -= item.Quantity;
-                
+
                 if (ownerId.HasValue && size.StockQuantity <= variant.LowStockThreshold)
                 {
                     var notification = new Notification

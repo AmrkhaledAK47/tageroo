@@ -1,0 +1,9 @@
+{
+  "tenantId": "11111111-1111-1111-1111-111111111111",
+  "conversationId": "10000000-0000-0000-0000-000000000003",
+  "messages": [
+    { "role": "customer", "content": "When will my order arrive?" },
+    { "role": "merchant", "content": "Your order was dispatched this morning." },
+    { "role": "customer", "content": "Can you share the expected delivery day?" }
+  ]
+}

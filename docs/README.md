@@ -27,6 +27,7 @@ For the shared Azure developer environment, Aspire deployment, Azure DevOps setu
 | [**IMPLEMENTATION_STATUS.md**](./IMPLEMENTATION_STATUS.md) | You need to know exactly what stories are done, in progress, or pending — mapped to the implementation plan. |
 | [**API_REFERENCE.md**](./API_REFERENCE.md) | You're integrating with the API or adding endpoints. Covers auth, conventions, error format, and current endpoints. |
 | [**DEVELOPMENT.md**](./DEVELOPMENT.md) | You're setting up the project locally or need to run/test/deploy it. |
+| [**AI_SYS_03_AI_SYS_06_IMPLEMENTATION_PLAN.md**](./AI_SYS_03_AI_SYS_06_IMPLEMENTATION_PLAN.md) | You need the Aspire, Redis, Agent Framework, or DevUI implementation and validation contract. |
 | [**CONVENTIONS.md**](./CONVENTIONS.md) | You're writing code and need to match existing patterns (naming, DTOs, results, tenancy, error codes). |
 
 ## Authoritative Source Documents

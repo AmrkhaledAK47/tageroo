@@ -189,11 +189,11 @@ Every other story in this backlog — nothing compiles without this.
 Faster local iteration for every Sprint 1/2 story. Not a hard blocker for any user story, but strongly recommended before `US-2` (embeddings + pgvector) work starts.
 
 ##### ✅ Acceptance Criteria
-- [ ] `TagerAI.AppHost` (Aspire) project added, referencing API, a pgvector-enabled Postgres resource, and a Redis resource
-- [ ] `dotnet run` on the AppHost brings up API + Postgres + Redis + Aspire dashboard in one command
-- [ ] Connection strings/service discovery flow from Aspire into local config — no hardcoded local ports left over from the pre-Aspire setup
-- [ ] README updated with Aspire-based local dev instructions
-- [ ] Aspire dashboard confirmed to show at least one end-to-end trace spanning API → `TagerAI.AI` provider call (smoke test, not just "it launched")
+- [x] `TagerAI.AppHost` (Aspire) project added, referencing API, a pgvector-enabled Postgres resource, and a Redis resource
+- [x] `dotnet run` on the AppHost brings up API + Postgres + Redis + Aspire dashboard in one command
+- [x] Connection strings/service discovery flow from Aspire into local config — no hardcoded local ports left over from the pre-Aspire setup
+- [x] README updated with Aspire-based local dev instructions
+- [x] Aspire dashboard confirmed to show at least one end-to-end trace spanning API → `TagerAI.AI` provider call (smoke test, not just "it launched")
 
 ---
 
@@ -272,10 +272,10 @@ Faster local iteration for every Sprint 1/2 story. Not a hard blocker for any us
 Faster prompt iteration for `US-1`/`US-2`/`US-3`. Not required for any story's Definition of Done, but strongly recommended before prompt-tuning work starts.
 
 ##### ✅ Acceptance Criteria
-- [ ] DevUI runs locally against `OrchestratorAgent`, `OrderAgent`, and `CustomerReplyAgent` with real or seeded conversation context
-- [ ] DevUI is excluded from every deployed environment — gated behind a launch profile / environment check, not just "we won't deploy it"
-- [ ] Team can replay a saved conversation transcript through DevUI and see per-agent latency and tool-call detail without hitting the live Instagram webhook
-- [ ] README onboarding note added: how to launch DevUI alongside the Aspire AppHost
+- [x] DevUI runs locally against `OrchestratorAgent`, `OrderAgent`, and `CustomerReplyAgent` with real or seeded conversation context
+- [x] DevUI is excluded from every deployed environment — gated behind a launch profile / environment check, not just "we won't deploy it"
+- [x] Team can replay a saved conversation transcript through DevUI and see per-agent latency and tool-call detail without hitting the live Instagram webhook
+- [x] README onboarding note added: how to launch DevUI alongside the Aspire AppHost
 
 ---
 

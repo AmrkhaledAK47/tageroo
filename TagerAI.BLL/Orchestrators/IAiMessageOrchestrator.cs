@@ -17,5 +17,6 @@ public interface IAiMessageOrchestrator
 {
     // TODO (AI-SYS-01): add HandleIncomingMessageAsync(Guid tenantId, Guid conversationId,
     //                   Guid messageId, CancellationToken ct) once the agent interfaces exist.
-    Task<IntentClassificationResult> HandleIncomingMessageAsync(string customerMessage, CancellationToken ct = default);
+    Task<object> HandleIncomingMessageAsync(System.Collections.Generic.IEnumerable<string> conversationMessages, CancellationToken ct = default);
+    Task<IntentClassificationResult> ClassifyMessageAsync(string customerMessage, CancellationToken ct = default);
 }

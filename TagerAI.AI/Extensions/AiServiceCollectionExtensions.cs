@@ -77,6 +77,8 @@ public static class AiServiceCollectionExtensions
         // AI-SYS-01: keyed IChatClient per agent, OrchestratorAgent, GuardrailService
         services.AddScoped<TagerAI.AI.Agents.IOrchestratorAgent, TagerAI.AI.Agents.OrchestratorAgent>();
         // AI-SYS-02: OrderAgent, SearchActiveProductsTool
+        services.AddScoped<TagerAI.AI.Tools.SearchActiveProductsTool>();
+        services.AddScoped<TagerAI.AI.Agents.IOrderAgent, TagerAI.AI.Agents.OrderAgent>();
         // AI-SYS-03: CustomerReplyAgent
         // AI-SYS-04: IEmbeddingService, PgVectorEmbeddingService
         // AI-SYS-07: MerchantTasksAgent, GetCustomerHistoryTool

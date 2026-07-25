@@ -36,7 +36,25 @@ public class AiTestController : ControllerBase
             return BadRequest("Customer message cannot be empty.");
         }
 
-        var result = await _orchestrator.HandleIncomingMessageAsync(request.Message, ct);
+        var result = await _orchestrator.ClassifyMessageAsync(request.Message, ct);
+        
+        return Ok(result);
+    }
+
+    /// <summary>
+    /// Validates the US-2 Order Extraction flow.
+    /// Expects a JSON payload with an array of customer messages.
+    /// POST /api/ai/test-order-extraction
+    /// </summary>
+    [HttpPost("test-order-extraction")]
+    public async Task<IActionResult> TestOrderExtraction([FromBody] TestOrderExtractionRequest request, CancellationToken ct)
+    {
+        if (request.Messages == null || request.Messages.Count == 0)
+        {
+            return BadRequest("Customer messages cannot be empty.");
+        }
+
+        var result = await _orchestrator.HandleIncomingMessageAsync(request.Messages, ct);
         
         return Ok(result);
     }
@@ -45,4 +63,9 @@ public class AiTestController : ControllerBase
 public class TestIntentRequest
 {
     public string Message { get; set; } = string.Empty;
+}
+
+public class TestOrderExtractionRequest
+{
+    public System.Collections.Generic.List<string> Messages { get; set; } = new();
 }

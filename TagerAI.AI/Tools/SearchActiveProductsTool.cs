@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -6,6 +7,7 @@ using System.Linq;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using TagerAI.Common.Config;
 using TagerAI.Common.Tenancy;
 using TagerAI.DAL.UnitOfWork;
 
@@ -15,39 +17,58 @@ public class SearchActiveProductsTool
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly ICurrentTenantAccessor _currentTenantAccessor;
+    private readonly AiToolsOptions _options;
     private readonly ILogger<SearchActiveProductsTool> _logger;
 
     public SearchActiveProductsTool(
         IUnitOfWork unitOfWork,
         ICurrentTenantAccessor currentTenantAccessor,
+        IOptions<AiToolsOptions> options,
         ILogger<SearchActiveProductsTool> logger)
     {
         _unitOfWork = unitOfWork;
         _currentTenantAccessor = currentTenantAccessor;
+        _options = options.Value;
         _logger = logger;
     }
 
-    [Description("Search active products by name or criteria.")]
-    public async Task<string> SearchActiveProductsAsync(string query, CancellationToken ct = default)
+    [Description("Search active products by query, with optional exact size and color filters.")]
+    public async Task<string> SearchActiveProductsAsync(
+        [Description("Fuzzy search term for product name or description.")] string query,
+        [Description("Optional exact size label filter (e.g. L, XL, 42).")] string? size = null,
+        [Description("Optional exact color filter (e.g. White, Black, Grey).")] string? color = null,
+        CancellationToken ct = default)
     {
-        _logger.LogInformation("SearchActiveProductsTool called with query: {Query}", query);
+        _logger.LogInformation("SearchActiveProductsTool called with query: {Query}, size: {Size}, color: {Color}", query, size, color);
 
         var tenantId = _currentTenantAccessor.TenantId;
         if (!tenantId.HasValue)
         {
-            // For development/test endpoint which runs anonymously, try to resolve a tenant.
-            using (_currentTenantAccessor.SuppressTenantFilter())
+            if (_options.AllowDevTenantFallback)
             {
-                var tenants = await _unitOfWork.Tenants.GetAllAsync(ct);
-                var targetTenantId = TagerAI.DAL.Data.SeedData.SeedIds.Id("tenant-b");
-                if (tenants.Any(t => t.Id == targetTenantId))
+                // For local dev/test environment without explicit tenant header, fallback to seeded tenant.
+                using (_currentTenantAccessor.SuppressTenantFilter())
                 {
-                    tenantId = targetTenantId;
+                    var tenants = await _unitOfWork.Tenants.GetAllAsync(ct);
+                    //var targetTenantId = TagerAI.DAL.Data.SeedData.SeedIds.Id("tenant-b");
+                    //if (tenants.Any(t => t.Id == targetTenantId))
+                    //{
+                    //    tenantId = targetTenantId;
+                    //}
+                    //else
+                    //{
+                        Guid tenantGuid = Guid.Parse("8fbc1a2a-9e19-4fae-62e9-189bb3c28326");
+
+                        tenantId = tenants
+                            .FirstOrDefault(t => t.Id == tenantGuid)
+                            ?.Id;
+                    //}
                 }
-                else
-                {
-                    tenantId = tenants.FirstOrDefault()?.Id;
-                }
+            }
+            else
+            {
+                _logger.LogError("Tenant context is missing and AllowDevTenantFallback is disabled.");
+                throw new InvalidOperationException("Tenant context is required for SearchActiveProductsTool when dev fallback is disabled.");
             }
         }
 
@@ -60,14 +81,15 @@ public class SearchActiveProductsTool
         using var scope = _currentTenantAccessor.UseTenant(tenantId.Value);
         var products = await _unitOfWork.Products.GetActiveCatalogForTenantAsync(tenantId.Value);
 
-        if (string.IsNullOrWhiteSpace(query))
-        {
-            return "[]";
-        }
+        var trimmedQuery = query?.Trim() ?? string.Empty;
+        var trimmedSize = size?.Trim();
+        var trimmedColor = color?.Trim();
 
-        var searchTerms = query.Split(new[] { ' ', ',', '-', '_' }, StringSplitOptions.RemoveEmptyEntries)
-            .Select(t => t.Trim().ToLower())
-            .ToList();
+        var searchTerms = string.IsNullOrWhiteSpace(trimmedQuery)
+            ? Array.Empty<string>()
+            : trimmedQuery.Split(new[] { ' ', ',', '-', '_' }, StringSplitOptions.RemoveEmptyEntries)
+                .Select(t => t.Trim().ToLower())
+                .ToArray();
 
         var matches = new List<SearchProductResult>();
 
@@ -75,45 +97,69 @@ public class SearchActiveProductsTool
         {
             foreach (var variant in product.Variants)
             {
+                // Exact case-insensitive color filter check (if provided)
+                if (!string.IsNullOrWhiteSpace(trimmedColor))
+                {
+                    if (string.IsNullOrWhiteSpace(variant.Color) ||
+                        !variant.Color.Equals(trimmedColor, StringComparison.OrdinalIgnoreCase))
+                    {
+                        continue;
+                    }
+                }
+
                 foreach (var stock in variant.SizeStocks)
                 {
-                    bool allTermsMatch = true;
-                    
-                    var productText = (product.Name + " " + (product.Description ?? string.Empty)).ToLower();
-                    var variantText = ((variant.Color ?? string.Empty) + " " + (variant.Sku ?? string.Empty) + " " + (variant.Description ?? string.Empty)).ToLower();
-                    var stockText = stock.SizeLabel.ToLower();
-
-                    var combinedText = $"{productText} {variantText} {stockText}";
-
-                    foreach (var term in searchTerms)
+                    // Exact case-insensitive size filter check (if provided)
+                    if (!string.IsNullOrWhiteSpace(trimmedSize))
                     {
-                        if (!combinedText.Contains(term))
+                        if (string.IsNullOrWhiteSpace(stock.SizeLabel) ||
+                            !stock.SizeLabel.Equals(trimmedSize, StringComparison.OrdinalIgnoreCase))
                         {
-                            allTermsMatch = false;
-                            break;
+                            continue;
                         }
                     }
 
-                    if (allTermsMatch)
+                    // General fuzzy search terms check
+                    if (searchTerms.Length > 0)
                     {
-                        matches.Add(new SearchProductResult
+                        var productText = (product.Name + " " + (product.Description ?? string.Empty)).ToLower();
+                        var variantText = ((variant.Color ?? string.Empty) + " " + (variant.Sku ?? string.Empty) + " " + (variant.Description ?? string.Empty)).ToLower();
+                        var stockText = stock.SizeLabel.ToLower();
+                        var combinedText = $"{productText} {variantText} {stockText}";
+
+                        bool allTermsMatch = true;
+                        foreach (var term in searchTerms)
                         {
-                            ProductId = product.Id,
-                            ProductName = product.Name,
-                            ProductVariantId = variant.Id,
-                            Color = variant.Color,
-                            Sku = variant.Sku,
-                            SizeStockId = stock.Id,
-                            Size = stock.SizeLabel,
-                            StockQuantity = stock.StockQuantity
-                        });
+                            if (!combinedText.Contains(term))
+                            {
+                                allTermsMatch = false;
+                                break;
+                            }
+                        }
+
+                        if (!allTermsMatch)
+                        {
+                            continue;
+                        }
                     }
+
+                    matches.Add(new SearchProductResult
+                    {
+                        ProductId = product.Id,
+                        ProductName = product.Name,
+                        ProductVariantId = variant.Id,
+                        Color = variant.Color,
+                        Sku = variant.Sku,
+                        SizeStockId = stock.Id,
+                        Size = stock.SizeLabel,
+                        StockQuantity = stock.StockQuantity
+                    });
                 }
             }
         }
 
-        var options = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
-        return JsonSerializer.Serialize(matches, options);
+        var jsonOptions = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+        return JsonSerializer.Serialize(matches, jsonOptions);
     }
 
     private class SearchProductResult

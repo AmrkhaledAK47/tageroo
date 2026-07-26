@@ -76,11 +76,19 @@ public class OrderAgent : IOrderAgent, IChatClient
                     {
                         if (call.Name == "search_active_products")
                         {
-                            var arg = call.Arguments != null && call.Arguments.TryGetValue("query", out var queryObj) 
+                            var queryArg = call.Arguments != null && call.Arguments.TryGetValue("query", out var queryObj) 
                                 ? (queryObj?.ToString() ?? string.Empty) 
                                 : string.Empty;
 
-                            var toolResult = await _searchActiveProductsTool.SearchActiveProductsAsync(arg, ct);
+                            var sizeArg = call.Arguments != null && call.Arguments.TryGetValue("size", out var sizeObj) 
+                                ? sizeObj?.ToString() 
+                                : null;
+
+                            var colorArg = call.Arguments != null && call.Arguments.TryGetValue("color", out var colorObj) 
+                                ? colorObj?.ToString() 
+                                : null;
+
+                            var toolResult = await _searchActiveProductsTool.SearchActiveProductsAsync(queryArg, sizeArg, colorArg, ct);
                             resultContents.Add(new FunctionResultContent(call.CallId, toolResult));
                         }
                     }
@@ -124,7 +132,11 @@ public class OrderAgent : IOrderAgent, IChatClient
     {
         var result = await ExtractOrderAsync(chatMessages, cancellationToken);
         
-        var jsonResult = JsonSerializer.Serialize(result, new JsonSerializerOptions { WriteIndented = true });
+        var jsonResult = JsonSerializer.Serialize(result, new JsonSerializerOptions 
+        { 
+            WriteIndented = true,
+            Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+        });
         return new ChatResponse(new ChatMessage(ChatRole.Assistant, jsonResult));
     }
 

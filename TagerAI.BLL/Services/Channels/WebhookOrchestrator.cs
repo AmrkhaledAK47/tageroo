@@ -3,6 +3,7 @@ using TagerAI.BLL.DTOs.Channels;
 using TagerAI.BLL.Services.Channels.Exceptions;
 using TagerAI.BLL.Services.Channels.Interfaces;
 using TagerAI.Common.Tenancy;
+using TagerAI.BLL.Orchestrators;
 using TagerAI.DAL.UnitOfWork;
 
 namespace TagerAI.BLL.Services.Channels;
@@ -16,6 +17,7 @@ public class WebhookOrchestrator : IWebhookOrchestrator
     private readonly IInboxHubService _inboxHubService;
     private readonly ILogger<WebhookOrchestrator> _logger;
     private readonly ICurrentTenantAccessor _currentTenantAccessor;
+    private readonly IAiMessageOrchestrator _aiMessageOrchestrator;
     public WebhookOrchestrator(
         IUnitOfWork unitOfWork,
         ICustomerResolver customerResolver,
@@ -23,6 +25,7 @@ public class WebhookOrchestrator : IWebhookOrchestrator
         IMessageService messageService,
         IInboxHubService inboxHubService,
         ICurrentTenantAccessor currentTenantAccessor,
+        IAiMessageOrchestrator aiMessageOrchestrator,
         ILogger<WebhookOrchestrator> logger)
     {
         _unitOfWork = unitOfWork;
@@ -31,6 +34,7 @@ public class WebhookOrchestrator : IWebhookOrchestrator
         _messageService = messageService;
         _inboxHubService = inboxHubService;
         _currentTenantAccessor = currentTenantAccessor;
+        _aiMessageOrchestrator = aiMessageOrchestrator;
         _logger = logger;
     }
 
@@ -85,6 +89,20 @@ public class WebhookOrchestrator : IWebhookOrchestrator
             _logger.LogWarning(
                 exception,
                 "Failed to push inbox notification for tenant {TenantId}, conversation {ConversationId}, message {MessageId}",
+                tenantId,
+                conversation.Id,
+                message.Id);
+        }
+
+        try
+        {
+            await _aiMessageOrchestrator.HandleIncomingMessageAsync(tenantId, conversation.Id, message.Id, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception exception)
+        {
+            _logger.LogError(
+                exception,
+                "Failed to process AI message orchestrator for tenant {TenantId}, conversation {ConversationId}, message {MessageId}",
                 tenantId,
                 conversation.Id,
                 message.Id);

@@ -14,6 +14,7 @@ using TagerAI.DAL.Repositories.Notifications;
 using TagerAI.DAL.Repositories.RefreshTokenRepository;
 using TagerAI.DAL.UnitOfWork;
 using TagerAI.DAL.Repositories.CSVOrderRep;
+using TagerAI.DAL.Repositories.Orders;
 
 namespace TagerAI.DAL.ServiceExtension;
 
@@ -46,6 +47,9 @@ public static class ServiceExtension
         services.AddScoped<ICustomerRepository, CustomerRepository>();
         services.AddScoped<ICustomerChannelRepository, CustomerChannelRepository>();
         services.AddScoped<ICustomerRepository, CustomerRepository>();
+        services.AddScoped<IOrderRepository, OrderRepository>();
+        services.AddScoped<IOrderDraftRepository, OrderDraftRepository>();
+        services.AddScoped<IOrderStatusHistoryRepository, OrderStatusHistoryRepository>();
         services.AddScoped<ICSVOrderRepo, CSVOrderRepo>();
         services.AddScoped<IFeatureFlagRepository, FeatureFlagRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork.UnitOfWork>();

@@ -29,15 +29,15 @@ public class OrchestratorAgent : IOrchestratorAgent, IChatClient
         _logger = logger;
     }
 
-    public async Task<IntentClassificationResult> ClassifyMessageAsync(string customerMessage, CancellationToken ct = default)
+    public async Task<IntentClassificationResult> ClassifyMessageAsync(IEnumerable<ChatMessage> chatMessages, CancellationToken ct = default)
     {
         var systemPrompt = await _promptProvider.GetPromptAsync("orchestrator", ct);
 
         var messages = new List<ChatMessage>
         {
-            new ChatMessage(ChatRole.System, systemPrompt),
-            new ChatMessage(ChatRole.User, customerMessage)
+            new ChatMessage(ChatRole.System, systemPrompt)
         };
+        messages.AddRange(chatMessages);
 
         var options = new ChatOptions
         {
@@ -59,6 +59,9 @@ public class OrchestratorAgent : IOrchestratorAgent, IChatClient
         }
     }
 
+    public Task<IntentClassificationResult> ClassifyMessageAsync(string customerMessage, CancellationToken ct = default) =>
+        ClassifyMessageAsync(new[] { new ChatMessage(ChatRole.User, customerMessage) }, ct);
+
     // IChatClient Implementation for DevUI Integration
     public ChatClientMetadata Metadata => new ChatClientMetadata("OrchestratorAgent");
 
@@ -67,8 +70,7 @@ public class OrchestratorAgent : IOrchestratorAgent, IChatClient
         ChatOptions? options = null, 
         CancellationToken cancellationToken = default)
     {
-        var lastUserMsg = chatMessages.LastOrDefault(m => m.Role == ChatRole.User)?.Text ?? string.Empty;
-        var result = await ClassifyMessageAsync(lastUserMsg, cancellationToken);
+        var result = await ClassifyMessageAsync(chatMessages, cancellationToken);
         
         var jsonResult = JsonSerializer.Serialize(result, new JsonSerializerOptions { WriteIndented = true });
         return new ChatResponse(new ChatMessage(ChatRole.Assistant, jsonResult));

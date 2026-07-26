@@ -22,16 +22,18 @@ public interface IOutboundMessageService
         Guid tenantId,
         Guid conversationId,
         SendMessageRequest request,
-        Guid agentId,
+        Guid? agentId,
+        string senderType = TagerAI.DAL.Data.Models.Messaging.Enums.MessageSenderTypes.Agent,
         CancellationToken cancellationToken = default);
 
     Task<SendMessageResponse> SendAsync(
         Guid tenantId,
         Guid conversationId,
         string content,
-        Guid agentId,
+        Guid? agentId,
         Guid clientMessageId,
+        string senderType = TagerAI.DAL.Data.Models.Messaging.Enums.MessageSenderTypes.Agent,
         CancellationToken cancellationToken = default);
 
-    Task<SendMessageResponse> RetryAsync(Guid tenantId, Guid messageId, Guid agentId, CancellationToken cancellationToken = default);
+    Task<SendMessageResponse> RetryAsync(Guid tenantId, Guid messageId, Guid? agentId, CancellationToken cancellationToken = default);
 }

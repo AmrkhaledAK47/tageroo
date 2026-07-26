@@ -86,6 +86,38 @@ public sealed class DistributedAiSessionCache : IAiSessionCache
         CancellationToken cancellationToken = default) =>
         _cache.RemoveAsync(BuildKey(tenantId, conversationId), cancellationToken);
 
+    /// <inheritdoc/>
+    public async Task<AiSessionSnapshot?> AppendMessageAsync(
+        Guid tenantId,
+        Guid conversationId,
+        AiSessionMessage message,
+        int maxMessages = 15,
+        CancellationToken cancellationToken = default)
+    {
+        var snapshot = await GetAsync(tenantId, conversationId, cancellationToken).ConfigureAwait(false);
+        if (snapshot is null)
+        {
+            return null;
+        }
+
+        // Append and trim inline — no distributed lock needed at this scale; the
+        // AiMessageOrchestrator processes one message per conversationId at a time.
+        var allMessages = snapshot.Messages.Append(message).ToList();
+        if (allMessages.Count > maxMessages)
+        {
+            allMessages = allMessages.GetRange(allMessages.Count - maxMessages, maxMessages);
+        }
+
+        var updated = snapshot with
+        {
+            Messages = allMessages,
+            UpdatedAt = DateTimeOffset.UtcNow
+        };
+
+        await SetAsync(updated, cancellationToken).ConfigureAwait(false);
+        return updated;
+    }
+
     private string BuildKey(Guid tenantId, Guid conversationId) =>
         $"{_options.KeyPrefix}{tenantId:N}:{conversationId:N}";
 }

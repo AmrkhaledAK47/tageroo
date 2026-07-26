@@ -8,6 +8,7 @@ using Polly;
 using Polly.CircuitBreaker;
 using TagerAI.AI.Agents;
 using TagerAI.AI.Caching;
+using TagerAI.AI.Guardrails;
 using TagerAI.AI.Prompts;
 using TagerAI.AI.Providers;
 using TagerAI.Common.Config;
@@ -35,9 +36,23 @@ public static class AiServiceCollectionExtensions
                 "AiSessionCache:KeyPrefix is required.")
             .ValidateOnStart();
 
+        services.AddOptions<AiToolsOptions>()
+            .Bind(configuration.GetSection(AiToolsOptions.SectionName));
+
+        services.AddOptions<GuardrailOptions>()
+            .Bind(configuration.GetSection(GuardrailOptions.SectionName));
+
         services.AddSingleton<IPromptProvider, ResourcePromptProvider>();
         services.AddSingleton<IAiSessionCache, DistributedAiSessionCache>();
         services.TryAddSingleton<ITagerAiAgentToolProvider, EmptyAgentToolProvider>();
+
+        // ── Deterministic Guardrail Layer ──────────────────────────────────────
+        services.AddScoped<IGuardrailService, GuardrailService>();
+
+        // ── Shared Redis session & context provider (Singleton — session-agnostic instance) ──
+        // Single provider manages customer context framing + dialogue history in one Redis call.
+        // Reads per-session identity from AsyncLocal SessionContext set by AiMessageOrchestrator before RunAsync.
+        services.AddSingleton<TagerAiSessionContextProvider>();
 
         services.AddSingleton<ResiliencePipeline>(_ =>
             new ResiliencePipelineBuilder()
@@ -64,15 +79,23 @@ public static class AiServiceCollectionExtensions
         }
 
 
-        // ── Future registrations added here per story ────────────────────────
-        // AI-SYS-01: keyed IChatClient per agent, OrchestratorAgent, GuardrailService
+        // ── Live Agents Registrations ──────────────────────────────────────────
+        // AI-SYS-01: OrchestratorAgent
         services.AddScoped<TagerAI.AI.Agents.IOrchestratorAgent, TagerAI.AI.Agents.OrchestratorAgent>();
         services.AddKeyedSingleton<AIAgent>(AgentServiceKeys.Source(AgentNames.Orchestrator), (sp, _) =>
         {
             var proxy = new ScopedChatClientProxy<TagerAI.AI.Agents.IOrchestratorAgent>(sp, AgentNames.Orchestrator);
+            var sessionProvider = sp.GetRequiredService<TagerAiSessionContextProvider>();
+
+            var options = new ChatClientAgentOptions
+            {
+                Name = AgentNames.Orchestrator,
+                Description = $"TagerAI {AgentNames.Orchestrator} agent",
+                AIContextProviders = [sessionProvider]
+            };
+
             return proxy.AsAIAgent(
-                name: AgentNames.Orchestrator,
-                description: $"TagerAI {AgentNames.Orchestrator} agent",
+                options: options,
                 loggerFactory: sp.GetService<Microsoft.Extensions.Logging.ILoggerFactory>(),
                 services: sp
             ).AsBuilder()
@@ -86,16 +109,47 @@ public static class AiServiceCollectionExtensions
         services.AddKeyedSingleton<AIAgent>(AgentServiceKeys.Source(AgentNames.Order), (sp, _) =>
         {
             var proxy = new ScopedChatClientProxy<TagerAI.AI.Agents.IOrderAgent>(sp, AgentNames.Order);
+            var sessionProvider = sp.GetRequiredService<TagerAiSessionContextProvider>();
+
+            var options = new ChatClientAgentOptions
+            {
+                Name = AgentNames.Order,
+                Description = $"TagerAI {AgentNames.Order} agent",
+                AIContextProviders = [sessionProvider]
+            };
+
             return proxy.AsAIAgent(
-                name: AgentNames.Order,
-                description: $"TagerAI {AgentNames.Order} agent",
+                options: options,
                 loggerFactory: sp.GetService<Microsoft.Extensions.Logging.ILoggerFactory>(),
                 services: sp
             ).AsBuilder()
              .UseOpenTelemetry(sourceName: AiTelemetry.AgentSourceName, configure: t => t.EnableSensitiveData = false)
              .Build(sp);
         });
+
         // AI-SYS-03: CustomerReplyAgent
+        services.AddScoped<TagerAI.AI.Agents.ICustomerReplyAgent, TagerAI.AI.Agents.CustomerReplyAgent>();
+        services.AddKeyedSingleton<AIAgent>(AgentServiceKeys.Source(AgentNames.CustomerReply), (sp, _) =>
+        {
+            var proxy = new ScopedChatClientProxy<TagerAI.AI.Agents.ICustomerReplyAgent>(sp, AgentNames.CustomerReply);
+            var sessionProvider = sp.GetRequiredService<TagerAiSessionContextProvider>();
+
+            var options = new ChatClientAgentOptions
+            {
+                Name = AgentNames.CustomerReply,
+                Description = $"TagerAI {AgentNames.CustomerReply} agent",
+                AIContextProviders = [sessionProvider]
+            };
+
+            return proxy.AsAIAgent(
+                options: options,
+                loggerFactory: sp.GetService<Microsoft.Extensions.Logging.ILoggerFactory>(),
+                services: sp
+            ).AsBuilder()
+             .UseOpenTelemetry(sourceName: AiTelemetry.AgentSourceName, configure: t => t.EnableSensitiveData = false)
+             .Build(sp);
+        });
+
         // AI-SYS-04: IEmbeddingService, PgVectorEmbeddingService
         // AI-SYS-07: MerchantTasksAgent, GetCustomerHistoryTool
         // AI-SYS-08: MemoryAgent, GetConversationMessagesTool

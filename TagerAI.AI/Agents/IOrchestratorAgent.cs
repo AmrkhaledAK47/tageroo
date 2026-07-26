@@ -5,5 +5,6 @@ namespace TagerAI.AI.Agents;
 
 public interface IOrchestratorAgent : IChatClient
 {
+    Task<IntentClassificationResult> ClassifyMessageAsync(IEnumerable<ChatMessage> chatMessages, CancellationToken ct = default);
     Task<IntentClassificationResult> ClassifyMessageAsync(string customerMessage, CancellationToken ct = default);
 }

@@ -51,7 +51,8 @@ public sealed class OutboundMessageService : IOutboundMessageService
         Guid tenantId,
         Guid conversationId,
         SendMessageRequest request,
-        Guid agentId,
+        Guid? agentId,
+        string senderType = MessageSenderTypes.Agent,
         CancellationToken cancellationToken = default)
     {
         var existing = await _unitOfWork.Messages.GetByClientMessageIdAsync(
@@ -87,11 +88,11 @@ public sealed class OutboundMessageService : IOutboundMessageService
             TenantId = tenantId,
             ConversationId = conversationId,
             ClientMessageId = request.ClientMessageId,
-            SenderType = MessageSenderTypes.Agent,
+            SenderType = senderType,
             SenderId = agentId,
             Content = content,
             ContentType = ResolveContentType(content, snapshots.Count),
-            AiGenerated = false,
+            AiGenerated = senderType == MessageSenderTypes.Ai,
             DeliveryStatus = MessageDeliveryStatuses.Pending,
             CreatedAt = DateTimeOffset.UtcNow,
             ProductAttachments = snapshots.ToList(),
@@ -115,20 +116,22 @@ public sealed class OutboundMessageService : IOutboundMessageService
         Guid tenantId,
         Guid conversationId,
         string content,
-        Guid agentId,
+        Guid? agentId,
         Guid clientMessageId,
+        string senderType = MessageSenderTypes.Agent,
         CancellationToken cancellationToken = default) =>
         SendAsync(
             tenantId,
             conversationId,
             new SendMessageRequest { ClientMessageId = clientMessageId, Content = content },
             agentId,
+            senderType,
             cancellationToken);
 
     public async Task<SendMessageResponse> RetryAsync(
         Guid tenantId,
         Guid messageId,
-        Guid agentId,
+        Guid? agentId,
         CancellationToken cancellationToken = default)
     {
         var message = await _unitOfWork.Messages.GetByIdAsync(tenantId, messageId, cancellationToken);

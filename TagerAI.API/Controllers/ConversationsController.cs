@@ -121,7 +121,7 @@ public class ConversationsController : ControllerBase
                 conversationId,
                 request,
                 agentId,
-                cancellationToken);
+                cancellationToken: cancellationToken);
 
             return Ok(GeneralResult<SendMessageResponse>.Ok(response));
         }

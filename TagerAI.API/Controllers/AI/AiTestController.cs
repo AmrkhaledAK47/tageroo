@@ -1,0 +1,65 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+using TagerAI.BLL.Orchestrators;
+
+namespace TagerAI.API.Controllers.AI;
+
+/// <summary>
+/// DEVELOPMENT ONLY - Temporary testing controller for AI pipeline validation.
+/// </summary>
+[ApiController]
+[Route("api/ai/[action]")]
+[AllowAnonymous]
+public class AiTestController : ControllerBase
+{
+    private readonly IAiMessageOrchestrator _orchestrator;
+
+    public AiTestController(IAiMessageOrchestrator orchestrator)
+    {
+        _orchestrator = orchestrator;
+    }
+
+    /// <summary>
+    /// Validates the Intent Classification flow.
+    /// POST /api/ai/test-intent
+    /// </summary>
+    [HttpPost]
+    [ActionName("test-intent")]
+    public async Task<IActionResult> TestIntent([FromBody] TestIntentRequest request, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(request.Message))
+        {
+            return BadRequest("Customer message cannot be empty.");
+        }
+
+        var result = await _orchestrator.ClassifyMessageAsync(request.Message, ct);
+        
+        return Ok(result);
+    }
+
+    /// <summary>
+    /// Validates the Live Path Sticky-Routing Message Handling flow.
+    /// POST /api/ai/test-handle-message
+    /// </summary>
+    [HttpPost("test-handle-message")]
+    public async Task<IActionResult> TestHandleMessage([FromBody] TestHandleMessageRequest request, CancellationToken ct)
+    {
+        await _orchestrator.HandleIncomingMessageAsync(request.TenantId, request.ConversationId, request.MessageId, ct);
+        return Ok(new { success = true });
+    }
+}
+
+public class TestIntentRequest
+{
+    public string Message { get; set; } = string.Empty;
+}
+
+public class TestHandleMessageRequest
+{
+    public Guid TenantId { get; set; }
+    public Guid ConversationId { get; set; }
+    public Guid MessageId { get; set; }
+}

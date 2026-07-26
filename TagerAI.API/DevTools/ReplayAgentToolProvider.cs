@@ -54,6 +54,7 @@ public sealed class ReplayAgentToolProvider : ITagerAiAgentToolProvider
                 fixture.TenantId,
                 fixture.ConversationId,
                 fixture.Messages,
+                new CustomerContextSummary(null, 0, "new", null),
                 DateTimeOffset.UtcNow);
             await _sessionCache.SetAsync(cached, cancellationToken).ConfigureAwait(false);
         }

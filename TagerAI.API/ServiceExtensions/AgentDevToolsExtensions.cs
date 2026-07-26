@@ -2,8 +2,10 @@ using Microsoft.Agents.AI;
 using Microsoft.Agents.AI.DevUI;
 using Microsoft.Agents.AI.Hosting;
 using Microsoft.Agents.AI.Hosting.OpenAI;
+using Microsoft.Extensions.AI;
 using TagerAI.AI.Agents;
 using TagerAI.AI.Extensions;
+using TagerAI.AI.Providers;
 using TagerAI.API.DevTools;
 using TagerAI.Common.Config;
 
@@ -19,6 +21,18 @@ public static class AgentDevToolsExtensions
         if (devToolsEnabled)
         {
             builder.Services.AddSingleton<ITagerAiAgentToolProvider, ReplayAgentToolProvider>();
+            
+            // Register MockInboxAgent
+            builder.Services.AddScoped<MockInboxAgent>();
+            builder.Services.AddKeyedSingleton<AIAgent>(AgentServiceKeys.Source(AgentNames.MockInbox), (sp, _) =>
+            {
+                var proxy = new ScopedChatClientProxy<MockInboxAgent>(sp, AgentNames.MockInbox);
+                return proxy.AsAIAgent(
+                    options: new ChatClientAgentOptions { Name = AgentNames.MockInbox, Description = "Inbox Simulator" },
+                    loggerFactory: sp.GetService<ILoggerFactory>(),
+                    services: sp
+                ).AsBuilder().Build(sp);
+            });
         }
 
         builder.Services.AddTagerAiServices(builder.Configuration);

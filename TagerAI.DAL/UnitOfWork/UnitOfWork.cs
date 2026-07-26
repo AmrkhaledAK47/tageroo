@@ -39,6 +39,7 @@ public class UnitOfWork : IUnitOfWork
         Products = new ProductRepository(context);
         ProductVariants = new ProductVariantRepository(context);
         ProductVariantSizeStocks = new ProductVariantSizeStockRepository(context);
+        ProductEmbeddings = new ProductEmbeddingRepository(context);
     }
 
     public IGenericRepository<Tenant> Tenants { get; }
@@ -77,6 +78,8 @@ public class UnitOfWork : IUnitOfWork
     public IProductVariantRepository ProductVariants { get; }
 
     public IProductVariantSizeStockRepository ProductVariantSizeStocks { get; }
+
+    public IProductEmbeddingRepository ProductEmbeddings { get; }
 
     public async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {

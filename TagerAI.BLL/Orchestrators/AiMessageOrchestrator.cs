@@ -78,6 +78,8 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
 
         var incomingText = message.Content;
 
+        try
+        {
         // 2. Check for active in-progress order draft
         // Design Decision: We inspect draft.AiMeta by deserializing the JSON blob stored on the existing OrderDraft row.
         // Because GetByConversationIdAsync already fetches the OrderDraft row, deserializing the lightweight AiMeta string in memory
@@ -162,7 +164,7 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
                 if (classificationResult?.Intent == AiIntents.Complaint)
                 {
                     _logger.LogInformation(
-                        "AiMessageOrchestrator: Complaint intent detected for Conversation {ConversationId}. Applying urgent tag logic.",
+                        "AiMessageOrchestrator: Complaint intent detected for Conversation {ConversationId}.",
                         conversationId);
                     // US-5: Complaint urgent tag derived with zero extra AI calls
                 }
@@ -249,6 +251,15 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
                 "AiMessageOrchestrator: Outbound reply suppressed for Tenant {TenantId}, Conversation {ConversationId}. Outcome={Outcome}, HasReplyText={HasReplyText}",
                 tenantId, conversationId, outcome, !string.IsNullOrWhiteSpace(replyTextToSend));
         }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(
+                ex,
+                "AiMessageOrchestrator: Unhandled error processing AI turn for Message {MessageId}, Tenant {TenantId}, Conversation {ConversationId}. Degrading gracefully.",
+                messageId, tenantId, conversationId);
+            return; // Failed turn should degrade to "no AI response this time"
+        }
 
         // 7. Push SignalR inbox notification AFTER commit succeeds (wrapped in try/catch)
         try
@@ -281,12 +292,20 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
         }
     }
 
-    public async Task<IntentClassificationResult> ClassifyMessageAsync(string customerMessage, CancellationToken ct = default)
+    public async Task<IntentClassificationResult> ClassifyMessageAsync(
+        Guid tenantId,
+        Guid conversationId,
+        string customerMessage,
+        CancellationToken ct = default)
     {
         _logger.LogInformation("AiMessageOrchestrator: Classifying message: {Message}", customerMessage);
-        var session = await _orchestratorAgent.CreateSessionAsync(cancellationToken: ct).ConfigureAwait(false);
-        var response = await _orchestratorAgent.RunAsync(customerMessage, session, cancellationToken: ct).ConfigureAwait(false);
-        return JsonSerializer.Deserialize<IntentClassificationResult>(response.Text, new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
+        
+        using (TagerAiSessionContextProvider.SessionContext.Set(tenantId, conversationId))
+        {
+            var session = await _orchestratorAgent.CreateSessionAsync(cancellationToken: ct).ConfigureAwait(false);
+            var response = await _orchestratorAgent.RunAsync(customerMessage, session, cancellationToken: ct).ConfigureAwait(false);
+            return JsonSerializer.Deserialize<IntentClassificationResult>(response.Text, new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
+        }
     }
 
     // ── Helper Methods ────────────────────────────────────────────────────────

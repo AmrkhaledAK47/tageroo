@@ -190,8 +190,12 @@ public sealed class TagerAiSessionContextProvider : AIContextProvider
 
         if (newTurnMessages.Count == 0)
         {
+            _logger.LogInformation("TagerAiSessionContextProvider.StoreAIContextAsync: 0 new messages to append.");
             return;
         }
+
+        var rolesStr = string.Join(", ", newTurnMessages.Select(m => m.Role));
+        _logger.LogInformation("TagerAiSessionContextProvider.StoreAIContextAsync: Appending {Count} new messages. Roles: [{Roles}]", newTurnMessages.Count, rolesStr);
 
         var snapshot = await _sessionCache.GetAsync(tenantId, conversationId, cancellationToken)
             .ConfigureAwait(false);

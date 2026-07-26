@@ -35,7 +35,7 @@ public class AiTestController : ControllerBase
             return BadRequest("Customer message cannot be empty.");
         }
 
-        var result = await _orchestrator.ClassifyMessageAsync(request.Message, ct);
+        var result = await _orchestrator.ClassifyMessageAsync(request.TenantId, request.ConversationId, request.Message, ct);
         
         return Ok(result);
     }
@@ -50,10 +50,26 @@ public class AiTestController : ControllerBase
         await _orchestrator.HandleIncomingMessageAsync(request.TenantId, request.ConversationId, request.MessageId, ct);
         return Ok(new { success = true });
     }
+
+    /// <summary>
+    /// DEVELOPMENT ONLY - Triggers a synchronous one-time backfill of embeddings for a tenant.
+    /// TODO: Move to a proper background job (Hangfire) once the job infrastructure is finalized.
+    /// </summary>
+    [HttpPost("sync-embeddings/{tenantId:guid}")]
+    public async Task<IActionResult> SyncEmbeddings(
+        Guid tenantId,
+        [FromServices] TagerAI.AI.Embeddings.IEmbeddingService embeddingService,
+        CancellationToken ct)
+    {
+        await embeddingService.SyncAllForTenantAsync(tenantId, ct);
+        return Ok(new { success = true, message = "Backfill completed. Check logs for details." });
+    }
 }
 
 public class TestIntentRequest
 {
+    public Guid TenantId { get; set; }
+    public Guid ConversationId { get; set; }
     public string Message { get; set; } = string.Empty;
 }
 

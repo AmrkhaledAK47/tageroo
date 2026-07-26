@@ -11,6 +11,12 @@ public interface IProductVariantRepository
     Task<ProductVariant?> GetByIdAsync(Guid tenantId, Guid id);
 
     /// <summary>
+    /// Gets a single variant with its parent product and category loaded.
+    /// Read-only (AsNoTracking) for embedding generation.
+    /// </summary>
+    Task<ProductVariant?> GetByIdWithProductAndCategoryAsync(Guid tenantId, Guid id, CancellationToken ct = default);
+
+    /// <summary>
     /// Gets all variants for a product within the tenant.
     /// Read-only: query is not tracked.
     /// </summary>

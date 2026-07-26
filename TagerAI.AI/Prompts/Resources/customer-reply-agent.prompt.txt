@@ -31,6 +31,7 @@ The JSON MUST follow this exact structure:
 {
   "text": "",
   "claimedProductId": null,
+  "claimedProductVariantId": null,
   "claimedPrice": null,
   "claimedInStock": null,
   "confidence": 1.0
@@ -39,6 +40,7 @@ The JSON MUST follow this exact structure:
 Field Rules:
 - text: The natural response message to send to the customer.
 - claimedProductId: The GUID of the product referenced if the reply answers a specific product price or availability question, otherwise null.
+- claimedProductVariantId: The GUID of the product variant referenced (from the search_active_products tool) if the reply answers a specific variant's price or availability question, otherwise null. You MUST populate this if referencing a specific size or color.
 - claimedPrice: The price claimed in the text (number), or null if no price was claimed.
 - claimedInStock: True/false if product availability was explicitly stated, otherwise null.
 - confidence: Estimated confidence in the response accuracy (number between 0 and 1).

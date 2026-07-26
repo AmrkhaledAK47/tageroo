@@ -20,6 +20,15 @@ public class ProductVariantRepository : IProductVariantRepository
             .FirstOrDefaultAsync(variant => variant.TenantId == tenantId && variant.Id == id);
     }
 
+    public async Task<ProductVariant?> GetByIdWithProductAndCategoryAsync(Guid tenantId, Guid id, CancellationToken ct = default)
+    {
+        return await _context.ProductVariants
+            .Include(variant => variant.Product)
+                .ThenInclude(product => product.Category)
+            .AsNoTracking()
+            .FirstOrDefaultAsync(variant => variant.TenantId == tenantId && variant.Id == id, ct);
+    }
+
     public async Task<List<ProductVariant>> GetByProductIdAsync(Guid tenantId, Guid productId)
     {
         return await _context.ProductVariants

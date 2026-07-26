@@ -48,6 +48,8 @@ public interface IUnitOfWork
 
     IProductVariantSizeStockRepository ProductVariantSizeStocks { get; }
 
+    IProductEmbeddingRepository ProductEmbeddings { get; }
+
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 
     Task<T> ExecuteInTransactionAsync<T>(

@@ -1,7 +1,4 @@
 <Solution>
-  <Project Path="TagerAI.AI.Tests/TagerAI.AI.Tests.csproj">
-    <Build Solution="Debug|*" Project="false" />
-  </Project>
   <Project Path="TagerAI.AI/TagerAI.AI.csproj" Id="f3b6b231-4f6b-4d67-ba40-24450d21c0b6" />
   <Project Path="TagerAI.API.AppHost/TagerAI.AppHost.csproj" />
   <Project Path="TagerAI.API.IntegrationTests/TagerAI.API.IntegrationTests.csproj" />

@@ -41,6 +41,7 @@ public sealed class InboxService : IInboxService
                 pageSize));
     }
 
+
     public async Task<GeneralResult<UnreadCountDto>> GetUnreadCountAsync(Guid tenantId, Guid? channelId, CancellationToken cancellationToken = default)
     {
         if (!await IsValidChannelFilterAsync(tenantId, channelId, cancellationToken))
@@ -202,4 +203,37 @@ public sealed class InboxService : IInboxService
             return false;
         }
     }
+
+
+    //------------------------------------------------------------------------------------
+    public async Task<GeneralResult<PaginatedList<ConversationSummaryDto>>> GetConversationsAsync(
+    Guid tenantId,
+    Guid? channelId,
+    List<Guid>? tagIds,
+    int pageNumber,
+    int pageSize,
+    CancellationToken cancellationToken = default)
+    {
+        if (!await IsValidChannelFilterAsync(tenantId, channelId, cancellationToken))
+        {
+            return GeneralResult<PaginatedList<ConversationSummaryDto>>.Fail(
+                Errors.NotFound("Channel was not found.", "ChannelNotFound"));
+        }
+
+        pageNumber = Math.Max(pageNumber, 1);
+        pageSize = Math.Clamp(pageSize, 1, MaximumPageSize);
+
+        var (items, totalCount) = await _unitOfWork.Conversations.GetInboxAsync(
+            tenantId, channelId, tagIds, pageNumber, pageSize, cancellationToken);
+
+        return GeneralResult<PaginatedList<ConversationSummaryDto>>.Ok(
+            new PaginatedList<ConversationSummaryDto>(
+                items.Select(conversation => InboxMapper.ToSummary(conversation, conversation.Channel)).ToList(),
+                totalCount,
+                pageNumber,
+                pageSize));
+    }
+    //------------------------------------------------------------------------------------
+
+
 }

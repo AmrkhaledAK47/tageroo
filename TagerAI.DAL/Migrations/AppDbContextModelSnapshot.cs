@@ -1455,6 +1455,12 @@ namespace TagerAI.DAL.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("deleted_at");
 
+                    b.Property<bool>("IsSystem")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_system");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -1500,6 +1506,7 @@ namespace TagerAI.DAL.Migrations
                             Color = "#DC2626",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 7, 1, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             CreatedBy = new Guid("f00463e9-99b1-8372-7075-1fb124154ff7"),
+                            IsSystem = true,
                             Name = "Urgent",
                             TenantId = new Guid("8fbc1a2a-9e19-4fae-62e9-189bb3c28326"),
                             UpdatedAt = new DateTimeOffset(new DateTime(2026, 7, 7, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
@@ -1511,6 +1518,7 @@ namespace TagerAI.DAL.Migrations
                             Color = "#2563EB",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 7, 1, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             CreatedBy = new Guid("f00463e9-99b1-8372-7075-1fb124154ff7"),
+                            IsSystem = false,
                             Name = "Follow Up",
                             TenantId = new Guid("8fbc1a2a-9e19-4fae-62e9-189bb3c28326"),
                             UpdatedAt = new DateTimeOffset(new DateTime(2026, 7, 7, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
@@ -1522,6 +1530,7 @@ namespace TagerAI.DAL.Migrations
                             Color = "#9333EA",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 7, 1, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             CreatedBy = new Guid("f00463e9-99b1-8372-7075-1fb124154ff7"),
+                            IsSystem = false,
                             Name = "Payment Pending",
                             TenantId = new Guid("8fbc1a2a-9e19-4fae-62e9-189bb3c28326"),
                             UpdatedAt = new DateTimeOffset(new DateTime(2026, 7, 7, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
@@ -1533,6 +1542,7 @@ namespace TagerAI.DAL.Migrations
                             Color = "#DC2626",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 7, 1, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             CreatedBy = new Guid("f00463e9-99b1-8372-7075-1fb124154ff7"),
+                            IsSystem = true,
                             Name = "Urgent",
                             TenantId = new Guid("771fcb86-16bf-39ba-325f-7ab575dd937e"),
                             UpdatedAt = new DateTimeOffset(new DateTime(2026, 7, 7, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
@@ -1544,6 +1554,7 @@ namespace TagerAI.DAL.Migrations
                             Color = "#2563EB",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 7, 1, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             CreatedBy = new Guid("f00463e9-99b1-8372-7075-1fb124154ff7"),
+                            IsSystem = false,
                             Name = "Follow Up",
                             TenantId = new Guid("771fcb86-16bf-39ba-325f-7ab575dd937e"),
                             UpdatedAt = new DateTimeOffset(new DateTime(2026, 7, 7, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
@@ -1556,6 +1567,7 @@ namespace TagerAI.DAL.Migrations
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 7, 1, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             CreatedBy = new Guid("f00463e9-99b1-8372-7075-1fb124154ff7"),
                             DeletedAt = new DateTimeOffset(new DateTime(2026, 7, 6, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            IsSystem = false,
                             Name = "Payment Pending",
                             TenantId = new Guid("771fcb86-16bf-39ba-325f-7ab575dd937e"),
                             UpdatedAt = new DateTimeOffset(new DateTime(2026, 7, 7, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),

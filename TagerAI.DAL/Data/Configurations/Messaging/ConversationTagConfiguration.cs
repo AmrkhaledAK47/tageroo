@@ -16,6 +16,7 @@ public class ConversationTagConfiguration : IEntityTypeConfiguration<Conversatio
         builder.Property(tag => tag.TenantId).HasColumnName("tenant_id");
         builder.Property(tag => tag.Name).HasColumnName("name").HasMaxLength(100).IsRequired();
         builder.Property(tag => tag.Color).HasColumnName("color").HasMaxLength(7).IsRequired();
+        builder.Property(tag => tag.IsSystem).HasColumnName("is_system").IsRequired().HasDefaultValue(false);
         builder.Property(tag => tag.DeletedAt).HasColumnName("deleted_at").HasColumnType("timestamp with time zone");
         builder.ConfigureAudit();
         builder.HasIndex(tag => tag.TenantId).HasDatabaseName("IX_conversation_tags_tenant_id");

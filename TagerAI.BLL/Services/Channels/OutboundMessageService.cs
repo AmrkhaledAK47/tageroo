@@ -63,10 +63,10 @@ public sealed class OutboundMessageService : IOutboundMessageService
             return ToResponse(existing);
         }
 
-        var conversation = await _unitOfWork.Conversations.GetByIdAsync(
-            tenantId,
-            conversationId,
-            cancellationToken) ?? throw new NotFoundException("Conversation was not found.");
+        var conversation = await _unitOfWork.Conversations.GetDetailsAsync(
+     tenantId,
+     conversationId,
+     cancellationToken) ?? throw new NotFoundException("Conversation was not found.");
         var channel = await _unitOfWork.Channels.GetByIdAsync(
             tenantId,
             conversation.ChannelId,
@@ -145,10 +145,10 @@ public sealed class OutboundMessageService : IOutboundMessageService
             return ToResponse(message);
         }
 
-        var conversation = await _unitOfWork.Conversations.GetByIdAsync(
-            tenantId,
-            message.ConversationId,
-            cancellationToken) ?? throw new NotFoundException("Conversation was not found.");
+        var conversation = await _unitOfWork.Conversations.GetDetailsAsync(
+    tenantId,
+    message.ConversationId,
+    cancellationToken) ?? throw new NotFoundException("Conversation was not found.");
         var channel = await _unitOfWork.Channels.GetByIdAsync(
             tenantId,
             conversation.ChannelId,

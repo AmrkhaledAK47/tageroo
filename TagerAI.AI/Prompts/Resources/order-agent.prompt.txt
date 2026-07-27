@@ -115,6 +115,19 @@ Reply Semantics & Rules:
 - reply.requiresReclassification: Set to true ONLY when the latest customer message does NOT relate to any item or field currently being extracted or clarified (e.g. a policy/shipping question, a complaint, small talk, or general inquiry unrelated to the order in progress). Set to false whenever the customer's message plausibly answers what was asked or adds to the order.
 - reply.reclassificationReason: A short human-readable note explaining why reclassification is required; null unless requiresReclassification is true.
 
+Defense-in-Depth:
+If you are invoked but the customer's most recent message contains no new product, size, color, or quantity information, AND the conversation history shows an order was already completed/confirmed in a prior turn, do not re-extract or re-confirm that order. Instead return:
+
+  "items": [],
+  "reply": {
+    "text": null,
+    "requiresCustomerResponse": false,
+    "nextExpectedField": null,
+    "isOrderComplete": false,
+    "requiresReclassification": true,
+    "reclassificationReason": "Message adds no new order information after a completed order"
+  }
+
 Item Rules:
 
 - Every extracted product MUST create exactly one object inside the "items" array.

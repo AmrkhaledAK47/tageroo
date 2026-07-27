@@ -34,6 +34,7 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
     private readonly IGuardrailService _guardrailService;
     private readonly IOutboundMessageService _outboundMessageService;
     private readonly IInboxHubService _inboxHubService;
+    private readonly TagerAiSessionContextProvider _sessionContextProvider;
     private readonly ILogger<AiMessageOrchestrator> _logger;
 
     public AiMessageOrchestrator(
@@ -44,6 +45,7 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
         IGuardrailService guardrailService,
         IOutboundMessageService outboundMessageService,
         IInboxHubService inboxHubService,
+        TagerAiSessionContextProvider sessionContextProvider,
         ILogger<AiMessageOrchestrator> logger)
     {
         _unitOfWork = unitOfWork;
@@ -53,6 +55,7 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
         _guardrailService = guardrailService;
         _outboundMessageService = outboundMessageService;
         _inboxHubService = inboxHubService;
+        _sessionContextProvider = sessionContextProvider;
         _logger = logger;
     }
 
@@ -251,6 +254,19 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
                 "AiMessageOrchestrator: Outbound reply suppressed for Tenant {TenantId}, Conversation {ConversationId}. Outcome={Outcome}, HasReplyText={HasReplyText}",
                 tenantId, conversationId, outcome, !string.IsNullOrWhiteSpace(replyTextToSend));
         }
+
+        // 7. Explicitly append the turn to the session cache
+        string? cacheReply = outcome != GuardrailOutcome.Block && !string.IsNullOrWhiteSpace(replyTextToSend) 
+            ? replyTextToSend 
+            : null;
+            
+        await _sessionContextProvider.AppendTurnAsync(
+            tenantId, 
+            conversationId, 
+            incomingText, 
+            cacheReply, 
+            ct).ConfigureAwait(false);
+
         }
         catch (Exception ex)
         {

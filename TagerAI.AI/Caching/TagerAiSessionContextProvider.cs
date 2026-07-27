@@ -148,65 +148,47 @@ public sealed class TagerAiSessionContextProvider : AIContextProvider
     // ── StoreAIContextAsync — called AFTER the agent run ─────────────────────
 
     /// <summary>
-    /// Appends new turn messages (excluding system role messages) to the Redis snapshot,
-    /// trimming to <see cref="HistoryCap"/>, and sliding TTL.
+    /// No-op: Auto-store on every agent run is disabled to prevent phantom turns.
+    /// The orchestrator explicitly writes the final user+assistant turn once per message via AppendTurnAsync.
     /// </summary>
-    protected override async ValueTask StoreAIContextAsync(
+    protected override ValueTask StoreAIContextAsync(
         InvokedContext context,
         CancellationToken cancellationToken = default)
     {
-        if (!SessionContext.TryGet(out var tenantId, out var conversationId))
-        {
-            if (_options.AllowDevTenantFallback)
-            {
-                tenantId = DevUiTestingConstants.TenantId;
-                conversationId = DevUiTestingConstants.ConversationId;
-            }
-            else
-            {
-                return;
-            }
-        }
+        return ValueTask.CompletedTask;
+    }
 
-        var newTurnMessages = new List<AiSessionMessage>();
-
-        // Extract user request messages (filtering out any system messages)
-        if (context.RequestMessages is not null)
-        {
-            newTurnMessages.AddRange(
-                context.RequestMessages
-                    .Where(m => m.Role != ChatRole.System)
-                    .Select(m => new AiSessionMessage(m.Role.Value, m.Text ?? string.Empty)));
-        }
-
-        // Extract assistant response messages (filtering out any system messages)
-        if (context.ResponseMessages is not null)
-        {
-            newTurnMessages.AddRange(
-                context.ResponseMessages
-                    .Where(m => m.Role != ChatRole.System)
-                    .Select(m => new AiSessionMessage(m.Role.Value, m.Text ?? string.Empty)));
-        }
-
-        if (newTurnMessages.Count == 0)
-        {
-            _logger.LogInformation("TagerAiSessionContextProvider.StoreAIContextAsync: 0 new messages to append.");
-            return;
-        }
-
-        var rolesStr = string.Join(", ", newTurnMessages.Select(m => m.Role));
-        _logger.LogInformation("TagerAiSessionContextProvider.StoreAIContextAsync: Appending {Count} new messages. Roles: [{Roles}]", newTurnMessages.Count, rolesStr);
-
+    /// <summary>
+    /// Explicitly appends exactly one user message and (optionally) one assistant message to the session cache.
+    /// This replaces the auto-store mechanism to prevent "phantom turns" from discarded agent runs.
+    /// </summary>
+    public async Task AppendTurnAsync(
+        Guid tenantId,
+        Guid conversationId,
+        string userMessage,
+        string? assistantReply,
+        CancellationToken cancellationToken = default)
+    {
         var snapshot = await _sessionCache.GetAsync(tenantId, conversationId, cancellationToken)
             .ConfigureAwait(false);
 
         if (snapshot is null)
         {
             _logger.LogDebug(
-                "TagerAiSessionContextProvider.StoreAIContextAsync: no snapshot found for " +
+                "TagerAiSessionContextProvider.AppendTurnAsync: no snapshot found for " +
                 "conversation {ConversationId}; skipping persist.",
                 conversationId);
             return;
+        }
+
+        var newTurnMessages = new List<AiSessionMessage>
+        {
+            new AiSessionMessage("user", userMessage)
+        };
+
+        if (!string.IsNullOrWhiteSpace(assistantReply))
+        {
+            newTurnMessages.Add(new AiSessionMessage("assistant", assistantReply));
         }
 
         var updatedMessages = snapshot.Messages.Concat(newTurnMessages).TakeLast(HistoryCap).ToList();
@@ -218,6 +200,8 @@ public sealed class TagerAiSessionContextProvider : AIContextProvider
         };
 
         await _sessionCache.SetAsync(updated, cancellationToken).ConfigureAwait(false);
+        _logger.LogInformation("TagerAiSessionContextProvider.AppendTurnAsync: Appended turn (User + {AssistantPresence}) for Conversation {ConversationId}", 
+            assistantReply != null ? "Assistant" : "No Assistant", conversationId);
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────────

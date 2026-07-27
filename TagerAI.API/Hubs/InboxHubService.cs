@@ -35,9 +35,9 @@ public class InboxHubService : IInboxHubService
             .Group(groupName)
             .SendAsync(eventName, notification, cancellationToken);
 
-        _logger.LogInformation(
-            "SignalR event {EventName} sent to group {GroupName}",
-            eventName,
-            groupName);
+        // _logger.LogInformation(
+        //     "SignalR event {EventName} sent to group {GroupName}",
+        //     eventName,
+        //     groupName);
     }
 }

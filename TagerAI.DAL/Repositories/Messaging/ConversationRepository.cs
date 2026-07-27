@@ -71,6 +71,7 @@ public class ConversationRepository : IConversationRepository
 
         var items = await query
             .Include(conversation => conversation.Channel)
+            .Include(e => e.Customer)
             .OrderByDescending(conversation => conversation.LastMessageAt)
             .ThenByDescending(conversation => conversation.Id)
             .Skip(skip)

@@ -17,7 +17,7 @@ namespace TagerAI.DAL.Repositories.Messaging
         Task<GeneralResult<bool>> DeleteTagAsync(Guid tenantId, Guid tagId);
 
         Task AssignTagToConversationAsync(
-            Guid tenantId, Guid conversationId, Guid tagId, string source, decimal? confidence, Guid? assignedBy);
+            Guid tenantId, Guid conversationId, Guid tagId, string source, decimal? confidence, Guid assignedBy);
 
         Task RemoveTagFromConversationAsync(Guid tenantId, Guid conversationId, Guid tagId);
     }

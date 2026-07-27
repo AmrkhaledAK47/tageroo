@@ -99,6 +99,7 @@ public static class ServiceExtension
         services.AddHostedService<MorningAlertJob>();
         services.AddScoped<IFeatureFlagAccessPolicy, AllowAllFeatureFlagAccessPolicy>();
         services.AddScoped<IFeatureFlagOrchestrator, FeatureFlagOrchestrator>();
+        services.AddScoped<IConversationTagService, ConversationTagService>();
 
         // AI orchestrators — implementations are stubs until each story lands.
         // AI-SYS-01/02/03: live path (classify → draft → guardrail → persist/send)

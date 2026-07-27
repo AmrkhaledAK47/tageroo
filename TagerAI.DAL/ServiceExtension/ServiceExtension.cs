@@ -51,6 +51,7 @@ public static class ServiceExtension
         services.AddScoped<IUnitOfWork, UnitOfWork.UnitOfWork>();
 
         services.AddScoped<IInvitationsRepository, InvitationsRepository>();
+        services.AddScoped<IConversationTagRepository, ConversationTagRepository>();
 
         return services;
     }

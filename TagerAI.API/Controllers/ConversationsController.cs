@@ -1,13 +1,15 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TagerAI.BLL.DTOs.Channels;
+using TagerAI.BLL.DTOs.Orders;
 using TagerAI.BLL.Exceptions;
 using TagerAI.BLL.Extensions;
+using TagerAI.BLL.Services.Channels;
 using TagerAI.BLL.Services.Channels.Interfaces;
-using TagerAI.Common.GeneralResult;
-using TagerAI.BLL.DTOs.Orders;
 using TagerAI.BLL.Services.Orders;
 using TagerAI.Common.Constants;
+using TagerAI.Common.GeneralResult;
+using TagerAI.DAL.Data.Models;
 
 namespace TagerAI.API.Controllers;
 
@@ -190,5 +192,31 @@ public class ConversationsController : ControllerBase
         if (!tenantId.HasValue || userId == Guid.Empty) return Unauthorized();
         var result = await _orderDraftService.ClearDraftAsync(tenantId.Value, conversationId, userId, cancellationToken);
         return result.Success ? Ok(result) : BadRequest(result);
+    }
+
+    [HttpGet("all/conversations")]
+    public async Task<IActionResult> GetConversations(
+    [FromQuery] Guid? channelId,
+    [FromQuery] string? tags,
+    [FromQuery] int pageNumber = 1,
+    [FromQuery] int pageSize = 20,
+    CancellationToken cancellationToken = default)
+    {
+        var TenantId = User.GetTenantId();
+
+        if (TenantId is null) return BadRequest(new { Message = "Tenant not found!" });
+
+        List<Guid>? tagIds = string.IsNullOrWhiteSpace(tags)
+            ? null
+            : tags.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                  .Select(Guid.Parse)
+                  .ToList();
+
+        var result = await _inboxService.GetConversationsAsync(
+            TenantId.Value, channelId, tagIds, pageNumber, pageSize, cancellationToken);
+
+        if (!result.Success) return BadRequest(result.Errors);
+
+        return Ok(result);
     }
 }

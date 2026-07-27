@@ -72,7 +72,7 @@ namespace TagerAI.DAL.Repositories.Messaging
         }
 
         public async Task AssignTagToConversationAsync(
-            Guid tenantId, Guid conversationId, Guid tagId, string source, decimal? confidence, Guid? assignedBy)
+            Guid tenantId, Guid conversationId, Guid tagId, string source, decimal? confidence, Guid assignedBy)
         {
             var exists = await _context.ConversationTagRelations
                 .AnyAsync(r => r.TenantId == tenantId

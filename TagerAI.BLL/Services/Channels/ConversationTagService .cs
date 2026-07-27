@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Text;
+using System.Text.RegularExpressions;
 using TagerAI.BLL.Services.Channels.Interfaces;
 using TagerAI.Common.GeneralResult;
 using TagerAI.DAL.Repositories.Messaging;
@@ -32,9 +33,25 @@ namespace TagerAI.BLL.Services.Channels
                 return GeneralResult<TagDto>.Fail(
                     new Error("Validation", "NameRequired", "Tag name is required."));
             }
+            if (string.IsNullOrWhiteSpace(dto.Color) || !Regex.IsMatch(dto.Color, "^#[0-9A-Fa-f]{6}$"))
+            {
+                return GeneralResult<TagDto>.Fail(
+                    new Error("Validation", "InvalidColor", "Color must be a valid hex code, e.g. #DC2626."));
+            }
 
-            var tag = await _tagRepo.CreateTagAsync(tenantId, dto.Name.Trim(), dto.Color, userId);
-            return GeneralResult<TagDto>.Ok(new TagDto(tag.Id, tag.Name, tag.Color, tag.IsSystem));
+
+            try
+            {
+
+              var tag = await _tagRepo.CreateTagAsync(tenantId, dto.Name.Trim(), dto.Color, userId);
+                return GeneralResult<TagDto>.Ok(new TagDto(tag.Id, tag.Name, tag.Color, tag.IsSystem));
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(ex.ToString()); // temporary — prints full stack trace
+                return GeneralResult<TagDto>.Fail(new Error("Failure", "Server.Unexpected", ex.Message));
+            }
+
         }
 
         public async Task<GeneralResult<bool>> DeleteTagAsync(Guid tenantId, Guid tagId)

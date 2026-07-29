@@ -55,6 +55,19 @@ public class OrderAgent : IOrderAgent, IChatClient
         {
             var systemPrompt = await _promptProvider.GetPromptAsync("order-agent", ct);
 
+            TagerAI.DAL.Data.Models.OrderDraft? draft = null;
+            if (TagerAiSessionContextProvider.SessionContext.TryGet(out var sessionTenantId, out var sessionConvId))
+            {
+                using var scope = _serviceProvider.CreateScope();
+                var uow = scope.ServiceProvider.GetRequiredService<TagerAI.DAL.UnitOfWork.IUnitOfWork>();
+                draft = await uow.OrderDrafts.GetByConversationIdAsync(sessionConvId, sessionTenantId, ct).ConfigureAwait(false);
+            }
+
+            if (draft != null && !string.IsNullOrWhiteSpace(draft.Items) && draft.Items != "[]")
+            {
+                systemPrompt += $"\n\nCURRENT SHOPPING CART STATE (Single Source of Truth):\n{draft.Items}\n\nYou must use this state as the base of all operations. If the customer asks to add, remove, or modify items, apply the change to this list and output the entire updated list in the JSON 'items' array. If they ask to show, view, or review the cart, return this list unchanged without searching the catalog (do NOT call search_active_products).";
+            }
+
             var messages = new List<ChatMessage>
             {
                 new ChatMessage(ChatRole.System, systemPrompt)

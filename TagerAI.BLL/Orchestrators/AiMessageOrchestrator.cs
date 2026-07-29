@@ -5,6 +5,7 @@ using System;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.EntityFrameworkCore;
 using TagerAI.AI.Agents;
 using TagerAI.AI.Caching;
 using TagerAI.AI.Guardrails;
@@ -12,6 +13,7 @@ using TagerAI.AI.Models.Enums;
 using TagerAI.AI.Models.Responses;
 using TagerAI.BLL.DTOs.Channels;
 using TagerAI.BLL.Services.Channels.Interfaces;
+using TagerAI.BLL.Services.Orders;
 using TagerAI.DAL.Data.Models;
 using TagerAI.DAL.Data.Models.Messaging.Enums;
 using TagerAI.DAL.UnitOfWork;
@@ -37,6 +39,7 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
     private readonly IInboxHubService _inboxHubService;
     private readonly TagerAiSessionContextProvider _sessionContextProvider;
     private readonly IOrderDraftPersistenceService _orderDraftPersistenceService;
+    private readonly IOrderDraftService _orderDraftService;
     private readonly ILogger<AiMessageOrchestrator> _logger;
 
     public AiMessageOrchestrator(
@@ -49,6 +52,7 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
         IInboxHubService inboxHubService,
         TagerAiSessionContextProvider sessionContextProvider,
         IOrderDraftPersistenceService orderDraftPersistenceService,
+        IOrderDraftService orderDraftService,
         ILogger<AiMessageOrchestrator> logger)
     {
         _unitOfWork = unitOfWork;
@@ -60,6 +64,7 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
         _inboxHubService = inboxHubService;
         _sessionContextProvider = sessionContextProvider;
         _orderDraftPersistenceService = orderDraftPersistenceService;
+        _orderDraftService = orderDraftService;
         _logger = logger;
     }
 
@@ -88,18 +93,14 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
         try
         {
         // 2. Check for active in-progress order draft
-        // Design Decision: We inspect draft.AiMeta by deserializing the JSON blob stored on the existing OrderDraft row.
-        // Because GetByConversationIdAsync already fetches the OrderDraft row, deserializing the lightweight AiMeta string in memory
-        // is extremely fast (zero additional I/O roundtrips or schema migrations) and accurately tells us if RequiresCustomerResponse == true
-        // and IsOrderComplete == false.
         var existingDraft = await _unitOfWork.OrderDrafts
             .GetByConversationIdAsync(conversationId, tenantId, ct)
             .ConfigureAwait(false);
 
         bool isOrderInProgress = false;
-        if (existingDraft is not null && (existingDraft.Source == "ai_extracted" || existingDraft.Source == "ai"))
+        if (existingDraft is not null && !string.IsNullOrWhiteSpace(existingDraft.Items) && existingDraft.Items != "[]")
         {
-            isOrderInProgress = IsDraftInState(existingDraft.AiMeta, requiresCustomerResponse: true, isOrderComplete: false);
+            isOrderInProgress = true;
         }
 
         _logger.LogInformation(
@@ -113,29 +114,81 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
         // 3. Branching execution
         if (isOrderInProgress)
         {
-            // 3a. Active order in progress -> route directly to OrderAgent
-            ranOrderAgent = true;
-            _logger.LogInformation(
-                "AiMessageOrchestrator: Sticky routing to OrderAgent for Conversation {ConversationId}",
-                conversationId);
+            var ownerId = _unitOfWork.TenantMemberships.GetQueryable()
+                .Where(m => m.TenantId == tenantId && m.Role == "owner" && m.Status == "active")
+                .Select(m => m.UserId)
+                .FirstOrDefault();
 
-            using (TagerAiSessionContextProvider.SessionContext.Set(tenantId, conversationId))
+            if (IsCancellation(incomingText))
             {
-                var session = await _orderAgent.CreateSessionAsync(cancellationToken: ct).ConfigureAwait(false);
-                var response = await _orderAgent.RunAsync(incomingText, session, cancellationToken: ct).ConfigureAwait(false);
-                orderResult = JsonSerializer.Deserialize<OrderExtractionResult>(response.Text, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+                _logger.LogInformation("AiMessageOrchestrator: Customer canceled purchase. Clearing draft and leaving OrderAgent.");
+                await _orderDraftService.ClearDraftAsync(tenantId, conversationId, ownerId, ct).ConfigureAwait(false);
+                isOrderInProgress = false;
             }
-
-            // Check if OrderAgent signaled RequiresReclassification == true
-            if (orderResult!.Reply?.RequiresReclassification == true)
+            else if (IsDraftComplete(existingDraft!.AiMeta) && IsConfirmation(incomingText))
             {
-                _logger.LogInformation(
-                    "AiMessageOrchestrator: OrderAgent requested reclassification for Conversation {ConversationId}. Reason: '{Reason}'. Falling through to OrchestratorAgent.",
-                    conversationId, orderResult.Reply.ReclassificationReason);
+                _logger.LogInformation("AiMessageOrchestrator: Order confirmation detected and draft is complete. Confirming draft.");
+                var confirmResult = await _orderDraftService.ConfirmDraftAsync(tenantId, conversationId, ownerId, ct).ConfigureAwait(false);
+                
+                orderResult = new OrderExtractionResult
+                {
+                    Reply = new OrderReply
+                    {
+                        IsOrderComplete = true,
+                        RequiresCustomerResponse = false,
+                        RequiresReclassification = false
+                    }
+                };
 
-                // Fall through to 3b for this SAME message (pause order agent result, run orchestrator agent)
-                ranOrderAgent = false;
-                orderResult = null;
+                if (confirmResult.Success)
+                {
+                    orderResult.Reply.Text = $"Order created successfully. Order Number {confirmResult.Data.OrderNumber}";
+                }
+                else
+                {
+                    var firstError = confirmResult.Errors.FirstOrDefault();
+                    orderResult.Reply.Text = firstError?.Message ?? "Could not confirm order.";
+                }
+
+                ranOrderAgent = true;
+            }
+            else
+            {
+                // Active order in progress -> route directly to OrderAgent
+                ranOrderAgent = true;
+                _logger.LogInformation(
+                    "AiMessageOrchestrator: Sticky routing to OrderAgent for Conversation {ConversationId}",
+                    conversationId);
+
+                using (TagerAiSessionContextProvider.SessionContext.Set(tenantId, conversationId))
+                {
+                    var session = await _orderAgent.CreateSessionAsync(cancellationToken: ct).ConfigureAwait(false);
+                    var response = await _orderAgent.RunAsync(incomingText, session, cancellationToken: ct).ConfigureAwait(false);
+                    orderResult = JsonSerializer.Deserialize<OrderExtractionResult>(response.Text, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+                }
+
+                // Check if OrderAgent signaled RequiresReclassification == true
+                if (orderResult!.Reply?.RequiresReclassification == true)
+                {
+                    var reason = orderResult.Reply.ReclassificationReason;
+                    if (IsCancellation(incomingText) || (reason != null && (reason.Contains("cancel") || reason.Contains("clear"))))
+                    {
+                        _logger.LogInformation(
+                            "AiMessageOrchestrator: OrderAgent requested reclassification due to cancellation for Conversation {ConversationId}. Clearing draft.",
+                            conversationId);
+
+                        await _orderDraftService.ClearDraftAsync(tenantId, conversationId, ownerId, ct).ConfigureAwait(false);
+                        ranOrderAgent = false;
+                        orderResult = null;
+                    }
+                    else
+                    {
+                        _logger.LogInformation("AiMessageOrchestrator: Overriding reclassification to stay in OrderAgent.");
+                        orderResult.Reply.RequiresReclassification = false;
+                        orderResult.Reply.RequiresCustomerResponse = true;
+                        orderResult.Reply.Text = "We are currently setting up your order. If you would like to cancel your request, please say cancel.";
+                    }
+                }
             }
         }
 
@@ -227,7 +280,26 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
         }
 
         // 6. Send customer-facing reply
-        if (outcome != GuardrailOutcome.Block && !string.IsNullOrWhiteSpace(replyTextToSend))
+        bool isSilent = false;
+        if (message.Content.Contains("[Silent Mode]", StringComparison.OrdinalIgnoreCase) || 
+            message.Content.Contains("silent_execution", StringComparison.OrdinalIgnoreCase))
+        {
+            isSilent = true;
+        }
+        if (!string.IsNullOrWhiteSpace(message.Metadata))
+        {
+            try
+            {
+                using var metaDoc = JsonDocument.Parse(message.Metadata);
+                if (metaDoc.RootElement.TryGetProperty("silent", out var silentProp) && silentProp.ValueKind == JsonValueKind.True)
+                {
+                    isSilent = true;
+                }
+            }
+            catch { }
+        }
+
+        if (outcome != GuardrailOutcome.Block && !string.IsNullOrWhiteSpace(replyTextToSend) && !isSilent)
         {
             _logger.LogInformation(
                 "AiMessageOrchestrator: Sending outbound reply for Tenant {TenantId}, Conversation {ConversationId}",
@@ -257,8 +329,8 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
         else
         {
             _logger.LogWarning(
-                "AiMessageOrchestrator: Outbound reply suppressed for Tenant {TenantId}, Conversation {ConversationId}. Outcome={Outcome}, HasReplyText={HasReplyText}",
-                tenantId, conversationId, outcome, !string.IsNullOrWhiteSpace(replyTextToSend));
+                "AiMessageOrchestrator: Outbound reply suppressed for Tenant {TenantId}, Conversation {ConversationId}. Outcome={Outcome}, HasReplyText={HasReplyText}, IsSilent={IsSilent}",
+                tenantId, conversationId, outcome, !string.IsNullOrWhiteSpace(replyTextToSend), isSilent);
         }
 
         // 7. Explicitly append the turn to the session cache
@@ -331,6 +403,40 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
     }
 
     // ── Helper Methods ────────────────────────────────────────────────────────
+
+    private static bool IsCancellation(string message)
+    {
+        if (string.IsNullOrWhiteSpace(message)) return false;
+        var norm = message.Trim().ToLowerInvariant();
+        return norm == "cancel" || norm == "cancel order" || norm == "cancel purchase" 
+            || norm == "clear cart" || norm == "clear" || norm == "إلغاء" || norm == "الغاء" || norm == "تراجع";
+    }
+
+    private static bool IsConfirmation(string message)
+    {
+        if (string.IsNullOrWhiteSpace(message)) return false;
+        var norm = message.Trim().ToLowerInvariant();
+        return norm == "confirm" || norm == "checkout" || norm == "proceed" || norm == "place order" 
+            || norm == "yes" || norm == "تمام" || norm == "أكيد" || norm == "موافق" 
+            || norm == "نفذ الطلب" || norm == "أكد الطلب" || norm == "ممكن ناكد الاوردر" || norm == "اتم الطلب"
+            || norm.Contains("confirm") || norm.Contains("checkout") || norm.Contains("place order")
+            || norm.Contains("أكد") || norm.Contains("موافق") || norm.Contains("تمام") || norm.Contains("نفذ");
+    }
+
+    private static bool IsDraftComplete(string? aiMetaJson)
+    {
+        if (string.IsNullOrWhiteSpace(aiMetaJson)) return false;
+        try
+        {
+            using var doc = JsonDocument.Parse(aiMetaJson);
+            if (doc.RootElement.TryGetProperty("reply", out var replyElement))
+            {
+                return replyElement.TryGetProperty("isOrderComplete", out var cProp) && cProp.GetBoolean();
+            }
+        }
+        catch { }
+        return false;
+    }
 
     private static bool IsDraftInState(string? aiMetaJson, bool requiresCustomerResponse, bool isOrderComplete)
     {

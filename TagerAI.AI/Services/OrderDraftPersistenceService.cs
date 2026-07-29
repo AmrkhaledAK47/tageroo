@@ -126,18 +126,25 @@ public class OrderDraftPersistenceService : IOrderDraftPersistenceService
 
     private static List<ExtractedOrderItem> MergeDraftItems(List<ExtractedOrderItem> existingItems, List<ExtractedOrderItem> newItems)
     {
-        // 1. Filter newItems to only contain valid items (ProductVariantId not null)
-        var validNewItems = newItems.Where(i => i.ProductVariantId != null).ToList();
-
-        // 2. Remove duplicate items in the incoming list itself:
-        // Group by ProductVariantId & SizeStockId, sum quantities, keep one.
-        var uniqueNewItems = new List<ExtractedOrderItem>();
-        foreach (var item in validNewItems)
+        if (newItems == null || newItems.Count == 0)
         {
-            var existingUnique = uniqueNewItems.FirstOrDefault(i => i.ProductVariantId == item.ProductVariantId && i.SizeStockId == item.SizeStockId);
+            return existingItems ?? new();
+        }
+
+        var uniqueNewItems = new List<ExtractedOrderItem>();
+        foreach (var item in newItems)
+        {
+            var existingUnique = uniqueNewItems.FirstOrDefault(i =>
+                i.ProductId == item.ProductId &&
+                i.ProductVariantId == item.ProductVariantId &&
+                i.SizeStockId == item.SizeStockId &&
+                item.ProductId != null &&
+                item.ProductVariantId != null &&
+                item.SizeStockId != null);
+
             if (existingUnique != null)
             {
-                existingUnique.Quantity += item.Quantity; // merge quantity
+                existingUnique.Quantity += item.Quantity;
             }
             else
             {
@@ -145,108 +152,7 @@ public class OrderDraftPersistenceService : IOrderDraftPersistenceService
             }
         }
 
-        // 3. Reconcile existingItems and uniqueNewItems
-        var resultList = new List<ExtractedOrderItem>();
-        foreach (var i in existingItems)
-        {
-            if (i.ProductVariantId != null)
-            {
-                resultList.Add(new ExtractedOrderItem
-                {
-                    ProductId = i.ProductId,
-                    ProductVariantId = i.ProductVariantId,
-                    SizeStockId = i.SizeStockId,
-                    ProductName = i.ProductName,
-                    Color = i.Color,
-                    Size = i.Size,
-                    Quantity = i.Quantity
-                });
-            }
-        }
-
-        // Group uniqueNewItems by ProductId
-        var newGroups = uniqueNewItems.GroupBy(i => i.ProductId).ToList();
-
-        foreach (var group in newGroups)
-        {
-            var productId = group.Key;
-            var newItemsForProduct = group.ToList();
-
-            // Find all existing items for this ProductId
-            var existingItemsForProduct = resultList.Where(i => i.ProductId == productId).ToList();
-
-            // Reconcile:
-            // For each new item for this product, try to find an exact variant match in the existing items
-            var unmatchedNew = new List<ExtractedOrderItem>();
-            var matchedExisting = new HashSet<ExtractedOrderItem>();
-
-            foreach (var newItem in newItemsForProduct)
-            {
-                var match = existingItemsForProduct.FirstOrDefault(i => i.ProductVariantId == newItem.ProductVariantId && i.SizeStockId == newItem.SizeStockId);
-                if (match != null)
-                {
-                    match.Quantity = newItem.Quantity; // Update quantity
-                    match.Color = newItem.Color;
-                    match.Size = newItem.Size;
-                    match.ProductName = newItem.ProductName;
-                    matchedExisting.Add(match);
-                }
-                else
-                {
-                    unmatchedNew.Add(newItem);
-                }
-            }
-
-            // For any unmatched new items, we can reuse/replace existing unmatched items for this product
-            var unmatchedExisting = existingItemsForProduct.Where(i => !matchedExisting.Contains(i)).ToList();
-
-            for (int i = 0; i < unmatchedNew.Count; i++)
-            {
-                var newItem = unmatchedNew[i];
-                if (i < unmatchedExisting.Count)
-                {
-                    // Replace variant
-                    var existing = unmatchedExisting[i];
-                    existing.ProductVariantId = newItem.ProductVariantId;
-                    existing.SizeStockId = newItem.SizeStockId;
-                    existing.Color = newItem.Color;
-                    existing.Size = newItem.Size;
-                    existing.Quantity = newItem.Quantity;
-                    existing.ProductName = newItem.ProductName;
-                }
-                else
-                {
-                    // Add new item
-                    resultList.Add(newItem);
-                }
-            }
-
-            // If we have more unmatchedExisting than unmatchedNew, remove excess because they were replaced/removed
-            if (unmatchedExisting.Count > unmatchedNew.Count)
-            {
-                for (int i = unmatchedNew.Count; i < unmatchedExisting.Count; i++)
-                {
-                    resultList.Remove(unmatchedExisting[i]);
-                }
-            }
-        }
-
-        // 4. Finally, remove any completely duplicate items in resultList
-        var finalUnique = new List<ExtractedOrderItem>();
-        foreach (var item in resultList)
-        {
-            var existingUnique = finalUnique.FirstOrDefault(i => i.ProductVariantId == item.ProductVariantId && i.SizeStockId == item.SizeStockId);
-            if (existingUnique != null)
-            {
-                existingUnique.Quantity = item.Quantity; // overwrite
-            }
-            else
-            {
-                finalUnique.Add(item);
-            }
-        }
-
-        return finalUnique;
+        return uniqueNewItems.Where(i => i.Quantity > 0).ToList();
     }
 
 }

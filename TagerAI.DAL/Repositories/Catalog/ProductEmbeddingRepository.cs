@@ -1,4 +1,9 @@
 using Microsoft.EntityFrameworkCore;
+using Pgvector.EntityFrameworkCore;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using TagerAI.DAL.Data.Context;
 using TagerAI.DAL.Data.Models;
 
@@ -35,5 +40,21 @@ public class ProductEmbeddingRepository : IProductEmbeddingRepository
             existing.UpdatedAt = DateTimeOffset.UtcNow;
             _context.Set<ProductEmbedding>().Update(existing);
         }
+    }
+
+    public async Task<List<VariantSimilarityResult>> GetSimilarVariantsAsync(Guid tenantId, Pgvector.Vector queryVector, int limit, CancellationToken ct = default)
+    {
+        return await _context.Set<ProductEmbedding>()
+            .Where(e => e.TenantId == tenantId 
+                && e.ProductVariant.Status == "active"
+                && e.ProductVariant.Product.Status == "active")
+            .OrderBy(e => e.Embedding.CosineDistance(queryVector))
+            .Select(e => new VariantSimilarityResult
+            {
+                ProductVariantId = e.ProductVariantId,
+                SimilarityScore = 1.0 - (double)e.Embedding.CosineDistance(queryVector)
+            })
+            .Take(limit)
+            .ToListAsync(ct);
     }
 }

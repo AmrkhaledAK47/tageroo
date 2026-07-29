@@ -16,6 +16,7 @@ using TagerAI.DAL.Data.Models;
 using TagerAI.DAL.Data.Models.Messaging.Enums;
 using TagerAI.DAL.UnitOfWork;
 using Microsoft.Agents.AI;
+using TagerAI.AI.Services;
 
 namespace TagerAI.BLL.Orchestrators;
 
@@ -35,6 +36,7 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
     private readonly IOutboundMessageService _outboundMessageService;
     private readonly IInboxHubService _inboxHubService;
     private readonly TagerAiSessionContextProvider _sessionContextProvider;
+    private readonly IOrderDraftPersistenceService _orderDraftPersistenceService;
     private readonly ILogger<AiMessageOrchestrator> _logger;
 
     public AiMessageOrchestrator(
@@ -46,6 +48,7 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
         IOutboundMessageService outboundMessageService,
         IInboxHubService inboxHubService,
         TagerAiSessionContextProvider sessionContextProvider,
+        IOrderDraftPersistenceService orderDraftPersistenceService,
         ILogger<AiMessageOrchestrator> logger)
     {
         _unitOfWork = unitOfWork;
@@ -56,6 +59,7 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
         _outboundMessageService = outboundMessageService;
         _inboxHubService = inboxHubService;
         _sessionContextProvider = sessionContextProvider;
+        _orderDraftPersistenceService = orderDraftPersistenceService;
         _logger = logger;
     }
 
@@ -239,6 +243,8 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
                     clientMessageId: Guid.NewGuid(),
                     senderType: MessageSenderTypes.Ai,
                     cancellationToken: ct).ConfigureAwait(false);
+                
+                _logger.LogInformation("[US2] Waiting for customer reply");
             }
             catch (Exception ex)
             {
@@ -355,56 +361,6 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
         OrderExtractionResult orderResult,
         CancellationToken ct)
     {
-        await using var tx = await _unitOfWork.OrderDrafts.BeginTransactionAsync(ct).ConfigureAwait(false);
-        try
-        {
-            var draft = await _unitOfWork.OrderDrafts.GetForUpdateAsync(conversationId, tenantId, ct).ConfigureAwait(false);
-            if (draft is null)
-            {
-                var conv = await _unitOfWork.OrderDrafts.GetConversationWithCustomerAsync(conversationId, tenantId, ct).ConfigureAwait(false);
-                if (conv is null)
-                {
-                    _logger.LogWarning("AiMessageOrchestrator: Cannot persist OrderDraft; conversation {ConversationId} not found.", conversationId);
-                    return;
-                }
-
-                draft = new OrderDraft
-                {
-                    Id = Guid.NewGuid(),
-                    TenantId = tenantId,
-                    ConversationId = conversationId,
-                    CustomerId = conv.CustomerId,
-                    Source = "ai_extracted",
-                    CreatedAt = DateTimeOffset.UtcNow
-                };
-
-                await _unitOfWork.OrderDrafts.AddAsync(draft, ct).ConfigureAwait(false);
-            }
-
-            draft.Source = "ai_extracted";
-            draft.Items = JsonSerializer.Serialize(orderResult.Items);
-            draft.AiMeta = JsonSerializer.Serialize(new
-            {
-                overallConfidence = orderResult.AiMeta.OverallConfidence,
-                items = orderResult.AiMeta.Items,
-                reply = orderResult.Reply
-            });
-            draft.UpdatedAt = DateTimeOffset.UtcNow;
-
-            await _unitOfWork.OrderDrafts.SaveChangesAsync(ct).ConfigureAwait(false);
-            await tx.CommitAsync(ct).ConfigureAwait(false);
-
-            _logger.LogInformation(
-                "AiMessageOrchestrator: Persisted OrderDraft for Tenant {TenantId}, Conversation {ConversationId}",
-                tenantId, conversationId);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(
-                ex,
-                "AiMessageOrchestrator: Failed to persist OrderDraft for Tenant {TenantId}, Conversation {ConversationId}",
-                tenantId, conversationId);
-            throw;
-        }
+        await _orderDraftPersistenceService.PersistOrderDraftAsync(tenantId, conversationId, orderResult, ct).ConfigureAwait(false);
     }
 }

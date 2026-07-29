@@ -1,6 +1,7 @@
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -11,6 +12,9 @@ using System.Runtime.CompilerServices;
 using TagerAI.AI.Models.Responses;
 using TagerAI.AI.Prompts;
 using TagerAI.AI.Tools;
+using TagerAI.AI.Services;
+using TagerAI.AI.Caching;
+using TagerAI.Common.Config;
 
 namespace TagerAI.AI.Agents;
 
@@ -19,23 +23,33 @@ public class OrderAgent : IOrderAgent, IChatClient
     private readonly IChatClient _chatClient;
     private readonly IPromptProvider _promptProvider;
     private readonly SearchActiveProductsTool _searchActiveProductsTool;
+    private readonly IOrderDraftPersistenceService _orderDraftPersistenceService;
+    private readonly IOptions<DevToolsOptions> _devToolsOptions;
+    private readonly IServiceProvider _serviceProvider;
     private readonly ILogger<OrderAgent> _logger;
 
     public OrderAgent(
         [FromKeyedServices("order-agent")] IChatClient chatClient,
         IPromptProvider promptProvider,
         SearchActiveProductsTool searchActiveProductsTool,
+        IOrderDraftPersistenceService orderDraftPersistenceService,
+        IOptions<DevToolsOptions> devToolsOptions,
+        IServiceProvider serviceProvider,
         ILogger<OrderAgent> logger)
     {
         _chatClient = chatClient;
         _promptProvider = promptProvider;
         _searchActiveProductsTool = searchActiveProductsTool;
+        _orderDraftPersistenceService = orderDraftPersistenceService;
+        _devToolsOptions = devToolsOptions;
+        _serviceProvider = serviceProvider;
         _logger = logger;
     }
 
     public async Task<OrderExtractionResult> ExtractOrderAsync(IEnumerable<ChatMessage> messageHistory, CancellationToken ct = default)
     {
         _logger.LogInformation("OrderAgent started extracting order draft from history.");
+        _logger.LogInformation("[US2] Purchase conversation started");
 
         try
         {
@@ -104,6 +118,68 @@ public class OrderAgent : IOrderAgent, IChatClient
                 try 
                 {
                     var extractionResult = JsonSerializer.Deserialize<OrderExtractionResult>(text);
+                    if (extractionResult != null)
+                    {
+                        bool anyMatched = false;
+                        if (extractionResult.Items != null)
+                        {
+                            foreach (var item in extractionResult.Items)
+                            {
+                                if (item.ProductId != null && item.ProductVariantId != null && item.SizeStockId != null)
+                                {
+                                    anyMatched = true;
+                                    break;
+                                }
+                            }
+                        }
+
+                        if (anyMatched)
+                        {
+                            _logger.LogInformation("[US2] Exact match selected");
+                        }
+                        else
+                        {
+                            _logger.LogInformation("[US2] No exact match found");
+                            _logger.LogInformation("[US2] Returning similar products");
+                        }
+
+                        if (extractionResult.AiMeta?.Items != null)
+                        {
+                            foreach (var itemMeta in extractionResult.AiMeta.Items)
+                            {
+                                if (itemMeta.MissingFields != null)
+                                {
+                                    foreach (var field in itemMeta.MissingFields)
+                                    {
+                                        _logger.LogInformation("[US2] Missing field: {Field}", field);
+                                    }
+                                }
+                            }
+                        }
+
+                        if (extractionResult.Reply?.NextExpectedField != null)
+                        {
+                            _logger.LogInformation("[US2] Asking customer for {Field}", extractionResult.Reply.NextExpectedField);
+                        }
+
+                        // Debug Persistence Flow
+                        if (_devToolsOptions.Value.Enabled)
+                        {
+                            _logger.LogInformation("[US2] Debug persistence enabled");
+
+                            if (!TagerAiSessionContextProvider.SessionContext.TryGet(out var tenantId, out var conversationId))
+                            {
+                                tenantId = DevUiTestingConstants.TenantId;
+                                conversationId = DevUiTestingConstants.ConversationId;
+
+                                using var scope = _serviceProvider.CreateScope();
+                                var bootstrapper = scope.ServiceProvider.GetRequiredService<TagerAI.AI.DevTools.IDevContextBootstrapper>();
+                                await bootstrapper.EnsureContextExistsAsync(tenantId, conversationId, DevUiTestingConstants.CustomerId, ct).ConfigureAwait(false);
+                            }
+
+                            await _orderDraftPersistenceService.PersistOrderDraftAsync(tenantId, conversationId, extractionResult, ct).ConfigureAwait(false);
+                        }
+                    }
                     return extractionResult ?? new OrderExtractionResult();
                 }
                 catch (JsonException ex)

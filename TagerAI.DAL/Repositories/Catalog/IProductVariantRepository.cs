@@ -47,4 +47,9 @@ public interface IProductVariantRepository
     /// Does not call SaveChangesAsync.
     /// </summary>
     Task SoftDeleteAllForProductAsync(Guid tenantId, Guid productId);
+
+    /// <summary>
+    /// Loads the full product graph (parent Product, Category, and SizeStocks) for multiple ProductVariant IDs in a single query.
+    /// </summary>
+    Task<List<ProductVariant>> GetVariantsWithProductGraphAsync(Guid tenantId, List<Guid> variantIds, CancellationToken ct = default);
 }

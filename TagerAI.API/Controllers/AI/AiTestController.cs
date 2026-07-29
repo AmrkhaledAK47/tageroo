@@ -64,6 +64,24 @@ public class AiTestController : ControllerBase
         await embeddingService.SyncAllForTenantAsync(tenantId, ct);
         return Ok(new { success = true, message = "Backfill completed. Check logs for details." });
     }
+
+    /// <summary>
+    /// DEVELOPMENT ONLY - Generates product embeddings.
+    /// POST /api/dev/generate-product-embeddings
+    /// </summary>
+    [HttpPost("/api/dev/generate-product-embeddings")]
+    public async Task<IActionResult> GenerateProductEmbeddings(
+        [FromServices] TagerAI.AI.Embeddings.IEmbeddingService embeddingService,
+        [FromServices] TagerAI.Common.Tenancy.ICurrentTenantAccessor currentTenantAccessor,
+        CancellationToken ct)
+    {
+        var tenantId = currentTenantAccessor.TenantId ?? TagerAI.Common.Config.DevUiTestingConstants.TenantId;
+        using (currentTenantAccessor.UseTenant(tenantId))
+        {
+            var stats = await embeddingService.GenerateProductEmbeddingsAsync(tenantId, ct);
+            return Ok(stats);
+        }
+    }
 }
 
 public class TestIntentRequest

@@ -56,64 +56,8 @@ public class MockInboxAgent : IChatClient
         using var tenantScope = tenantAccessor.UseTenant(DevTenantId);
 
         // 0. Ensure Customer, Channel and Conversation exist for this session
-        var existingConv = await uow.Conversations.GetByIdAsync(DevTenantId, DevConversationId, cancellationToken);
-        if (existingConv == null)
-        {
-            // Create a brand new dummy channel on every run
-            var newChannelId = Guid.NewGuid();
-            var channel = new Channel
-            {
-                Id = newChannelId,
-                TenantId = DevTenantId,
-                Type = "instagram",
-                ExternalAccountId = $"dev_instagram_{newChannelId}",
-                DisplayName = "Dev Instagram",
-                AccessToken = "dummy_token",
-                Status = "connected",
-                CreatedBy = Guid.Parse("7ba813ca-f2b2-48e5-b51e-c0d9349529c6"),
-                CreatedAt = DateTimeOffset.UtcNow,
-                UpdatedAt = DateTimeOffset.UtcNow
-            };
-            await uow.Channels.CreateAsync(channel);
-
-            var customer = new Customer
-            {
-                Id = DevCustomerId,
-                TenantId = DevTenantId,
-                Name = "Dev Tester",
-                CreatedAt = DateTimeOffset.UtcNow,
-                UpdatedAt = DateTimeOffset.UtcNow
-            };
-            await uow.Customers.CreateAsync(customer);
-
-            var customerChannel = new CustomerChannel
-            {
-                Id = Guid.NewGuid(),
-                TenantId = DevTenantId,
-                CustomerId = DevCustomerId,
-                ChannelType = channel.Type,
-                ExternalChannelId = $"dev_customer_ig_{DevCustomerId}",
-                Username = "dev_tester_ig",
-                CreatedAt = DateTimeOffset.UtcNow
-            };
-            await uow.CustomerChannels.CreateAsync(customerChannel);
-
-            var conversation = new Conversation
-            {
-                Id = DevConversationId,
-                TenantId = DevTenantId,
-                CustomerId = DevCustomerId,
-                ChannelId = channel.Id,
-                ChannelType = channel.Type,
-                CustomerName = "Dev Tester",
-                CustomerChannelHandle = $"dev_customer_ig_{DevCustomerId}",
-                Status = "open",
-                CreatedAt = DateTimeOffset.UtcNow,
-                UpdatedAt = DateTimeOffset.UtcNow
-            };
-            await uow.Conversations.CreateAsync(conversation);
-            await uow.SaveChangesAsync(cancellationToken);
-        }
+        var bootstrapper = scope.ServiceProvider.GetRequiredService<TagerAI.AI.DevTools.IDevContextBootstrapper>();
+        await bootstrapper.EnsureContextExistsAsync(DevTenantId, DevConversationId, DevCustomerId, cancellationToken);
 
         // 1. Mock incoming message
         var messageId = Guid.NewGuid();

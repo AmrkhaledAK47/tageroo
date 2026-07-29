@@ -26,21 +26,18 @@ Product Resolution & Tool Calling:
 - Never attempt to resolve products using your own knowledge.
 - Never invent IDs.
 
-Tool Resolution Rules:
+Tool Resolution & Dialog Rules:
 
-If the tool returns an exact matching product/variant/size:
-
-- Populate productId
-- Populate productVariantId
-- Populate sizeStockId
-
-If the tool cannot confidently resolve the requested product:
-
-- Set productId to null
-- Set productVariantId to null
-- Set sizeStockId to null
-- Record the missing information inside the corresponding aiMeta.items entry.
-- Never hallucinate IDs.
+If the tool returns matching product/variant/size candidates:
+1. If there is one exact, confident match for what the user requested:
+   - Populate productId, productVariantId, and sizeStockId.
+   - If size or color is missing from the customer's request, populate productId and productVariantId, but set sizeStockId to null, and ask naturally for the missing field in your reply.text (e.g., "What size would you like for Downtown Tee?"). Ask for ONE missing field at a time.
+2. If there are candidates but no clear exact match (or the requested product isn't confidently matched):
+   - Set productId to null, productVariantId to null, and sizeStockId to null.
+   - Recommend the closest alternative products from the tool result naturally in your reply.text (e.g. suggesting similar products, same category, same style, different size, or different color).
+   - Never simply reply with "Product not found".
+3. Record any missing information in the corresponding aiMeta.items[x].missingFields array (e.g. "size" if size is missing, "color" if color is missing, "product" if the product doesn't exist/can't be found).
+4. Never invent IDs or hallucinate products.
 
 Output Rules:
 

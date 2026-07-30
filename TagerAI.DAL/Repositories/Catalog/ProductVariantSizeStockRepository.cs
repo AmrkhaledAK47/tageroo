@@ -62,6 +62,21 @@ public class ProductVariantSizeStockRepository : IProductVariantSizeStockReposit
             .ToDictionaryAsync(s => s.Id, cancellationToken);
     }
 
+    public async Task<Dictionary<Guid, ProductVariantSizeStock>> GetByIdsForUpdateAsync(List<Guid> ids, CancellationToken cancellationToken = default)
+    {
+        if (ids == null || !ids.Any())
+        {
+            return new Dictionary<Guid, ProductVariantSizeStock>();
+        }
+
+        var placeholders = string.Join(",", ids.Select((_, index) => $"{{{index}}}"));
+        var sql = $"SELECT * FROM product_variant_size_stocks WHERE id IN ({placeholders}) FOR UPDATE";
+
+        return await _context.ProductVariantSizeStocks
+            .FromSqlRaw(sql, ids.Cast<object>().ToArray())
+            .ToDictionaryAsync(s => s.Id, cancellationToken);
+    }
+
     public void Remove(ProductVariantSizeStock sizeStock)
     {
         _context.ProductVariantSizeStocks.Remove(sizeStock);

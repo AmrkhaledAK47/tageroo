@@ -44,7 +44,7 @@ public class OrderDraftService : IOrderDraftService
             return GeneralResult<OrderDraftResponseDto>.Ok(response);
         }
 
-        var savedItems = JsonSerializer.Deserialize<List<SaveOrderDraftItemDto>>(draft.Items) ?? new List<SaveOrderDraftItemDto>();
+        var savedItems = JsonSerializer.Deserialize<List<SaveOrderDraftItemDto>>(draft.Items, new JsonSerializerOptions(JsonSerializerDefaults.Web)) ?? new List<SaveOrderDraftItemDto>();
 
         var productIds = savedItems.Select(i => i.ProductId).Distinct().ToList();
         var variantIds = savedItems.Select(i => i.ProductVariantId).Distinct().ToList();
@@ -134,7 +134,7 @@ public class OrderDraftService : IOrderDraftService
 
         var draft = await _unitOfWork.OrderDrafts.GetByConversationIdAsync(conversationId, tenantId, cancellationToken);
 
-        string itemsJson = JsonSerializer.Serialize(request.Items ?? Array.Empty<SaveOrderDraftItemDto>());
+        string itemsJson = JsonSerializer.Serialize(request.Items ?? Array.Empty<SaveOrderDraftItemDto>(), new JsonSerializerOptions(JsonSerializerDefaults.Web));
 
         if (draft == null)
         {
@@ -191,7 +191,7 @@ public class OrderDraftService : IOrderDraftService
             if (draft == null || string.IsNullOrWhiteSpace(draft.Items) || draft.Items == "[]")
                 return GeneralResult<OrderSummaryDto>.Fail(new Error("Validation", "CartEmpty", "The order cart is empty."));
 
-            var savedItems = JsonSerializer.Deserialize<List<SaveOrderDraftItemDto>>(draft.Items) ?? new List<SaveOrderDraftItemDto>();
+            var savedItems = JsonSerializer.Deserialize<List<SaveOrderDraftItemDto>>(draft.Items, new JsonSerializerOptions(JsonSerializerDefaults.Web)) ?? new List<SaveOrderDraftItemDto>();
 
             if (!savedItems.Any())
                 return GeneralResult<OrderSummaryDto>.Fail(new Error("Validation", "CartEmpty", "The order cart is empty."));
@@ -202,7 +202,7 @@ public class OrderDraftService : IOrderDraftService
 
             var products = await _unitOfWork.Products.GetByIdsAsync(productIds, cancellationToken);
             var variants = await _unitOfWork.ProductVariants.GetByIdsAsync(variantIds, cancellationToken);
-            var sizes = await _unitOfWork.ProductVariantSizeStocks.GetByIdsAsync(sizeIds, cancellationToken);
+            var sizes = await _unitOfWork.ProductVariantSizeStocks.GetByIdsForUpdateAsync(sizeIds, cancellationToken);
 
             var orderItems = new List<OrderItem>();
             decimal totalAmount = 0;

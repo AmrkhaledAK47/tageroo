@@ -105,6 +105,7 @@ public class GuardrailService : IGuardrailService
                 item.ProductId!.Value,
                 item.ProductVariantId!.Value,
                 item.SizeStockId!.Value,
+                item.Quantity,
                 cancellationToken).ConfigureAwait(false);
 
             if (!catalogCheck.IsValid)
@@ -243,6 +244,7 @@ public class GuardrailService : IGuardrailService
         Guid productId,
         Guid variantId,
         Guid sizeStockId,
+        int quantity,
         CancellationToken cancellationToken)
     {
         var product = await _unitOfWork.Products
@@ -266,9 +268,9 @@ public class GuardrailService : IGuardrailService
             return (false, $"Catalog verification failed: SizeStock {sizeStockId} not found under ProductVariant {variantId}.");
         }
 
-        if (stock.StockQuantity <= 0)
+        if (stock.StockQuantity < quantity)
         {
-            return (false, $"Catalog verification failed: SizeStock {sizeStockId} has insufficient stock quantity ({stock.StockQuantity}).");
+            return (false, $"Catalog verification failed: SizeStock {sizeStockId} has insufficient stock quantity ({stock.StockQuantity} available, requested {quantity}).");
         }
 
         return (true, string.Empty);

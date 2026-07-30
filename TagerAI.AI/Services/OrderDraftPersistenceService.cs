@@ -49,7 +49,7 @@ public class OrderDraftPersistenceService : IOrderDraftPersistenceService
                 {
                     try
                     {
-                        existingItems = JsonSerializer.Deserialize<List<ExtractedOrderItem>>(draft.Items) ?? new();
+                        existingItems = JsonSerializer.Deserialize<List<ExtractedOrderItem>>(draft.Items, new JsonSerializerOptions(JsonSerializerDefaults.Web)) ?? new();
                     }
                     catch
                     {
@@ -86,33 +86,24 @@ public class OrderDraftPersistenceService : IOrderDraftPersistenceService
 
             draft.Source = "ai_extracted";
             draft.Items = JsonSerializer.Serialize(mergedItems);
+
+            // Guard against null AiMeta (e.g. from orchestrator-synthesized results)
+            var aiMeta = orderResult.AiMeta;
             draft.AiMeta = JsonSerializer.Serialize(new
             {
-                overallConfidence = orderResult.AiMeta.OverallConfidence,
-                items = orderResult.AiMeta.Items,
+                overallConfidence = aiMeta?.OverallConfidence ?? 0,
+                items = aiMeta?.Items ?? new List<AiMetaItem>(),
                 reply = orderResult.Reply
             });
             draft.UpdatedAt = DateTimeOffset.UtcNow;
 
             _logger.LogInformation("[US2] Draft contains {Count} valid items", mergedItems.Count);
 
-            if (isNew)
-            {
-                _logger.LogInformation("[US2] Creating draft");
-            }
-            else
-            {
-                _logger.LogInformation("[US2] Updating draft");
-            }
-
             _logger.LogInformation("[US2] Saving changes...");
             await _unitOfWork.OrderDrafts.SaveChangesAsync(ct).ConfigureAwait(false);
             await tx.CommitAsync(ct).ConfigureAwait(false);
 
-            _logger.LogInformation("[US2] Draft persisted successfully");
-            _logger.LogInformation("[US2] DraftId: {DraftId}", draft.Id);
-            _logger.LogInformation("[US2] ConversationId: {ConversationId}", conversationId);
-            _logger.LogInformation("[US2] TenantId: {TenantId}", tenantId);
+            _logger.LogInformation("[US2] Draft persisted successfully. DraftId={DraftId}", draft.Id);
         }
         catch (Exception ex)
         {
@@ -124,6 +115,15 @@ public class OrderDraftPersistenceService : IOrderDraftPersistenceService
         }
     }
 
+    /// <summary>
+    /// The LLM receives the FULL current cart in its system prompt (injected by OrderAgent)
+    /// and returns the FULL desired cart state. Therefore <paramref name="newItems"/> is the
+    /// authoritative list. We sanitise it by:
+    ///   1. Dropping items with Quantity &lt;= 0 (removals).
+    ///   2. Healing Guid.Empty values by carrying forward IDs from <paramref name="existingItems"/>
+    ///      when the LLM matched by product name + color + size but lost the GUID.
+    ///   3. Deduplicating identical (ProductVariantId + SizeStockId) entries.
+    /// </summary>
     private static List<ExtractedOrderItem> MergeDraftItems(List<ExtractedOrderItem> existingItems, List<ExtractedOrderItem> newItems)
     {
         if (newItems == null || newItems.Count == 0)
@@ -131,28 +131,53 @@ public class OrderDraftPersistenceService : IOrderDraftPersistenceService
             return existingItems ?? new();
         }
 
-        var uniqueNewItems = new List<ExtractedOrderItem>();
-        foreach (var item in newItems)
+        // Build a lookup from existing items keyed by normalised name+color+size
+        // so we can heal GUIDs the LLM may have dropped.
+        var existingLookup = new Dictionary<string, ExtractedOrderItem>(StringComparer.OrdinalIgnoreCase);
+        foreach (var ex in existingItems ?? new())
         {
-            var existingUnique = uniqueNewItems.FirstOrDefault(i =>
-                i.ProductId == item.ProductId &&
-                i.ProductVariantId == item.ProductVariantId &&
-                i.SizeStockId == item.SizeStockId &&
-                item.ProductId != null &&
-                item.ProductVariantId != null &&
-                item.SizeStockId != null);
-
-            if (existingUnique != null)
-            {
-                existingUnique.Quantity += item.Quantity;
-            }
-            else
-            {
-                uniqueNewItems.Add(item);
-            }
+            var key = $"{(ex.ProductName ?? "").Trim()}|{(ex.Color ?? "").Trim()}|{(ex.Size ?? "").Trim()}";
+            existingLookup.TryAdd(key, ex);
         }
 
-        return uniqueNewItems.Where(i => i.Quantity > 0).ToList();
+        var result = new List<ExtractedOrderItem>();
+        foreach (var item in newItems)
+        {
+            // Drop zero/negative quantity items (the LLM set qty 0 to signal removal)
+            if (item.Quantity <= 0)
+                continue;
+
+            // Sanitise Guid.Empty → null
+            if (item.ProductId == Guid.Empty) item.ProductId = null;
+            if (item.ProductVariantId == Guid.Empty) item.ProductVariantId = null;
+            if (item.SizeStockId == Guid.Empty) item.SizeStockId = null;
+
+            // Heal missing IDs from existing cart items
+            var lookupKey = $"{(item.ProductName ?? "").Trim()}|{(item.Color ?? "").Trim()}|{(item.Size ?? "").Trim()}";
+            if (existingLookup.TryGetValue(lookupKey, out var match))
+            {
+                item.ProductId ??= match.ProductId;
+                item.ProductVariantId ??= match.ProductVariantId;
+                item.SizeStockId ??= match.SizeStockId;
+            }
+
+            // Deduplicate by (ProductVariantId + SizeStockId) when both are set
+            if (item.ProductVariantId != null && item.SizeStockId != null)
+            {
+                var dup = result.FirstOrDefault(r =>
+                    r.ProductVariantId == item.ProductVariantId &&
+                    r.SizeStockId == item.SizeStockId);
+                if (dup != null)
+                {
+                    dup.Quantity += item.Quantity;
+                    continue;
+                }
+            }
+
+            result.Add(item);
+        }
+
+        return result;
     }
 
 }

@@ -65,7 +65,7 @@ public class OrderAgent : IOrderAgent, IChatClient
 
             if (draft != null && !string.IsNullOrWhiteSpace(draft.Items) && draft.Items != "[]")
             {
-                systemPrompt += $"\n\nCURRENT SHOPPING CART STATE (Single Source of Truth):\n{draft.Items}\n\nYou must use this state as the base of all operations. If the customer asks to add, remove, or modify items, apply the change to this list and output the entire updated list in the JSON 'items' array. If they ask to show, view, or review the cart, return this list unchanged without searching the catalog (do NOT call search_active_products).";
+                systemPrompt += $"\n\nCURRENT SHOPPING CART STATE (Single Source of Truth):\n{draft.Items}\n\nYou must use this state as the base of all operations. If the customer asks to add, remove, or modify items, apply the change to this list and output the entire updated list in the JSON 'items' array. If they ask to update quantity, size, color of an existing item, or remove it, update the existing item in the list directly without calling search_active_products. ONLY call search_active_products if the customer requests a different product or a completely new variant/size not already listed in the cart.";
             }
 
             var messages = new List<ChatMessage>

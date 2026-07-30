@@ -2,6 +2,8 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.DependencyInjection;
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -30,6 +32,8 @@ namespace TagerAI.BLL.Orchestrators;
 /// </summary>
 public class AiMessageOrchestrator : IAiMessageOrchestrator
 {
+    private static readonly JsonSerializerOptions WebJsonOptions = new(JsonSerializerDefaults.Web);
+
     private readonly IUnitOfWork _unitOfWork;
     private readonly AIAgent _orchestratorAgent;
     private readonly AIAgent _orderAgent;
@@ -97,39 +101,190 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
             .GetByConversationIdAsync(conversationId, tenantId, ct)
             .ConfigureAwait(false);
 
-        bool isOrderInProgress = false;
-        if (existingDraft is not null && !string.IsNullOrWhiteSpace(existingDraft.Items) && existingDraft.Items != "[]")
-        {
-            isOrderInProgress = true;
-        }
+        bool hasActiveDraft = existingDraft is not null
+            && !string.IsNullOrWhiteSpace(existingDraft.Items)
+            && existingDraft.Items != "[]";
 
         _logger.LogInformation(
-            "AiMessageOrchestrator: Sticky-routing check for Tenant {TenantId}, Conversation {ConversationId}: IsOrderInProgress={IsOrderInProgress}",
-            tenantId, conversationId, isOrderInProgress);
+            "AiMessageOrchestrator: Sticky-routing check for Tenant {TenantId}, Conversation {ConversationId}: HasActiveDraft={HasActiveDraft}",
+            tenantId, conversationId, hasActiveDraft);
 
         OrderExtractionResult? orderResult = null;
         CustomerReplyResult? customerReplyResult = null;
         bool ranOrderAgent = false;
 
-        // 3. Branching execution
-        if (isOrderInProgress)
+        // Flags to control downstream guardrail and persistence behaviour.
+        bool skipGuardrail = false;
+        bool skipPersistence = false;
+
+        // 3. Branching execution ──────────────────────────────────────────────
+        if (hasActiveDraft)
         {
             var ownerId = _unitOfWork.TenantMemberships.GetQueryable()
                 .Where(m => m.TenantId == tenantId && m.Role == "owner" && m.Status == "active")
                 .Select(m => m.UserId)
                 .FirstOrDefault();
 
-            if (IsCancellation(incomingText))
+            // ── 3a. Cancel Order (exit purchase workflow entirely) ────────
+            if (IsCancelOrder(incomingText))
             {
                 _logger.LogInformation("AiMessageOrchestrator: Customer canceled purchase. Clearing draft and leaving OrderAgent.");
                 await _orderDraftService.ClearDraftAsync(tenantId, conversationId, ownerId, ct).ConfigureAwait(false);
-                isOrderInProgress = false;
+
+                ranOrderAgent = true;
+                skipGuardrail = true;
+                skipPersistence = true;
+                orderResult = new OrderExtractionResult
+                {
+                    Reply = new OrderReply
+                    {
+                        Text = "Your order has been cancelled and your cart has been cleared.",
+                        RequiresCustomerResponse = false,
+                        IsOrderComplete = false,
+                        RequiresReclassification = false
+                    }
+                };
             }
-            else if (IsDraftComplete(existingDraft!.AiMeta) && IsConfirmation(incomingText))
+            // ── 3b. Clear Cart (empty items but stay in purchase mode) ────
+            else if (IsClearCart(incomingText))
             {
-                _logger.LogInformation("AiMessageOrchestrator: Order confirmation detected and draft is complete. Confirming draft.");
+                _logger.LogInformation("AiMessageOrchestrator: Clear Cart request. Emptying draft items but staying in purchase workflow.");
+                await _orderDraftService.ClearDraftAsync(tenantId, conversationId, ownerId, ct).ConfigureAwait(false);
+
+                ranOrderAgent = true;
+                skipGuardrail = true;
+                skipPersistence = true;
+                orderResult = new OrderExtractionResult
+                {
+                    Reply = new OrderReply
+                    {
+                        Text = "Your cart has been cleared. What would you like to add?",
+                        RequiresCustomerResponse = true,
+                        IsOrderComplete = false,
+                        RequiresReclassification = false
+                    }
+                };
+            }
+            // ── 3c. Show Cart (deterministic, no LLM) ────────────────────
+            else if (IsShowCartRequest(incomingText))
+            {
+                _logger.LogInformation("AiMessageOrchestrator: Show Cart request detected. Formatting cart directly from database.");
+                var formattedReply = FormatCartReply(existingDraft!.Items);
+
+                ranOrderAgent = true;
+                skipGuardrail = true;
+                skipPersistence = true;
+                orderResult = new OrderExtractionResult
+                {
+                    Reply = new OrderReply
+                    {
+                        Text = formattedReply,
+                        IsOrderComplete = IsDraftComplete(existingDraft.AiMeta) || IsDraftAllIdsResolved(existingDraft.Items),
+                        RequiresCustomerResponse = true,
+                        RequiresReclassification = false
+                    }
+                };
+            }
+            // ── 3d. Remove Item (deterministic, no LLM) ─────────────────
+            else if (TryParseRemoveItem(incomingText, existingDraft!.Items, out var removeIndex, out var removedItemName))
+            {
+                _logger.LogInformation(
+                    "AiMessageOrchestrator: Deterministic Remove detected for item '{ItemName}' at index {Index} in Conversation {ConversationId}",
+                    removedItemName, removeIndex, conversationId);
+
+                var items = JsonSerializer.Deserialize<List<ExtractedOrderItem>>(existingDraft.Items, WebJsonOptions) ?? new();
+                items.RemoveAt(removeIndex);
+
+                // Persist the updated items directly to the draft
+                existingDraft.Items = JsonSerializer.Serialize(items, WebJsonOptions);
+                existingDraft.UpdatedAt = DateTimeOffset.UtcNow;
+                await _unitOfWork.OrderDrafts.SaveChangesAsync(ct).ConfigureAwait(false);
+
+                _logger.LogInformation("[US2] Deterministic remove: {RemovedItem} removed. {RemainingCount} items remain.", removedItemName, items.Count);
+
+                string replyText;
+                if (items.Count == 0)
+                {
+                    replyText = $"Done! I removed {removedItemName} from your cart. Your cart is now empty. What would you like to add?";
+                }
+                else
+                {
+                    var remaining = string.Join(", ", items.Select(i => $"{i.Quantity} × {i.ProductName}"));
+                    replyText = $"Done! I removed {removedItemName} from your cart. Remaining: {remaining}. Would you like to confirm your order or make more changes?";
+                }
+
+                ranOrderAgent = true;
+                skipGuardrail = true;
+                skipPersistence = true;
+                orderResult = new OrderExtractionResult
+                {
+                    Reply = new OrderReply
+                    {
+                        Text = replyText,
+                        RequiresCustomerResponse = true,
+                        IsOrderComplete = items.Count > 0 && IsDraftAllIdsResolved(existingDraft.Items),
+                        RequiresReclassification = false
+                    }
+                };
+            }
+            // ── 3e. Update Quantity (deterministic, no LLM) ──────────────
+            else if (TryParseUpdateQuantity(incomingText, existingDraft!.Items, out var qtyIndex, out var newQty, out var qtyItemName))
+            {
+                _logger.LogInformation(
+                    "AiMessageOrchestrator: Deterministic UpdateQuantity for '{ItemName}' to {NewQty} in Conversation {ConversationId}",
+                    qtyItemName, newQty, conversationId);
+
+                var items = JsonSerializer.Deserialize<List<ExtractedOrderItem>>(existingDraft.Items, WebJsonOptions) ?? new();
+
+                string replyText;
+                if (newQty <= 0)
+                {
+                    // Quantity 0 = remove
+                    items.RemoveAt(qtyIndex);
+                    replyText = $"Done! I removed {qtyItemName} from your cart.";
+                    if (items.Count > 0)
+                    {
+                        var remaining = string.Join(", ", items.Select(i => $"{i.Quantity} × {i.ProductName}"));
+                        replyText += $" Remaining: {remaining}.";
+                    }
+                    else
+                    {
+                        replyText += " Your cart is now empty.";
+                    }
+                }
+                else
+                {
+                    items[qtyIndex].Quantity = newQty;
+                    replyText = $"Done! Updated {qtyItemName} quantity to {newQty}. Would you like to confirm your order?";
+                }
+
+                existingDraft.Items = JsonSerializer.Serialize(items, WebJsonOptions);
+                existingDraft.UpdatedAt = DateTimeOffset.UtcNow;
+                await _unitOfWork.OrderDrafts.SaveChangesAsync(ct).ConfigureAwait(false);
+
+                ranOrderAgent = true;
+                skipGuardrail = true;
+                skipPersistence = true;
+                orderResult = new OrderExtractionResult
+                {
+                    Reply = new OrderReply
+                    {
+                        Text = replyText,
+                        RequiresCustomerResponse = true,
+                        IsOrderComplete = items.Count > 0 && IsDraftAllIdsResolved(existingDraft.Items),
+                        RequiresReclassification = false
+                    }
+                };
+            }
+            // ── 3f. Confirm Order (deterministic, no LLM) ────────────────
+            else if (IsConfirmation(incomingText) && (IsDraftComplete(existingDraft!.AiMeta) || IsDraftAllIdsResolved(existingDraft.Items)))
+            {
+                _logger.LogInformation("AiMessageOrchestrator: Order confirmation detected and draft is confirmable. Confirming draft.");
                 var confirmResult = await _orderDraftService.ConfirmDraftAsync(tenantId, conversationId, ownerId, ct).ConfigureAwait(false);
-                
+
+                ranOrderAgent = true;
+                skipGuardrail = true;   // ConfirmDraftAsync does its own validation
+                skipPersistence = true; // ConfirmDraftAsync already cleared the draft
                 orderResult = new OrderExtractionResult
                 {
                     Reply = new OrderReply
@@ -142,19 +297,19 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
 
                 if (confirmResult.Success)
                 {
-                    orderResult.Reply.Text = $"Order created successfully. Order Number {confirmResult.Data.OrderNumber}";
+                    orderResult.Reply.Text = $"Order confirmed successfully! Your order number is {confirmResult.Data.OrderNumber}. Thank you for your purchase!";
                 }
                 else
                 {
                     var firstError = confirmResult.Errors.FirstOrDefault();
-                    orderResult.Reply.Text = firstError?.Message ?? "Could not confirm order.";
+                    orderResult.Reply.Text = firstError?.Message ?? "Could not confirm order. Please try again.";
+                    orderResult.Reply.IsOrderComplete = false;
+                    orderResult.Reply.RequiresCustomerResponse = true;
                 }
-
-                ranOrderAgent = true;
             }
+            // ── 3e. All other messages → route to OrderAgent (LLM) ───────
             else
             {
-                // Active order in progress -> route directly to OrderAgent
                 ranOrderAgent = true;
                 _logger.LogInformation(
                     "AiMessageOrchestrator: Sticky routing to OrderAgent for Conversation {ConversationId}",
@@ -164,29 +319,39 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
                 {
                     var session = await _orderAgent.CreateSessionAsync(cancellationToken: ct).ConfigureAwait(false);
                     var response = await _orderAgent.RunAsync(incomingText, session, cancellationToken: ct).ConfigureAwait(false);
-                    orderResult = JsonSerializer.Deserialize<OrderExtractionResult>(response.Text, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+                    orderResult = JsonSerializer.Deserialize<OrderExtractionResult>(response.Text, WebJsonOptions);
                 }
 
                 // Check if OrderAgent signaled RequiresReclassification == true
-                if (orderResult!.Reply?.RequiresReclassification == true)
+                if (orderResult?.Reply?.RequiresReclassification == true)
                 {
                     var reason = orderResult.Reply.ReclassificationReason;
-                    if (IsCancellation(incomingText) || (reason != null && (reason.Contains("cancel") || reason.Contains("clear"))))
+                    if (IsCancelOrder(incomingText) || (reason != null && (reason.Contains("cancel", StringComparison.OrdinalIgnoreCase) || reason.Contains("clear", StringComparison.OrdinalIgnoreCase))))
                     {
                         _logger.LogInformation(
                             "AiMessageOrchestrator: OrderAgent requested reclassification due to cancellation for Conversation {ConversationId}. Clearing draft.",
                             conversationId);
 
                         await _orderDraftService.ClearDraftAsync(tenantId, conversationId, ownerId, ct).ConfigureAwait(false);
-                        ranOrderAgent = false;
-                        orderResult = null;
+                        skipGuardrail = true;
+                        skipPersistence = true;
+                        orderResult = new OrderExtractionResult
+                        {
+                            Reply = new OrderReply
+                            {
+                                Text = "Your order has been cancelled and your cart has been cleared.",
+                                RequiresCustomerResponse = false,
+                                IsOrderComplete = false,
+                                RequiresReclassification = false
+                            }
+                        };
                     }
                     else
                     {
                         _logger.LogInformation("AiMessageOrchestrator: Overriding reclassification to stay in OrderAgent.");
                         orderResult.Reply.RequiresReclassification = false;
                         orderResult.Reply.RequiresCustomerResponse = true;
-                        orderResult.Reply.Text = "We are currently setting up your order. If you would like to cancel your request, please say cancel.";
+                        orderResult.Reply.Text ??= "We are currently setting up your order. If you would like to cancel, please say cancel.";
                     }
                 }
             }
@@ -194,13 +359,13 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
 
         if (!ranOrderAgent)
         {
-            // 3b. No active order in progress (or reclassification requested) -> classify intent
+            // 3f. No active order in progress → classify intent
             IntentClassificationResult? classificationResult;
             using (TagerAiSessionContextProvider.SessionContext.Set(tenantId, conversationId))
             {
                 var session = await _orchestratorAgent.CreateSessionAsync(cancellationToken: ct).ConfigureAwait(false);
                 var response = await _orchestratorAgent.RunAsync(incomingText, session, cancellationToken: ct).ConfigureAwait(false);
-                classificationResult = JsonSerializer.Deserialize<IntentClassificationResult>(response.Text, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+                classificationResult = JsonSerializer.Deserialize<IntentClassificationResult>(response.Text, WebJsonOptions);
             }
 
             _logger.LogInformation(
@@ -214,7 +379,7 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
                 {
                     var session = await _orderAgent.CreateSessionAsync(cancellationToken: ct).ConfigureAwait(false);
                     var response = await _orderAgent.RunAsync(incomingText, session, cancellationToken: ct).ConfigureAwait(false);
-                    orderResult = JsonSerializer.Deserialize<OrderExtractionResult>(response.Text, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+                    orderResult = JsonSerializer.Deserialize<OrderExtractionResult>(response.Text, WebJsonOptions);
                 }
             }
             else
@@ -233,17 +398,24 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
                 {
                     var session = await _customerReplyAgent.CreateSessionAsync(cancellationToken: ct).ConfigureAwait(false);
                     var response = await _customerReplyAgent.RunAsync(incomingText, session, cancellationToken: ct).ConfigureAwait(false);
-                    customerReplyResult = JsonSerializer.Deserialize<CustomerReplyResult>(response.Text, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+                    customerReplyResult = JsonSerializer.Deserialize<CustomerReplyResult>(response.Text, WebJsonOptions);
                 }
             }
         }
 
-        // 4. Guardrail validation
+        // 4. Guardrail validation ─────────────────────────────────────────────
         GuardrailOutcome outcome;
         string guardrailReason;
         string? replyTextToSend = null;
 
-        if (ranOrderAgent && orderResult is not null)
+        if (skipGuardrail && orderResult is not null)
+        {
+            // Deterministic paths (ShowCart, Confirm, Clear, Cancel) bypass guardrail entirely.
+            outcome = GuardrailOutcome.Pass;
+            guardrailReason = "Deterministic cart operation bypasses guardrail.";
+            replyTextToSend = orderResult.Reply?.Text;
+        }
+        else if (ranOrderAgent && orderResult is not null)
         {
             var guardrailCheck = await _guardrailService
                 .CheckOrderDraftAsync(tenantId, conversationId, orderResult, ct)
@@ -273,13 +445,13 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
             "AiMessageOrchestrator: Guardrail outcome for Tenant {TenantId}, Conversation {ConversationId}: Outcome={Outcome}, Reason='{Reason}'",
             tenantId, conversationId, outcome, guardrailReason);
 
-        // 5. Persist
-        if (ranOrderAgent && orderResult is not null)
+        // 5. Persist ──────────────────────────────────────────────────────────
+        if (ranOrderAgent && orderResult is not null && !skipPersistence && outcome != GuardrailOutcome.Block)
         {
             await PersistOrderDraftAsync(tenantId, conversationId, orderResult, ct).ConfigureAwait(false);
         }
 
-        // 6. Send customer-facing reply
+        // 6. Send customer-facing reply ───────────────────────────────────────
         bool isSilent = false;
         if (message.Content.Contains("[Silent Mode]", StringComparison.OrdinalIgnoreCase) || 
             message.Content.Contains("silent_execution", StringComparison.OrdinalIgnoreCase))
@@ -315,8 +487,6 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
                     clientMessageId: Guid.NewGuid(),
                     senderType: MessageSenderTypes.Ai,
                     cancellationToken: ct).ConfigureAwait(false);
-                
-                _logger.LogInformation("[US2] Waiting for customer reply");
             }
             catch (Exception ex)
             {
@@ -355,7 +525,7 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
             return; // Failed turn should degrade to "no AI response this time"
         }
 
-        // 7. Push SignalR inbox notification AFTER commit succeeds (wrapped in try/catch)
+        // 8. Push SignalR inbox notification AFTER commit succeeds (wrapped in try/catch)
         try
         {
             var conv = await _unitOfWork.Conversations.GetByIdAsync(tenantId, conversationId, ct).ConfigureAwait(false);
@@ -398,18 +568,35 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
         {
             var session = await _orchestratorAgent.CreateSessionAsync(cancellationToken: ct).ConfigureAwait(false);
             var response = await _orchestratorAgent.RunAsync(customerMessage, session, cancellationToken: ct).ConfigureAwait(false);
-            return JsonSerializer.Deserialize<IntentClassificationResult>(response.Text, new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
+            return JsonSerializer.Deserialize<IntentClassificationResult>(response.Text, WebJsonOptions)!;
         }
     }
 
     // ── Helper Methods ────────────────────────────────────────────────────────
 
-    private static bool IsCancellation(string message)
+    /// <summary>
+    /// Cancel = exit purchase workflow entirely.
+    /// Does NOT match "clear cart" — that is handled by <see cref="IsClearCart"/>.
+    /// </summary>
+    private static bool IsCancelOrder(string message)
     {
         if (string.IsNullOrWhiteSpace(message)) return false;
         var norm = message.Trim().ToLowerInvariant();
-        return norm == "cancel" || norm == "cancel order" || norm == "cancel purchase" 
-            || norm == "clear cart" || norm == "clear" || norm == "إلغاء" || norm == "الغاء" || norm == "تراجع";
+        return norm == "cancel" || norm == "cancel order" || norm == "cancel purchase"
+            || norm == "إلغاء" || norm == "الغاء" || norm == "تراجع"
+            || norm == "الغي الطلب" || norm == "إلغاء الطلب";
+    }
+
+    /// <summary>
+    /// Clear Cart = empty items but stay in purchase mode.
+    /// </summary>
+    private static bool IsClearCart(string message)
+    {
+        if (string.IsNullOrWhiteSpace(message)) return false;
+        var norm = message.Trim().ToLowerInvariant();
+        return norm == "clear cart" || norm == "clear" || norm == "empty cart"
+            || norm == "فضي السلة" || norm == "امسح السلة"
+            || norm.Contains("clear cart") || norm.Contains("empty cart");
     }
 
     private static bool IsConfirmation(string message)
@@ -438,27 +625,76 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
         return false;
     }
 
-    private static bool IsDraftInState(string? aiMetaJson, bool requiresCustomerResponse, bool isOrderComplete)
+    private static bool IsShowCartRequest(string message)
     {
-        if (string.IsNullOrWhiteSpace(aiMetaJson)) return false;
+        if (string.IsNullOrWhiteSpace(message)) return false;
+        var norm = message.Trim().ToLowerInvariant();
+        return norm == "show cart" || norm == "my cart" || norm == "review order" 
+            || norm == "what is in my cart?" || norm == "what is in my cart" || norm == "show my order" 
+            || norm == "my basket" || norm == "my order" || norm == "view cart" || norm == "view order"
+            || norm == "عرض السلة" || norm == "السلة" || norm == "سلتي" || norm == "السله" || norm == "عرض طلبي"
+            || norm.Contains("show cart") || norm.Contains("my cart") || norm.Contains("review order")
+            || norm.Contains("عرض السل") || norm.Contains("سلتي");
+    }
+
+    /// <summary>
+    /// Checks whether every item in the draft JSON has all three business IDs
+    /// (ProductId, ProductVariantId, SizeStockId) populated and non-empty,
+    /// making the draft confirmable even if AiMeta.isOrderComplete was not set.
+    /// </summary>
+    private static bool IsDraftAllIdsResolved(string? itemsJson)
+    {
+        if (string.IsNullOrWhiteSpace(itemsJson) || itemsJson == "[]") return false;
+        try
+        {
+            var items = JsonSerializer.Deserialize<List<ExtractedOrderItem>>(itemsJson, WebJsonOptions);
+            if (items == null || items.Count == 0) return false;
+            return items.All(i =>
+                i.ProductId != null && i.ProductId != Guid.Empty &&
+                i.ProductVariantId != null && i.ProductVariantId != Guid.Empty &&
+                i.SizeStockId != null && i.SizeStockId != Guid.Empty &&
+                i.Quantity > 0);
+        }
+        catch { return false; }
+    }
+
+    private static string FormatCartReply(string? itemsJson)
+    {
+        if (string.IsNullOrWhiteSpace(itemsJson) || itemsJson == "[]")
+        {
+            return "Your cart is empty.";
+        }
 
         try
         {
-            using var doc = JsonDocument.Parse(aiMetaJson);
-            if (doc.RootElement.TryGetProperty("reply", out var replyElement))
+            var items = JsonSerializer.Deserialize<List<ExtractedOrderItem>>(itemsJson, WebJsonOptions);
+            if (items == null || items.Count == 0)
             {
-                bool reqResp = replyElement.TryGetProperty("requiresCustomerResponse", out var rProp) && rProp.GetBoolean();
-                bool complete = replyElement.TryGetProperty("isOrderComplete", out var cProp) && cProp.GetBoolean();
-
-                return reqResp == requiresCustomerResponse && complete == isOrderComplete;
+                return "Your cart is empty.";
             }
-        }
-        catch (JsonException)
-        {
-            // Ignore parse errors on malformed legacy AiMeta
-        }
 
-        return false;
+            var sb = new System.Text.StringBuilder();
+            sb.AppendLine("Your Cart");
+            sb.AppendLine();
+            int idx = 1;
+            foreach (var item in items)
+            {
+                sb.AppendLine($"{idx}. {item.ProductName}");
+                if (!string.IsNullOrWhiteSpace(item.Color))
+                    sb.AppendLine($"   Color: {item.Color}");
+                if (!string.IsNullOrWhiteSpace(item.Size))
+                    sb.AppendLine($"   Size: {item.Size}");
+                sb.AppendLine($"   Qty: {item.Quantity}");
+                sb.AppendLine();
+                idx++;
+            }
+            sb.Append("Would you like to confirm your order?");
+            return sb.ToString().TrimEnd();
+        }
+        catch
+        {
+            return "Could not load cart details.";
+        }
     }
 
     private async Task PersistOrderDraftAsync(
@@ -468,5 +704,299 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
         CancellationToken ct)
     {
         await _orderDraftPersistenceService.PersistOrderDraftAsync(tenantId, conversationId, orderResult, ct).ConfigureAwait(false);
+    }
+
+    // ── Deterministic Remove Parser ──────────────────────────────────────────
+
+    /// <summary>
+    /// Detects "remove X" / "delete X" / "شيل X" / "امسح X" patterns and matches X
+    /// against the items in the current cart using fuzzy substring matching.
+    /// Returns the matched item index and name if found.
+    /// </summary>
+    private static bool TryParseRemoveItem(string message, string? itemsJson, out int matchedIndex, out string matchedName)
+    {
+        matchedIndex = -1;
+        matchedName = string.Empty;
+
+        if (string.IsNullOrWhiteSpace(message) || string.IsNullOrWhiteSpace(itemsJson) || itemsJson == "[]")
+            return false;
+
+        var norm = message.Trim();
+
+        // Extract the product reference from the message using known prefixes
+        string[] removePrefixes =
+        [
+            // English
+            "remove ", "delete ", "drop ", "take out ", "take off ",
+            // Arabic
+            "شيل ", "امسح ", "احذف ", "شيلي ", "امسحي ", "احذفي ",
+            "امسح ال", "شيل ال", "احذف ال",
+            "شيل لي ", "امسح لي ",
+            // Franco
+            "sheel ", "emsah ", "e7zef ",
+        ];
+
+        string? productRef = null;
+        var normLower = norm.ToLowerInvariant();
+
+        foreach (var prefix in removePrefixes)
+        {
+            if (normLower.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+            {
+                productRef = norm.Substring(prefix.Length).Trim();
+                break;
+            }
+        }
+
+        // Also handle positional: "remove the first item", "remove the second item", "remove item 1"
+        if (productRef == null)
+        {
+            // Check ordinal patterns
+            if (normLower.Contains("first") || normLower.Contains("اول") || normLower.Contains("أول"))
+            {
+                // Check it's actually a remove command
+                if (normLower.Contains("remove") || normLower.Contains("delete") || normLower.Contains("شيل") || normLower.Contains("امسح"))
+                {
+                    var items2 = TryDeserializeItems(itemsJson);
+                    if (items2 != null && items2.Count > 0)
+                    {
+                        matchedIndex = 0;
+                        matchedName = items2[0].ProductName;
+                        return true;
+                    }
+                }
+            }
+            if (normLower.Contains("second") || normLower.Contains("تاني") || normLower.Contains("ثاني"))
+            {
+                if (normLower.Contains("remove") || normLower.Contains("delete") || normLower.Contains("شيل") || normLower.Contains("امسح"))
+                {
+                    var items2 = TryDeserializeItems(itemsJson);
+                    if (items2 != null && items2.Count > 1)
+                    {
+                        matchedIndex = 1;
+                        matchedName = items2[1].ProductName;
+                        return true;
+                    }
+                }
+            }
+            if (normLower.Contains("third") || normLower.Contains("تالت") || normLower.Contains("ثالث"))
+            {
+                if (normLower.Contains("remove") || normLower.Contains("delete") || normLower.Contains("شيل") || normLower.Contains("امسح"))
+                {
+                    var items2 = TryDeserializeItems(itemsJson);
+                    if (items2 != null && items2.Count > 2)
+                    {
+                        matchedIndex = 2;
+                        matchedName = items2[2].ProductName;
+                        return true;
+                    }
+                }
+            }
+        }
+
+        if (string.IsNullOrWhiteSpace(productRef))
+            return false;
+
+        // Try to match productRef against cart items
+        var items = TryDeserializeItems(itemsJson);
+        if (items == null || items.Count == 0)
+            return false;
+
+        var refLower = productRef.ToLowerInvariant()
+            .Replace("the ", "").Replace("ال", "").Trim();
+
+        // Score each item: exact name match > partial name match > color match
+        int bestIndex = -1;
+        int bestScore = 0;
+
+        for (int i = 0; i < items.Count; i++)
+        {
+            var itemName = (items[i].ProductName ?? "").ToLowerInvariant();
+            var itemColor = (items[i].Color ?? "").ToLowerInvariant();
+
+            int score = 0;
+
+            // Exact match
+            if (itemName == refLower)
+            {
+                score = 100;
+            }
+            // Product name contains the reference
+            else if (itemName.Contains(refLower))
+            {
+                score = 80;
+            }
+            // Reference contains the product name
+            else if (refLower.Contains(itemName) && itemName.Length > 2)
+            {
+                score = 70;
+            }
+            // Any word in the reference matches a word in the product name
+            else
+            {
+                var refWords = refLower.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                var nameWords = itemName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                var commonWords = refWords.Intersect(nameWords).Count();
+
+                if (commonWords > 0)
+                {
+                    score = 30 + (commonWords * 15);
+                }
+            }
+
+            // Boost if color also matches
+            if (!string.IsNullOrWhiteSpace(itemColor) && refLower.Contains(itemColor))
+            {
+                score += 10;
+            }
+
+            if (score > bestScore)
+            {
+                bestScore = score;
+                bestIndex = i;
+            }
+        }
+
+        if (bestIndex >= 0 && bestScore >= 30)
+        {
+            matchedIndex = bestIndex;
+            matchedName = items[bestIndex].ProductName;
+            return true;
+        }
+
+        return false;
+    }
+
+    // ── Deterministic Update Quantity Parser ──────────────────────────────────
+
+    /// <summary>
+    /// Detects quantity update patterns like:
+    ///   "change quantity to 3", "change quantity of X to 3",
+    ///   "make it 3", "خلي الكمية 3", "خليه 2",
+    ///   "increase quantity", "decrease quantity", "زود واحد", "نقص واحد"
+    /// Returns the item index, new quantity, and item name.
+    /// </summary>
+    private static bool TryParseUpdateQuantity(string message, string? itemsJson, out int matchedIndex, out int newQuantity, out string matchedName)
+    {
+        matchedIndex = -1;
+        newQuantity = 0;
+        matchedName = string.Empty;
+
+        if (string.IsNullOrWhiteSpace(message) || string.IsNullOrWhiteSpace(itemsJson) || itemsJson == "[]")
+            return false;
+
+        var norm = message.Trim().ToLowerInvariant();
+
+        // ── Exclusion: If the message looks like an ADD intent, bail out ──
+        // These should fall through to the LLM (OrderAgent) for proper product resolution.
+        string[] addIntentSignals =
+        [
+            "i want", "i also want", "i'd like", "i need", "add ", "also add",
+            "give me", "get me", "can i get", "can i have", "i'll take",
+            "عايز", "عاوز", "ضيف", "ضيفي", "اضيف", "كمان", "وكمان",
+            "ابغى", "ابي", "اريد", "اطلب",
+        ];
+        if (addIntentSignals.Any(signal => norm.Contains(signal)))
+            return false;
+
+        var items = TryDeserializeItems(itemsJson);
+        if (items == null || items.Count == 0)
+            return false;
+
+        // Pattern: "change quantity of <ProductName> to <N>"
+        var changeQtyOfMatch = System.Text.RegularExpressions.Regex.Match(
+            norm, @"(?:change|update|set)\s+(?:the\s+)?quantity\s+(?:of\s+)?(.+?)\s+to\s+(\d+)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        if (changeQtyOfMatch.Success)
+        {
+            var productRef = changeQtyOfMatch.Groups[1].Value.Trim();
+            if (int.TryParse(changeQtyOfMatch.Groups[2].Value, out var qty))
+            {
+                var idx = FindItemByFuzzyName(items, productRef);
+                if (idx >= 0)
+                {
+                    matchedIndex = idx;
+                    newQuantity = qty;
+                    matchedName = items[idx].ProductName;
+                    return true;
+                }
+            }
+        }
+
+        // Pattern: "change quantity to <N>" or "make it <N>" (applies to last item or single item)
+        var simpleQtyMatch = System.Text.RegularExpressions.Regex.Match(
+            norm, @"(?:change\s+(?:the\s+)?quantity\s+to|make\s+it|خلي\s*(?:ال)?كمي[ةه]\s*|خليه[ام]?\s*|quantity\s+)(\d+)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        if (simpleQtyMatch.Success && int.TryParse(simpleQtyMatch.Groups[1].Value, out var simpleQty))
+        {
+            // Apply to the last item (or only item)
+            matchedIndex = items.Count - 1;
+            newQuantity = simpleQty;
+            matchedName = items[matchedIndex].ProductName;
+            return true;
+        }
+
+        // Pattern: "increase quantity" / "زود واحد" / "add one more"
+        if (norm.Contains("increase") || norm.Contains("زود") || norm.Contains("add one more") || norm.Contains("one more"))
+        {
+            matchedIndex = items.Count - 1;
+            newQuantity = items[matchedIndex].Quantity + 1;
+            matchedName = items[matchedIndex].ProductName;
+            return true;
+        }
+
+        // Pattern: "decrease quantity" / "نقص واحد" / "one less"
+        if (norm.Contains("decrease") || norm.Contains("نقص") || norm.Contains("one less"))
+        {
+            matchedIndex = items.Count - 1;
+            newQuantity = Math.Max(0, items[matchedIndex].Quantity - 1);
+            matchedName = items[matchedIndex].ProductName;
+            return true;
+        }
+
+        return false;
+    }
+
+    // ── Shared Helpers ───────────────────────────────────────────────────────
+
+    private static List<ExtractedOrderItem>? TryDeserializeItems(string? itemsJson)
+    {
+        if (string.IsNullOrWhiteSpace(itemsJson) || itemsJson == "[]") return null;
+        try
+        {
+            return JsonSerializer.Deserialize<List<ExtractedOrderItem>>(itemsJson, WebJsonOptions);
+        }
+        catch { return null; }
+    }
+
+    private static int FindItemByFuzzyName(List<ExtractedOrderItem> items, string reference)
+    {
+        var refLower = reference.ToLowerInvariant().Replace("the ", "").Replace("ال", "").Trim();
+
+        int bestIndex = -1;
+        int bestScore = 0;
+
+        for (int i = 0; i < items.Count; i++)
+        {
+            var itemName = (items[i].ProductName ?? "").ToLowerInvariant();
+            int score = 0;
+
+            if (itemName == refLower) score = 100;
+            else if (itemName.Contains(refLower)) score = 80;
+            else if (refLower.Contains(itemName) && itemName.Length > 2) score = 70;
+            else
+            {
+                var refWords = refLower.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                var nameWords = itemName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                var commonWords = refWords.Intersect(nameWords).Count();
+                if (commonWords > 0) score = 30 + (commonWords * 15);
+            }
+
+            if (score > bestScore)
+            {
+                bestScore = score;
+                bestIndex = i;
+            }
+        }
+
+        return bestScore >= 30 ? bestIndex : -1;
     }
 }

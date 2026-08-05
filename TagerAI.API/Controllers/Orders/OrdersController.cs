@@ -6,6 +6,8 @@ using TagerAI.BLL.DTOs.Orders;
 using TagerAI.BLL.Services.Orders;
 using TagerAI.Common.GeneralResult;
 using TagerAI.DAL.Data.Models;
+using TagerAI.DAL.Data.Models.Orders;
+using TagerAI.DAL.Data.Models.Orders.Enums;
 
 namespace TagerAI.API.Controllers.Orders;
 
@@ -135,6 +137,8 @@ public class OrdersController : ControllerBase
         var result = await _orderStatusService.UpdateStatusAsync(
             orderId, dto, tenantId.Value, userId.Value, tenantRole ?? string.Empty);
 
+
+
         if (!result.Success)
         {
             if (result.Errors.Any(e => e.Type == "Forbidden"))
@@ -142,6 +146,11 @@ public class OrdersController : ControllerBase
             if (result.Errors.Any(e => e.Type == Errors.NotFoundType))
                 return NotFound(result);
             return BadRequest(result);
+        }
+
+        if (dto.ToStatus == OrderStates.Confirmed)
+        {
+          await _orderService.ConfirmOrderAsync(orderId);
         }
 
         return Ok(result);
@@ -221,6 +230,22 @@ public class OrdersController : ControllerBase
         return File(result.Data!, "text/csv", $"orders_export_{DateTime.UtcNow:yyyyMMdd_HHmmss}.csv");
     }
 
+
+    [HttpGet("OrderDetailsById/{id:guid}")]
+    [AllowAnonymous]
+    public async Task<ActionResult> GetOrderDetailsById(Guid id)
+    {
+        var result = await _orderService.getorderByidAsync(id);
+
+        if (!result.Success)
+        {
+            if (result.Errors.Any(e => e.Type == Errors.NotFoundType))
+                return NotFound(result);
+            return BadRequest(result);
+        }
+
+        return Ok(result);
+    }
 
 
 }

@@ -76,7 +76,7 @@ namespace TagerAI.BLL.Services.Email
         public async Task SendEmailForInvitationAsync(string toEmail, string Token)
         {
             var link =
-                $"http://localhost:4200/auth/Put-password-Invitation?Token={Token}";
+                $"{_settings.FrontendBaseUrl.TrimEnd('/')}/auth/Put-password-Invitation?Token={Token}";
 
             var message = new MimeMessage();
 
@@ -190,5 +190,46 @@ namespace TagerAI.BLL.Services.Email
 
             await SendAsync(message);
         }
+
+
+        public async Task SendEmailForTrackingOrdernAsync(string toEmail, Guid orderId)
+        {
+            var link =
+                $"{_settings.FrontendBaseUrl.TrimEnd('/')}/TrackOrder/{orderId}";
+
+            var message = new MimeMessage();
+
+            message.From.Add(new MailboxAddress("TagerAI", _settings.From));
+            message.To.Add(MailboxAddress.Parse(toEmail));
+            message.Subject = "Put your password";
+
+            message.Body = new TextPart("html")
+            {
+                Text = $"""
+                <h2>TagerAI</h2>
+
+                <p> Track your order from this link : {link}  </p>
+                  
+                """
+            };
+
+            using var smtp = new SmtpClient();
+
+            await smtp.ConnectAsync(_settings.Host, _settings.Port, false);
+
+            if (!string.IsNullOrWhiteSpace(_settings.Username))
+            {
+                await smtp.AuthenticateAsync(
+                    _settings.Username,
+                    _settings.Password!);
+            }
+
+            await smtp.SendAsync(message);
+
+            await smtp.DisconnectAsync(true);
+
+
+        }
+
     }
 }

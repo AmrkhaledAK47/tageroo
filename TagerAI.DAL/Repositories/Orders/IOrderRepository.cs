@@ -1,4 +1,6 @@
 using TagerAI.DAL.Data.Models;
+using TagerAI.DAL.Data.Models.Orders;
+using TagerAI.DAL.Data.Models.Orders.Enums;
 
 namespace TagerAI.DAL.Repositories.Orders;
 
@@ -68,4 +70,10 @@ public interface IOrderRepository
     /// Saves all pending changes in the current DbContext unit.
     /// </summary>
     Task SaveChangesAsync(CancellationToken cancellationToken = default);
+    Task AddAsync(OrderTracking track);
+    Task<OrderTracking?> GetByOrderTrackIdAsync(Guid orderId);
+    Task<Order?> GetByOrderIdAsync(Guid orderId);
+
+    Task<bool> UpdateOrderTrackingStatusAsync(Guid orderId, StatusOptions newStatus);
+
 }

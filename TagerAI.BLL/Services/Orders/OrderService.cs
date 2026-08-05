@@ -1,15 +1,19 @@
+using Azure.Storage.Blobs.Models;
+using MailKit.Search;
 using Microsoft.EntityFrameworkCore;
 using System.Globalization;
 using System.Text;
 using TagerAI.BLL.DTOs.Orders;
+using TagerAI.BLL.Services.Email;
 using TagerAI.BLL.Services.Notifications;
 using TagerAI.Common.Constants;
 using TagerAI.Common.GeneralResult;
+using TagerAI.DAL.Data.Context;
 using TagerAI.DAL.Data.Models;
+using TagerAI.DAL.Data.Models.Orders;
 using TagerAI.DAL.Data.Models.Orders.Enums;
 using TagerAI.DAL.Repositories.CSVOrderRep;
 using TagerAI.DAL.UnitOfWork;
-using TagerAI.DAL.Data.Context;
 
 namespace TagerAI.BLL.Services.Orders;
 
@@ -19,14 +23,16 @@ public class OrderService : IOrderService
     private readonly AppDbContext _context;
     private readonly INotificationService _notificationService;
     private readonly ICSVOrderRepo _CSVOrderRepo;
+    private readonly IEmailService _emailService;
 
 
-    public OrderService(IUnitOfWork unitOfWork, ICSVOrderRepo CSVOrderRepo, AppDbContext context, INotificationService notificationService)
+    public OrderService(IUnitOfWork unitOfWork, ICSVOrderRepo CSVOrderRepo, AppDbContext context, INotificationService notificationService, IEmailService emailService)
     {
         _unitOfWork = unitOfWork;
         _CSVOrderRepo = CSVOrderRepo;
         _context = context;
         _notificationService = notificationService;
+        _emailService = emailService;
     }
 
 
@@ -114,7 +120,8 @@ public class OrderService : IOrderService
                 Name = dto.CustomerName,
                 Phone = dto.CustomerPhone,
                 City = dto.City,
-                Address = dto.ShippingAddress
+                Address = dto.ShippingAddress,
+                Email = dto.Email
             };
             await _unitOfWork.Customers.CreateAsync(customer);
         }
@@ -186,8 +193,18 @@ public class OrderService : IOrderService
             CreatedAt = DateTimeOffset.UtcNow,
             UpdatedAt = DateTimeOffset.UtcNow
         };
-
+        var trackorder = new OrderTracking
+        {
+            Id = Guid.NewGuid(),
+            OrderId = order.Id,
+            //Order = order,
+            CreatedAt = DateTimeOffset.UtcNow,
+            UpdatedAt = DateTimeOffset.UtcNow
+        };
         await _unitOfWork.Orders.AddAsync(order);
+        await _unitOfWork.Orders.AddAsync(trackorder);
+        // send the email of the page of tracking the order
+        await _emailService.SendEmailForTrackingOrdernAsync(dto.Email, order.Id);
 
         var history = new OrderStatusHistory
         {
@@ -307,10 +324,61 @@ public class OrderService : IOrderService
     }
 
 
+    public async Task<bool> ConfirmOrderAsync(Guid orderId)
+    {
+        var tracking = await _unitOfWork.Orders.GetByOrderTrackIdAsync(orderId);
+        if (tracking is null)
+            return false;
+
+        if (tracking.status != StatusOptions.OrderReceived)
+            throw new InvalidOperationException(
+                $"Cannot confirm order {orderId}: current status is {tracking.status}.");
+
+        return await _unitOfWork.Orders.UpdateOrderTrackingStatusAsync(
+            orderId, StatusOptions.OrderConfirmed);
+    }
+
+    public async Task<bool> MarkAsDeliveredAsync(Guid orderId)
+    {
+        var tracking = await _unitOfWork.Orders.GetByOrderTrackIdAsync(orderId);
+        if (tracking is null)
+            return false;
+
+        if (tracking.status != StatusOptions.OrderConfirmed)
+            throw new InvalidOperationException(
+                $"Cannot mark order {orderId} as delivered: current status is {tracking.status}.");
+
+        return await _unitOfWork.Orders.UpdateOrderTrackingStatusAsync(
+            orderId, StatusOptions.Delivered);
+    }
+    public async Task<GeneralResult<OrderDetailsDto2>> getorderByidAsync(Guid orderId)
+    {
+        var order = await _unitOfWork.Orders.GetByOrderIdAsync(orderId);
 
 
+        if (order == null)
+            return GeneralResult<OrderDetailsDto2>.Fail(Errors.NotFound("Order not found.", "OrderNotFound"));
 
+        var dto = new OrderDetailsDto2
+        {
+            CreatedAt = order.CreatedAt,
+            CurrentState = order.CurrentState,
+            StatusHistory = order.StatusHistory.OrderByDescending(h => h.CreatedAt).Select(h => new OrderStatusHistoryDto
+            {
+                Id = h.Id,
+                FromStatus = h.FromStatus,
+                ToStatus = h.ToStatus,
+                ChangedBy = h.ChangedBy,
+                ChangedByName = h.ChangedByUser != null ? h.ChangedByUser.Name : null,
+                ChangedByAi = h.ChangedByAi,
+                Note = h.Note,
+                CreatedAt = h.CreatedAt
+            }).ToList()
+        };
 
+        return GeneralResult<OrderDetailsDto2>.Ok(dto);
+    }    
+    
     public async Task<GeneralResult<byte[]>> ExportOrdersAsync(
     Guid? tenantId, string? status, DateTimeOffset? dateFrom, DateTimeOffset? dateTo, Guid? customerId)
     {
@@ -378,5 +446,5 @@ public class OrderService : IOrderService
         return $"\"=\"\"{phone}\"\"\"";
     }
 
-
+    
 }

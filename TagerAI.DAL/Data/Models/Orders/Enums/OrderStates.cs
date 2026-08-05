@@ -11,3 +11,11 @@ public static class OrderStates
     public const string Complete = "complete";
     public const string Cancelled = "cancelled";
 }
+
+public enum StatusOptions
+{
+    OrderReceived,
+    OrderConfirmed,
+    OutForDelivery,
+    Delivered
+}

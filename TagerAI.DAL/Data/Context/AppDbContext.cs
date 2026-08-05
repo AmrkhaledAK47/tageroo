@@ -5,6 +5,7 @@ using System.Linq.Expressions;
 using TagerAI.Common.Tenancy;
 using TagerAI.DAL.Data.Models;
 using TagerAI.DAL.Data.Models.Invitation;
+using TagerAI.DAL.Data.Models.Orders;
 
 namespace TagerAI.DAL.Data.Context;
 
@@ -87,6 +88,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
     public DbSet<Invitation> Invitations => Set<Invitation>();
 
     public DbSet<OrderDraft> OrderDrafts => Set<OrderDraft>();
+    public DbSet<OrderTracking> OrderTrackings => Set<OrderTracking>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -118,6 +118,16 @@ public class AiInsightsOrchestrator : IAiInsightsOrchestrator
             await _unitOfWork.CustomerInsights.UpsertAsync(
                 tenantId, customerId, insight.Key, insight.Value, insight.Confidence, ct);
         }
+        if (!string.IsNullOrWhiteSpace(result.SuggestedNoteEn) &&
+    !string.IsNullOrWhiteSpace(result.SuggestedNoteAr) &&
+    customer.NotesSource != CustomerFieldSources.Manual)
+        {
+            customer.NotesEn = result.SuggestedNoteEn;
+            customer.NotesAr = result.SuggestedNoteAr;
+            customer.Notes = result.SuggestedNoteEn; 
+            customer.NotesSource = CustomerFieldSources.Ai;
+            contactFieldsUpdated++;
+        }
 
         // Single commit for this run, per US-7's AC ("One DB commit per MerchantTasksAgent run").
         // This also covers the direct Customer field writes above — same transaction, no partial state.

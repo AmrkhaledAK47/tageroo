@@ -59,7 +59,13 @@ public class Program
 
         if (!disableBackgroundServices)
         {
-            builder.Services.AddHostedService<WebhookDeliveryWorker>();
+            // Register 5 concurrent WebhookDeliveryWorker instances for bounded parallelism.
+            // LeaseNextAsync uses an optimistic CAS UPDATE (status + lease_expires_at guard),
+            // making concurrent lease attempts collision-safe — only one worker wins per row.
+            for (var i = 0; i < 5; i++)
+            {
+                builder.Services.AddHostedService<WebhookDeliveryWorker>();
+            }
             builder.Services.AddHostedService<ChannelActionDeliveryWorker>();
             builder.Services.AddHostedService<ChannelTokenRefreshWorker>();
         }

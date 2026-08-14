@@ -26,59 +26,105 @@ public class PgVectorEmbeddingService : IEmbeddingService
         _logger = logger;
     }
 
-    public async Task SyncEmbeddingAsync(Guid tenantId, Guid productVariantId, CancellationToken ct = default)
+    /// <summary>
+    /// Generates and upserts the embedding for a single product variant.
+    /// </summary>
+    /// <param name="skipIfExists">
+    /// When <c>true</c>, skips generation if an embedding already exists for this variant
+    /// (idempotent backfill path). When <c>false</c> (default), always regenerates
+    /// (forced-sync path used by <see cref="SyncAllForTenantAsync"/>).
+    /// </param>
+    public async Task SyncEmbeddingAsync(
+        Guid tenantId,
+        Guid productVariantId,
+        bool skipIfExists = false,
+        CancellationToken ct = default)
     {
-        var variant = await _unitOfWork.ProductVariants.GetByIdWithProductAndCategoryAsync(tenantId, productVariantId, ct).ConfigureAwait(false);
+        if (skipIfExists)
+        {
+            var existing = await _unitOfWork.ProductEmbeddings
+                .GetByProductVariantIdAsync(tenantId, productVariantId, ct)
+                .ConfigureAwait(false);
+            if (existing is not null)
+            {
+                _logger.LogInformation(
+                    "PgVectorEmbeddingService: Embedding already exists for Variant {ProductVariantId}; skipping.",
+                    productVariantId);
+                return;
+            }
+        }
+
+        var variant = await _unitOfWork.ProductVariants
+            .GetByIdWithProductAndCategoryAsync(tenantId, productVariantId, ct)
+            .ConfigureAwait(false);
         if (variant is null)
         {
-            _logger.LogWarning("PgVectorEmbeddingService: Variant {ProductVariantId} not found for Tenant {TenantId}. Cannot sync embedding.", productVariantId, tenantId);
+            _logger.LogWarning(
+                "PgVectorEmbeddingService: Variant {ProductVariantId} not found for Tenant {TenantId}. Cannot sync embedding.",
+                productVariantId, tenantId);
             return;
         }
 
-        var productName = variant.Product?.Name ?? "";
-        var description = variant.Product?.Description ?? "";
-        var categoryName = variant.Product?.Category?.Name ?? "";
-        var color = variant.Color ?? "";
+        var productName    = variant.Product?.Name ?? "";
+        var description    = variant.Product?.Description ?? "";
+        var categoryName   = variant.Product?.Category?.Name ?? "";
+        var color          = variant.Color ?? "";
 
         var textToEmbed = $"{productName} {description} {categoryName} {color}".Trim();
         if (string.IsNullOrWhiteSpace(textToEmbed))
         {
-            _logger.LogWarning("PgVectorEmbeddingService: Text to embed is empty for Variant {ProductVariantId}.", productVariantId);
+            _logger.LogWarning(
+                "PgVectorEmbeddingService: Text to embed is empty for Variant {ProductVariantId}.",
+                productVariantId);
             return;
         }
 
-        var generated = await _embeddingGenerator.GenerateAsync([textToEmbed], cancellationToken: ct).ConfigureAwait(false);
+        var generated = await _embeddingGenerator
+            .GenerateAsync([textToEmbed], cancellationToken: ct)
+            .ConfigureAwait(false);
         var embeddingValue = generated.FirstOrDefault()?.Vector.ToArray();
-        
+
         if (embeddingValue is null || embeddingValue.Length == 0)
         {
-            _logger.LogWarning("PgVectorEmbeddingService: Generation returned empty embedding for Variant {ProductVariantId}.", productVariantId);
+            _logger.LogWarning(
+                "PgVectorEmbeddingService: Generation returned empty embedding for Variant {ProductVariantId}.",
+                productVariantId);
             return;
         }
 
         var productEmbedding = new ProductEmbedding
         {
-            Id = Guid.NewGuid(),
-            TenantId = tenantId,
+            Id               = Guid.NewGuid(),
+            TenantId         = tenantId,
             ProductVariantId = productVariantId,
-            Embedding = new Vector(embeddingValue),
-            CreatedAt = DateTimeOffset.UtcNow,
-            UpdatedAt = DateTimeOffset.UtcNow
+            Embedding        = new Vector(embeddingValue),
+            CreatedAt        = DateTimeOffset.UtcNow,
+            UpdatedAt        = DateTimeOffset.UtcNow
         };
 
         await _unitOfWork.ProductEmbeddings.UpsertAsync(productEmbedding, ct).ConfigureAwait(false);
         await _unitOfWork.SaveChangesAsync(ct).ConfigureAwait(false);
 
-        _logger.LogInformation("PgVectorEmbeddingService: Synced embedding for Variant {ProductVariantId}, Tenant {TenantId}.", productVariantId, tenantId);
+        _logger.LogInformation(
+            "PgVectorEmbeddingService: Synced embedding for Variant {ProductVariantId}, Tenant {TenantId}.",
+            productVariantId, tenantId);
     }
 
+    /// <summary>
+    /// Backfills embeddings for every active product variant in the tenant,
+    /// always regenerating (skipIfExists = false).
+    /// Triggered by POST /api/ai/sync-embeddings/{tenantId}.
+    /// </summary>
     public async Task SyncAllForTenantAsync(Guid tenantId, CancellationToken ct = default)
     {
         _logger.LogInformation("PgVectorEmbeddingService: Starting backfill for Tenant {TenantId}.", tenantId);
 
-        var activeProducts = await _unitOfWork.Products.GetActiveCatalogForTenantAsync(tenantId).ConfigureAwait(false);
-        int successCount = 0;
-        int failCount = 0;
+        var activeProducts = await _unitOfWork.Products
+            .GetActiveCatalogForTenantAsync(tenantId)
+            .ConfigureAwait(false);
+
+        var successCount = 0;
+        var failCount    = 0;
 
         foreach (var product in activeProducts)
         {
@@ -86,28 +132,43 @@ public class PgVectorEmbeddingService : IEmbeddingService
             {
                 try
                 {
-                    await SyncEmbeddingAsync(tenantId, variant.Id, ct).ConfigureAwait(false);
+                    // skipIfExists = false: always regenerate
+                    await SyncEmbeddingAsync(tenantId, variant.Id, skipIfExists: false, ct).ConfigureAwait(false);
                     successCount++;
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogError(ex, "PgVectorEmbeddingService: Failed to sync embedding for Variant {ProductVariantId} during backfill.", variant.Id);
+                    _logger.LogError(ex,
+                        "PgVectorEmbeddingService: Failed to sync embedding for Variant {ProductVariantId} during backfill.",
+                        variant.Id);
                     failCount++;
                 }
             }
         }
 
-        _logger.LogInformation("PgVectorEmbeddingService: Backfill complete for Tenant {TenantId}. Success: {SuccessCount}, Failed: {FailCount}.", tenantId, successCount, failCount);
+        _logger.LogInformation(
+            "PgVectorEmbeddingService: Backfill complete for Tenant {TenantId}. Success: {SuccessCount}, Failed: {FailCount}.",
+            tenantId, successCount, failCount);
     }
 
-    public async Task<ProductEmbeddingStats> GenerateProductEmbeddingsAsync(Guid tenantId, CancellationToken ct = default)
+    /// <summary>
+    /// Generates embeddings for all variants that do not yet have one (idempotent).
+    /// Delegates per-variant work to <see cref="SyncEmbeddingAsync"/> with skipIfExists = true.
+    /// Triggered by POST /api/ai/generate-product-embeddings/{tenantId}.
+    /// </summary>
+    public async Task<ProductEmbeddingStats> GenerateProductEmbeddingsAsync(
+        Guid tenantId,
+        CancellationToken ct = default)
     {
         var stats = new ProductEmbeddingStats();
-        _logger.LogInformation("[US2] Embedding generation started");
+        _logger.LogInformation("[US2] Embedding generation started for Tenant {TenantId}.", tenantId);
 
         try
         {
-            var activeProducts = await _unitOfWork.Products.GetActiveCatalogForTenantAsync(tenantId).ConfigureAwait(false);
+            var activeProducts = await _unitOfWork.Products
+                .GetActiveCatalogForTenantAsync(tenantId)
+                .ConfigureAwait(false);
+
             foreach (var product in activeProducts)
             {
                 foreach (var variant in product.Variants)
@@ -115,55 +176,23 @@ public class PgVectorEmbeddingService : IEmbeddingService
                     stats.Processed++;
                     try
                     {
-                        var existing = await _unitOfWork.ProductEmbeddings.GetByProductVariantIdAsync(tenantId, variant.Id, ct).ConfigureAwait(false);
+                        // Check upfront so we can track the Skipped counter accurately;
+                        // SyncEmbeddingAsync with skipIfExists=true would also skip, but
+                        // wouldn't increment the stats counter here.
+                        var existing = await _unitOfWork.ProductEmbeddings
+                            .GetByProductVariantIdAsync(tenantId, variant.Id, ct)
+                            .ConfigureAwait(false);
+
                         if (existing is not null)
                         {
-                            _logger.LogInformation("[US2] Embedding already exists");
+                            _logger.LogInformation("[US2] Embedding already exists for Variant {ProductVariantId}; skipping.", variant.Id);
                             stats.Skipped++;
                             continue;
                         }
 
-                        _logger.LogInformation("[US2] Generating embedding...");
-                        var fullVariant = await _unitOfWork.ProductVariants.GetByIdWithProductAndCategoryAsync(tenantId, variant.Id, ct).ConfigureAwait(false);
-                        if (fullVariant is null)
-                        {
-                            _logger.LogWarning("[US2] Failed processing Variant {ProductVariantId} (variant not found)", variant.Id);
-                            stats.Failed++;
-                            continue;
-                        }
-
-                        var productName = fullVariant.Product?.Name ?? "";
-                        var description = fullVariant.Product?.Description ?? "";
-                        var categoryName = fullVariant.Product?.Category?.Name ?? "";
-                        var color = fullVariant.Color ?? "";
-
-                        var textToEmbed = $"{productName} {description} {categoryName} {color}".Trim();
-                        _logger.LogInformation("[US2] Processing Variant {ProductVariantId} with text: {Text}", variant.Id, textToEmbed);
-
-                        var generated = await _embeddingGenerator.GenerateAsync([textToEmbed], cancellationToken: ct).ConfigureAwait(false);
-                        var embeddingValue = generated.FirstOrDefault()?.Vector.ToArray();
-
-                        if (embeddingValue is null || embeddingValue.Length == 0)
-                        {
-                            _logger.LogWarning("[US2] Failed processing Variant {ProductVariantId} (blank embedding)", variant.Id);
-                            stats.Failed++;
-                            continue;
-                        }
-
-                        var productEmbedding = new ProductEmbedding
-                        {
-                            Id = Guid.NewGuid(),
-                            TenantId = tenantId,
-                            ProductVariantId = variant.Id,
-                            Embedding = new Vector(embeddingValue),
-                            CreatedAt = DateTimeOffset.UtcNow,
-                            UpdatedAt = DateTimeOffset.UtcNow
-                        };
-
-                        await _unitOfWork.ProductEmbeddings.UpsertAsync(productEmbedding, ct).ConfigureAwait(false);
-                        await _unitOfWork.SaveChangesAsync(ct).ConfigureAwait(false);
-
-                        _logger.LogInformation("[US2] Embedding stored");
+                        // skipIfExists = false here because we already checked above;
+                        // avoids a redundant second DB read inside SyncEmbeddingAsync.
+                        await SyncEmbeddingAsync(tenantId, variant.Id, skipIfExists: false, ct).ConfigureAwait(false);
                         stats.Generated++;
                     }
                     catch (Exception ex)
@@ -174,7 +203,8 @@ public class PgVectorEmbeddingService : IEmbeddingService
                 }
             }
 
-            _logger.LogInformation("[US2] Completed");
+            _logger.LogInformation("[US2] Completed. Processed={Processed} Generated={Generated} Skipped={Skipped} Failed={Failed}",
+                stats.Processed, stats.Generated, stats.Skipped, stats.Failed);
         }
         catch (Exception ex)
         {

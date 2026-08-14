@@ -14,7 +14,7 @@ public class ProductEmbeddingStats
 
 public interface IEmbeddingService
 {
-    Task SyncEmbeddingAsync(Guid tenantId, Guid productVariantId, CancellationToken ct = default);
+    Task SyncEmbeddingAsync(Guid tenantId, Guid productVariantId, bool skipIfExists = false, CancellationToken ct = default);
     Task SyncAllForTenantAsync(Guid tenantId, CancellationToken ct = default);
     Task<ProductEmbeddingStats> GenerateProductEmbeddingsAsync(Guid tenantId, CancellationToken ct = default);
 }

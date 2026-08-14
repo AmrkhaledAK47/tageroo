@@ -1,18 +1,24 @@
+#if DEBUG
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
 using TagerAI.BLL.Orchestrators;
+using TagerAI.Common.Constants;
 
 namespace TagerAI.API.Controllers.AI;
 
 /// <summary>
-/// DEVELOPMENT ONLY - Temporary testing controller for AI pipeline validation.
+/// DEVELOPMENT / DEBUG ONLY — Temporary testing controller for AI pipeline validation.
+///
+/// ⚠️ TODO: DELETE THIS ENTIRE CONTROLLER before the first real pilot or production deployment.
+///          Do NOT rely on #if DEBUG or [Authorize] as permanent production security controls.
+///          This controller must be removed, not just gated.
 /// </summary>
 [ApiController]
 [Route("api/ai/[action]")]
-[AllowAnonymous]
+[Authorize(Roles = PlatformRoles.Admin)]
 public class AiTestController : ControllerBase
 {
     private readonly IAiMessageOrchestrator _orchestrator;
@@ -52,10 +58,12 @@ public class AiTestController : ControllerBase
     }
 
     /// <summary>
-    /// DEVELOPMENT ONLY - Triggers a synchronous one-time backfill of embeddings for a tenant.
-    /// TODO: Move to a proper background job (Hangfire) once the job infrastructure is finalized.
+    /// DEVELOPMENT ONLY - Triggers a synchronous one-time backfill of embeddings for a tenant
+    /// (always regenerates, even if an embedding already exists).
+    /// POST /api/ai/sync-embeddings/{tenantId}
     /// </summary>
     [HttpPost("sync-embeddings/{tenantId:guid}")]
+    [ActionName("sync-embeddings")]
     public async Task<IActionResult> SyncEmbeddings(
         Guid tenantId,
         [FromServices] TagerAI.AI.Embeddings.IEmbeddingService embeddingService,
@@ -66,16 +74,18 @@ public class AiTestController : ControllerBase
     }
 
     /// <summary>
-    /// DEVELOPMENT ONLY - Generates product embeddings.
-    /// POST /api/dev/generate-product-embeddings
+    /// DEVELOPMENT ONLY - Generates product embeddings for a tenant, skipping variants that
+    /// already have an embedding (idempotent).
+    /// POST /api/ai/generate-product-embeddings/{tenantId}
     /// </summary>
-    [HttpPost("/api/dev/generate-product-embeddings")]
+    [HttpPost("generate-product-embeddings/{tenantId:guid}")]
+    [ActionName("generate-product-embeddings")]
     public async Task<IActionResult> GenerateProductEmbeddings(
+        Guid tenantId,
         [FromServices] TagerAI.AI.Embeddings.IEmbeddingService embeddingService,
         [FromServices] TagerAI.Common.Tenancy.ICurrentTenantAccessor currentTenantAccessor,
         CancellationToken ct)
     {
-        var tenantId = currentTenantAccessor.TenantId ?? TagerAI.Common.Config.DevUiTestingConstants.TenantId;
         using (currentTenantAccessor.UseTenant(tenantId))
         {
             var stats = await embeddingService.GenerateProductEmbeddingsAsync(tenantId, ct);
@@ -97,3 +107,4 @@ public class TestHandleMessageRequest
     public Guid ConversationId { get; set; }
     public Guid MessageId { get; set; }
 }
+#endif

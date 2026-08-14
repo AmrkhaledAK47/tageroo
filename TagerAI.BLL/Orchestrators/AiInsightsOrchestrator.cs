@@ -52,7 +52,14 @@ public class AiInsightsOrchestrator : IAiInsightsOrchestrator
         _logger = logger;
     }
 
-    // TODO (AI-SYS-07): implement RunForCustomerAsync(Guid tenantId, Guid customerId,
-    //                   CancellationToken ct).
-    //                   Signature deferred until MerchantTasksAgent output type is defined.
+    public async Task RunForCustomerAsync(Guid tenantId, Guid customerId, CancellationToken ct = default)
+    {
+        // TODO (US-7 / AI-SYS-08): call IMerchantTasksAgent + GetCustomerHistoryTool,
+        // then upsert results into customer_tag_relations (source='ai') and customer_insights.
+        _logger.LogInformation(
+            "AiInsightsOrchestrator.RunForCustomerAsync stub invoked: TenantId={TenantId}, CustomerId={CustomerId} — awaiting US-7/AI-SYS-08 implementation.",
+            tenantId, customerId);
+
+        await Task.CompletedTask;
+    }
 }

@@ -3,7 +3,11 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using TagerAI.BLL.Infrastructure.Email;
 using TagerAI.BLL.Jobs;
+using TagerAI.BLL.Jobs.AiInsightsJob;
+using TagerAI.BLL.Jobs.AiMemoryJob;
+using TagerAI.BLL.Jobs.AIMemorySweepJob;
 using TagerAI.BLL.Jobs.AiMessageProcessingJob;
+using TagerAI.BLL.Jobs.UndoWindowJob;
 using TagerAI.BLL.Orchestrators;
 using TagerAI.BLL.Services;
 using TagerAI.BLL.Services.Catalog;
@@ -101,6 +105,10 @@ public static class ServiceExtension
         services.AddScoped<IFeatureFlagAccessPolicy, AllowAllFeatureFlagAccessPolicy>();
         services.AddScoped<IFeatureFlagOrchestrator, FeatureFlagOrchestrator>();
         services.AddScoped<IConversationTagService, ConversationTagService>();
+        services.AddScoped<IAiInsightsJob, AiInsightsJob>();
+        services.AddScoped<IAiMemoryJob, AiMemoryJob>();
+        services.AddScoped<IAiMemoryDailySweepJob, AiMemoryDailySweepJob>();
+        services.AddScoped<IUndoWindowJob, UndoWindowJob>();
 
         // AI orchestrators — implementations are stubs until each story lands.
         // AI-SYS-01/02/03: live path (classify → draft → guardrail → persist/send)

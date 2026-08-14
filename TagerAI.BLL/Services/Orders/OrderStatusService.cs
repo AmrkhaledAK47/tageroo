@@ -1,4 +1,7 @@
+using Hangfire;
 using TagerAI.BLL.DTOs.Orders;
+using TagerAI.BLL.Jobs.AiInsightsJob;
+using TagerAI.BLL.Jobs.AiMemoryJob;
 using TagerAI.Common.Constants;
 using TagerAI.Common.GeneralResult;
 using TagerAI.DAL.Data.Models;
@@ -10,6 +13,7 @@ namespace TagerAI.BLL.Services.Orders;
 public class OrderStatusService : IOrderStatusService
 {
     private readonly IUnitOfWork _unitOfWork;
+    private readonly IBackgroundJobClient _backgroundJobClient;
 
     // State machine: each state maps to its allowed next states
     private static readonly Dictionary<string, HashSet<string>> AllowedTransitions = new()
@@ -34,9 +38,10 @@ public class OrderStatusService : IOrderStatusService
         OrderStates.Delivered.ToLowerInvariant()
     };
 
-    public OrderStatusService(IUnitOfWork unitOfWork)
+    public OrderStatusService(IUnitOfWork unitOfWork, IBackgroundJobClient backgroundJobClient)
     {
         _unitOfWork = unitOfWork;
+        _backgroundJobClient = backgroundJobClient;
     }
 
     public async Task<GeneralResult<OrderStatusResponseDto>> UpdateStatusAsync(
@@ -184,6 +189,20 @@ public class OrderStatusService : IOrderStatusService
 
         // Single SaveChanges — order update, stock restoration, and history insert in one transaction
         await _unitOfWork.SaveChangesAsync();
+
+        // ⭐ AI-SYS-07: enqueue background AI tasks after order Received → Confirmed, and only then —
+        // enqueuing before SaveChangesAsync would risk scheduling work for a transition that never committed.
+        if (fromStatus == OrderStates.Received && toStatus == OrderStates.Confirmed)
+        {
+            _backgroundJobClient.Enqueue<IAiInsightsJob>(job =>
+                job.ProcessAsync(tenantId, order.CustomerId, CancellationToken.None));
+
+            if (order.ConversationId.HasValue)
+            {
+                _backgroundJobClient.Enqueue<IAiMemoryJob>(job =>
+                    job.ProcessAsync(tenantId, order.ConversationId.Value, CancellationToken.None));
+            }
+        }
 
         return GeneralResult<OrderStatusResponseDto>.Ok(new OrderStatusResponseDto
         {

@@ -11,6 +11,8 @@ namespace TagerAI.BLL.Orchestrators;
 /// </remarks>
 public interface IAiInsightsOrchestrator
 {
-    // TODO (AI-SYS-07): add RunForCustomerAsync(Guid tenantId, Guid customerId,
-    //                   CancellationToken ct) once MerchantTasksAgent interface exists.
+    // Called from Hangfire on order-confirm. Full persistence logic (customer_insights,
+    // customer_tag_relations) lands in US-7 / AI-SYS-08 — this is currently a logged no-op
+    // so AI-SYS-07 can wire the trigger without waiting on those.
+    Task RunForCustomerAsync(Guid tenantId, Guid customerId, CancellationToken ct = default);
 }

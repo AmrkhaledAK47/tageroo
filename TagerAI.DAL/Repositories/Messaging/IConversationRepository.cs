@@ -66,4 +66,9 @@ public interface IConversationRepository
     Task<(List<Conversation> Items, int TotalCount)> GetInboxAsync(
         Guid tenantId, Guid? channelId, List<Guid>? tagIds, int pageNumber, int pageSize, CancellationToken cancellationToken);
 
+    Task<List<Guid>> GetActiveConversationIdsSinceAsync(
+    Guid tenantId,
+    DateTimeOffset since,
+    CancellationToken cancellationToken = default);
+
 }

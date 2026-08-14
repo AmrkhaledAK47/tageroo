@@ -1,4 +1,8 @@
 using FluentValidation.AspNetCore;
+using Hangfire;                    
+using Hangfire.AspNetCore;
+using Hangfire.Dashboard;
+using Hangfire.PostgreSql;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Mvc;
@@ -15,20 +19,19 @@ using TagerAI.API.Hubs;
 using TagerAI.API.Middleware;
 using TagerAI.API.ServiceExtensions;
 using TagerAI.API.Validators;
+using TagerAI.BLL.Extensions;
+using TagerAI.BLL.Jobs.AIMemorySweepJob;
 using TagerAI.BLL.ServiceExtension;
 using TagerAI.BLL.Services;
 using TagerAI.BLL.Services.Channels.Interfaces;
 using TagerAI.BLL.Services.Email;
 using TagerAI.BLL.Services.Notifications;
-using TagerAI.Common.Constants;
 using TagerAI.Common.Config;
+using TagerAI.Common.Constants;
 using TagerAI.Common.GeneralResult;
 using TagerAI.DAL.Data.Context;
 using TagerAI.DAL.SeedDataProvider;
 using TagerAI.DAL.ServiceExtension;
-using Hangfire;                    
-using Hangfire.PostgreSql;
-using Hangfire.AspNetCore;
 
 namespace TagerAI.API;
 
@@ -231,12 +234,27 @@ public class Program
         app.MapAiDiagnostics();
         app.MapTagerAiAgentDevTools();
 
-       
-       
-        app.MapHangfireDashboard("/hangfire", new()
+
+
+        //app.MapHangfireDashboard("/hangfire", new()
+        //{
+        //    Authorization = new[] { new HangfireDashboardAuthorizationFilter() }
+        //});
+        app.MapHangfireDashboard("/hangfire", new ()
         {
-            Authorization = new[] { new HangfireDashboardAuthorizationFilter() }
+            Authorization = new[] { new HangfireDashboardAuthorizationFilter() },
+
+            // Without this, Hangfire disables action buttons (Trigger now, Retry, Delete)
+            // by default even for authorized admins — it's a separate write-permission check.
+            IsReadOnlyFunc = context =>
+                !(context.GetHttpContext().User?.Identity?.IsAuthenticated == true
+                  && context.GetHttpContext().User.IsAdmin())
         });
+        RecurringJob.AddOrUpdate<IAiMemoryDailySweepJob>(
+        "ai-memory-daily-sweep",
+        job => job.RunAsync(CancellationToken.None),
+        Cron.Daily);
+      
         if (app.Configuration.GetValue<bool>("Database:ApplyMigrationsOnStartup"))
         {
             using var scope = app.Services.CreateScope();

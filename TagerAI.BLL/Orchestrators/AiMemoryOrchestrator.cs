@@ -45,7 +45,14 @@ public class AiMemoryOrchestrator : IAiMemoryOrchestrator
         _logger = logger;
     }
 
-    // TODO (AI-SYS-08): implement SummarizeConversationAsync(Guid tenantId,
-    //                   Guid conversationId, CancellationToken ct).
-    //                   Signature deferred until MemoryAgent output type is defined.
+    public async Task SummarizeConversationAsync(Guid tenantId, Guid conversationId, CancellationToken ct = default)
+    {
+        // TODO (US-8 / AI-SYS-08): call IMemoryAgent + GetConversationMessagesTool,
+        // then upsert into conversation_summaries.
+        _logger.LogInformation(
+            "AiMemoryOrchestrator.SummarizeConversationAsync stub invoked: TenantId={TenantId}, ConversationId={ConversationId} — awaiting US-8/AI-SYS-08 implementation.",
+            tenantId, conversationId);
+
+        await Task.CompletedTask;
+    }
 }

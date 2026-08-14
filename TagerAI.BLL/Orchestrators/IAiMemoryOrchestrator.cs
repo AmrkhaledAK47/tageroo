@@ -11,6 +11,6 @@ namespace TagerAI.BLL.Orchestrators;
 /// </remarks>
 public interface IAiMemoryOrchestrator
 {
-    // TODO (AI-SYS-08): add SummarizeConversationAsync(Guid tenantId, Guid conversationId,
-    //                   CancellationToken ct) once MemoryAgent interface exists.
+    Task SummarizeConversationAsync(Guid tenantId, Guid conversationId, CancellationToken ct = default);
 }
+

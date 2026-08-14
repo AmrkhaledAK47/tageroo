@@ -2,14 +2,18 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using TagerAI.DAL.Data.Context;
 using TagerAI.DAL.Data.Models;
+using TagerAI.DAL.Data.Models.CRM;
 using TagerAI.DAL.Exceptions;
 using TagerAI.DAL.Repositories.Catalog;
+using TagerAI.DAL.Repositories.CRM;
 using TagerAI.DAL.Repositories.Customers;
+using TagerAI.DAL.Repositories.FeatureFlags;
 using TagerAI.DAL.Repositories.GenericRepository;
 using TagerAI.DAL.Repositories.Messaging;
 using TagerAI.DAL.Repositories.Orders;
 using TagerAI.DAL.Repositories.RefreshTokenRepository;
-using TagerAI.DAL.Repositories.FeatureFlags;
+
+
 
 namespace TagerAI.DAL.UnitOfWork;
 
@@ -39,8 +43,11 @@ public class UnitOfWork : IUnitOfWork
         Products = new ProductRepository(context);
         ProductVariants = new ProductVariantRepository(context);
         ProductVariantSizeStocks = new ProductVariantSizeStockRepository(context);
+        ConversationSummaries = new ConversationSummaryRepository(context);
+        CustomerInsights = new CustomerInsightRepository(context);
     }
-
+    public IConversationSummaryRepository ConversationSummaries { get; }
+    public ICustomerInsightRepository CustomerInsights { get; }
     public IGenericRepository<Tenant> Tenants { get; }
 
     public IGenericRepository<ApplicationUser> Users { get; }

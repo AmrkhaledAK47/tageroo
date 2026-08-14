@@ -27,6 +27,10 @@ public class Customer : ITenantScoped, IHasTimestamps, ISoftDeletable
     public DateTimeOffset CreatedAt { get; set; }
 
     public DateTimeOffset UpdatedAt { get; set; }
+    // "manual" | "ai" | null (null = field was never set by anyone yet)
+    public string? NameSource { get; set; }
+    public string? PhoneSource { get; set; }
+    public string? AddressSource { get; set; }
 
     public Tenant Tenant { get; set; } = null!;
 

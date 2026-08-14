@@ -63,6 +63,11 @@ namespace TagerAI.BLL.Services.Customers
                 })
                 .ToList();
 
+            var insights = await _context.CustomerInsights
+            .Where(ci => ci.TenantId == tenantId && ci.CustomerId == customerId)
+            .OrderByDescending(ci => ci.UpdatedAt)
+            .ToListAsync();
+
             var profile = new CustomerProfileDto
             {
                 Id = customer.Id,
@@ -77,13 +82,30 @@ namespace TagerAI.BLL.Services.Customers
                 LastActiveAt = customer.LastActiveAt,
                 CreatedAt = customer.CreatedAt,
                 Status = status,
-                // FIXED: TagRelations and r.Tag
+                NameSource = customer.NameSource,
+                PhoneSource = customer.PhoneSource,
+                AddressSource = customer.AddressSource,
                 Tags = customer.TagRelations
-                    .Where(r => r.Tag.DeletedAt == null)
-                    .Select(r => r.Tag.Name)
+                .Where(r => r.Tag.DeletedAt == null)
+                .Select(r => new CustomerAppliedTagDto  
+                {
+                    TagId = r.TagId,
+                    Name = r.Tag.Name,
+                    Color = r.Tag.Color,                  
+                    Source = r.Source,
+                    AiConfidence = r.AiConfidence
+                })
+                .ToList(),
+                Insights = insights
+                    .Select(ci => new CustomerInsightDto
+                    {
+                        Key = ci.InsightKey,
+                        Value = ci.InsightValue,
+                        Confidence = ci.Confidence,
+                        UpdatedAt = ci.UpdatedAt
+                    })
                     .ToList(),
                 RecentOrders = recentOrders,
-                // FIXED: Channels instead of CustomerChannels
                 Channels = customer.Channels
                     .Select(ch => new CustomerChannelDto
                     {
@@ -164,16 +186,25 @@ namespace TagerAI.BLL.Services.Customers
 
             // Only update fields that were provided — null means keep existing
             if (dto.Name is not null)
-                customer.Name = dto.Name.Trim() == string.Empty ? null : dto.Name.Trim();
+            {
+                customer.Name = dto.Name.Trim() == "" ? null : dto.Name.Trim();
+                customer.NameSource = CustomerFieldSources.Manual; // any manual edit always wins and marks the field as manual again
+            }
 
             if (dto.Phone is not null)
-                customer.Phone = dto.Phone.Trim() == string.Empty ? null : dto.Phone.Trim();
+            {
+                customer.Phone = dto.Phone.Trim() == "" ? null : dto.Phone.Trim();
+                customer.PhoneSource = CustomerFieldSources.Manual;
+            }
 
             if (dto.Email is not null)
+
                 customer.Email = dto.Email.Trim() == string.Empty ? null : dto.Email.Trim();
+
 
             if (dto.City is not null)
                 customer.City = dto.City.Trim() == string.Empty ? null : dto.City.Trim();
+                
 
             customer.UpdatedAt = DateTimeOffset.UtcNow;
 

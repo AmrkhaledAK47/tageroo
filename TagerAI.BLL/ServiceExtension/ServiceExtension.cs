@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using TagerAI.BLL.Infrastructure.Email;
 using TagerAI.BLL.Jobs;
+using TagerAI.BLL.Jobs.AiMessageProcessingJob;
 using TagerAI.BLL.Orchestrators;
 using TagerAI.BLL.Services;
 using TagerAI.BLL.Services.Catalog;
@@ -13,15 +14,15 @@ using TagerAI.BLL.Services.Customers;
 using TagerAI.BLL.Services.CustomerTags;
 using TagerAI.BLL.Services.Dashboard;
 using TagerAI.BLL.Services.Email;
-using TagerAI.BLL.Services.Notifications;
+using TagerAI.BLL.Services.FeatureFlags;
 using TagerAI.BLL.Services.Media;
+using TagerAI.BLL.Services.Notifications;
 using TagerAI.BLL.Services.Orders;
 using TagerAI.BLL.Services.Search;
 using TagerAI.BLL.Services.Tenants;
 using TagerAI.BLL.Settings;
 using TagerAI.BLL.Validators.Account;
 using TagerAI.DAL.Repositories.Customers;
-using TagerAI.BLL.Services.FeatureFlags;
 
 namespace TagerAI.BLL.ServiceExtension;
 
@@ -104,6 +105,7 @@ public static class ServiceExtension
         // AI orchestrators — implementations are stubs until each story lands.
         // AI-SYS-01/02/03: live path (classify → draft → guardrail → persist/send)
         services.AddScoped<IAiMessageOrchestrator, AiMessageOrchestrator>();
+        services.AddScoped<IAiMessageProcessingJob, AiMessageProcessingJob>();
         // AI-SYS-07: background — persist MerchantTasksAgent output (tags + insights)
         services.AddScoped<IAiInsightsOrchestrator, AiInsightsOrchestrator>();
         // AI-SYS-08: background — persist MemoryAgent output (conversation summaries)

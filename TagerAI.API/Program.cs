@@ -1,4 +1,3 @@
-
 using FluentValidation.AspNetCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
@@ -10,6 +9,7 @@ using Scalar.AspNetCore;
 using Serilog;
 using System.Text;
 using System.Threading.RateLimiting;
+using TagerAI.API.Authorization;  
 using TagerAI.API.BackgroundServices;
 using TagerAI.API.Hubs;
 using TagerAI.API.Middleware;
@@ -26,6 +26,10 @@ using TagerAI.Common.GeneralResult;
 using TagerAI.DAL.Data.Context;
 using TagerAI.DAL.SeedDataProvider;
 using TagerAI.DAL.ServiceExtension;
+using Hangfire;                    
+using Hangfire.PostgreSql;
+using Hangfire.AspNetCore;
+
 namespace TagerAI.API;
 
 public class Program
@@ -62,6 +66,22 @@ public class Program
             builder.Services.AddHostedService<WebhookDeliveryWorker>();
             builder.Services.AddHostedService<ChannelActionDeliveryWorker>();
             builder.Services.AddHostedService<ChannelTokenRefreshWorker>();
+        }
+
+  
+        var hangfireConnectionString = builder.Configuration.GetConnectionString("DefaultConnection")
+            ?? throw new InvalidOperationException("Connection string 'DefaultConnection' was not found for Hangfire.");
+
+        builder.Services.AddHangfire(config => config
+            .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
+            .UseSimpleAssemblyNameTypeSerializer()
+            .UseRecommendedSerializerSettings()
+            .UsePostgreSqlStorage(pgOptions => pgOptions.UseNpgsqlConnection(hangfireConnectionString)));
+
+       
+        if (!disableBackgroundServices)
+        {
+            builder.Services.AddHangfireServer();
         }
 
         var jwtSettings = builder.Configuration.GetSection("JwtSettings");
@@ -105,7 +125,8 @@ public class Program
                 if (!string.IsNullOrWhiteSpace(accessToken) &&
                     (
                         path.StartsWithSegments("/hubs/inbox") ||
-                        path.StartsWithSegments("/hubs/notifications")
+                        path.StartsWithSegments("/hubs/notifications") ||
+                        path.StartsWithSegments("/hangfire") 
                     ))
                 {
                     context.Token = accessToken;
@@ -210,6 +231,12 @@ public class Program
         app.MapAiDiagnostics();
         app.MapTagerAiAgentDevTools();
 
+       
+       
+        app.MapHangfireDashboard("/hangfire", new()
+        {
+            Authorization = new[] { new HangfireDashboardAuthorizationFilter() }
+        });
         if (app.Configuration.GetValue<bool>("Database:ApplyMigrationsOnStartup"))
         {
             using var scope = app.Services.CreateScope();

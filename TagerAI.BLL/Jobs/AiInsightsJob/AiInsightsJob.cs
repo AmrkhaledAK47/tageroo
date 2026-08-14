@@ -23,7 +23,7 @@ namespace TagerAI.BLL.Jobs.AiInsightsJob
             _currentTenantAccessor = currentTenantAccessor;
             _logger = logger;
         }
-
+        [Queue("medium")]
         [AutomaticRetry(Attempts = 8, DelaysInSeconds = new[] { 1, 2, 4, 8, 16, 30, 30, 30 })]
         public async Task ProcessAsync(Guid tenantId, Guid customerId, CancellationToken ct = default)
         {
@@ -34,7 +34,9 @@ namespace TagerAI.BLL.Jobs.AiInsightsJob
             // so ICurrentTenantAccessor must be set explicitly before hitting any tenant-scoped repository.
             using (_currentTenantAccessor.UseTenant(tenantId))
             {
-                await _aiInsightsOrchestrator.RunForCustomerAsync(tenantId, customerId, ct).ConfigureAwait(false);
+                await JobTimeoutGuard.RunWithTimeoutAsync(
+                    innerCt => _aiInsightsOrchestrator.RunForCustomerAsync(tenantId, customerId, innerCt),
+                    ct, _logger, nameof(AiInsightsJob));
             }
         }
     }

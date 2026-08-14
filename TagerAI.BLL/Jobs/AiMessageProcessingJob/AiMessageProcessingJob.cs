@@ -26,14 +26,10 @@ namespace TagerAI.BLL.Jobs.AiMessageProcessingJob
             _logger = logger;
         }
 
-       
-       
+
+        [Queue("high")]
         [AutomaticRetry(Attempts = 8, DelaysInSeconds = new[] { 1, 2, 4, 8, 16, 30, 30, 30 })]
-        public async Task ProcessAsync(
-            Guid tenantId,
-            Guid conversationId,
-            Guid messageId,
-            CancellationToken ct = default)
+        public async Task ProcessAsync(Guid tenantId, Guid conversationId, Guid messageId, CancellationToken ct = default)
         {
             var stopwatch = Stopwatch.StartNew();
 
@@ -43,12 +39,13 @@ namespace TagerAI.BLL.Jobs.AiMessageProcessingJob
 
             try
             {
+                // Tenant context MUST be set before hitting any tenant-scoped repository —
+                // Hangfire runs this in a fresh DI scope with no ambient tenant.
                 using (_currentTenantAccessor.UseTenant(tenantId))
-
                 {
-                    await _aiMessageOrchestrator
-                        .HandleIncomingMessageAsync(tenantId, conversationId, messageId, ct)
-                        .ConfigureAwait(false);
+                    await JobTimeoutGuard.RunWithTimeoutAsync(
+                        innerCt => _aiMessageOrchestrator.HandleIncomingMessageAsync(tenantId, conversationId, messageId, innerCt),
+                        ct, _logger, nameof(AiMessageProcessingJob));
                 }
             }
             finally
@@ -59,6 +56,7 @@ namespace TagerAI.BLL.Jobs.AiMessageProcessingJob
                     "AiMessageProcessingJob completed: TenantId={TenantId}, ConversationId={ConversationId}, MessageId={MessageId}, ElapsedMs={ElapsedMs}",
                     tenantId, conversationId, messageId, stopwatch.ElapsedMilliseconds);
             }
+          
         }
     }
 }

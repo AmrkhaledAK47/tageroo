@@ -15,6 +15,7 @@ namespace TagerAI.BLL.Jobs.AIMemorySweepJob
     // Finds conversations with activity in the last 24h across all tenants and
     // enqueues a per-conversation AiMemoryJob for each — same tenant-iteration
     // pattern as NotificationSweepService, but Hangfire-driven instead of PeriodicTimer.
+    [Queue("low")]
     public class AiMemoryDailySweepJob : IAiMemoryDailySweepJob
     {
         private readonly IUnitOfWork _unitOfWork;

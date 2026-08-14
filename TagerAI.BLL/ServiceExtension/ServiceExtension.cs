@@ -109,6 +109,7 @@ public static class ServiceExtension
         services.AddScoped<IAiMemoryJob, AiMemoryJob>();
         services.AddScoped<IAiMemoryDailySweepJob, AiMemoryDailySweepJob>();
         services.AddScoped<IUndoWindowJob, UndoWindowJob>();
+        services.AddScoped<IHangfireHealthMonitorJob, HangfireHealthMonitorJob>();
 
         // AI orchestrators — implementations are stubs until each story lands.
         // AI-SYS-01/02/03: live path (classify → draft → guardrail → persist/send)

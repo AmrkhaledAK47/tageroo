@@ -20,6 +20,7 @@ using TagerAI.API.Middleware;
 using TagerAI.API.ServiceExtensions;
 using TagerAI.API.Validators;
 using TagerAI.BLL.Extensions;
+using TagerAI.BLL.Jobs;
 using TagerAI.BLL.Jobs.AIMemorySweepJob;
 using TagerAI.BLL.ServiceExtension;
 using TagerAI.BLL.Services;
@@ -84,7 +85,14 @@ public class Program
        
         if (!disableBackgroundServices)
         {
-            builder.Services.AddHangfireServer();
+            builder.Services.AddHangfireServer(options =>
+            {
+                // Hangfire pulls jobs from queues in this exact array order — "high" is drained
+                // before "medium", which is drained before "low". This gives real-time reply
+                // suggestions priority over background analysis jobs, per SYS-18's AC.
+                // "default" stays as a safety-net fallback for anything without an explicit [Queue] attribute.
+                options.Queues = new[] { "high", "medium", "low", "default" };
+            });
         }
 
         var jwtSettings = builder.Configuration.GetSection("JwtSettings");
@@ -254,7 +262,11 @@ public class Program
         "ai-memory-daily-sweep",
         job => job.RunAsync(CancellationToken.None),
         Cron.Daily);
-      
+        RecurringJob.AddOrUpdate<IHangfireHealthMonitorJob>(
+            "hangfire-dead-letter-monitor",
+            job => job.CheckDeadLetterThresholdAsync(CancellationToken.None),
+            "*/15 * * * *");
+
         if (app.Configuration.GetValue<bool>("Database:ApplyMigrationsOnStartup"))
         {
             using var scope = app.Services.CreateScope();

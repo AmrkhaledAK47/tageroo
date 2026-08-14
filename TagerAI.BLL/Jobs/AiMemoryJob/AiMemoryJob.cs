@@ -23,7 +23,7 @@ namespace TagerAI.BLL.Jobs.AiMemoryJob
             _currentTenantAccessor = currentTenantAccessor;
             _logger = logger;
         }
-
+        [Queue("low")]
         [AutomaticRetry(Attempts = 8, DelaysInSeconds = new[] { 1, 2, 4, 8, 16, 30, 30, 30 })]
         public async Task ProcessAsync(Guid tenantId, Guid conversationId, CancellationToken ct = default)
         {
@@ -32,7 +32,9 @@ namespace TagerAI.BLL.Jobs.AiMemoryJob
 
             using (_currentTenantAccessor.UseTenant(tenantId))
             {
-                await _aiMemoryOrchestrator.SummarizeConversationAsync(tenantId, conversationId, ct).ConfigureAwait(false);
+                await JobTimeoutGuard.RunWithTimeoutAsync(
+                    innerCt => _aiMemoryOrchestrator.SummarizeConversationAsync(tenantId, conversationId, innerCt),
+                    ct, _logger, nameof(AiMemoryJob));
             }
         }
     }

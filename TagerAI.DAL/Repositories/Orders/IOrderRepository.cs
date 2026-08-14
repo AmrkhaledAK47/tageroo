@@ -68,4 +68,6 @@ public interface IOrderRepository
     /// Saves all pending changes in the current DbContext unit.
     /// </summary>
     Task SaveChangesAsync(CancellationToken cancellationToken = default);
+
+    Task<List<Order>> GetByCustomerIdAsync(Guid tenantId, Guid customerId, int take, CancellationToken cancellationToken = default);
 }

@@ -48,6 +48,7 @@ public interface IUnitOfWork
     IProductVariantRepository ProductVariants { get; }
 
     IProductVariantSizeStockRepository ProductVariantSizeStocks { get; }
+    ICustomerTagRelationRepository CustomerTagRelations { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 

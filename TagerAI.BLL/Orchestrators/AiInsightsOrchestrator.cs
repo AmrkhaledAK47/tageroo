@@ -1,65 +1,86 @@
 using Microsoft.Extensions.Logging;
+using TagerAI.AI.Agents;
+using TagerAI.DAL.Data.Models.CRM.Enums;
+using Microsoft.EntityFrameworkCore; 
 using TagerAI.DAL.UnitOfWork;
 
 namespace TagerAI.BLL.Orchestrators;
 
 /// <summary>
-/// Owns persisting the output of <c>MerchantTasksAgent</c> (Sprint 2, US-7):
-///   - AI-derived behavioral tags → written to <c>customer_tag_relations</c>
-///     with <c>source = 'ai'</c> (never overwrites merchant-set tags).
-///   - Customer preference facts → written to the new <c>customer_insights</c>
-///     table, keyed by (tenant_id, customer_id, insight_key), upserted per key.
-///
-/// Runs on order-confirm trigger or daily schedule — never on the live message path.
-/// The agent returns structured data; this orchestrator decides to persist it via
-/// the normal Repository/UoW pattern. The agent never writes directly.
+/// Owns persisting the output of MerchantTasksAgent (US-7):
+///   - AI-derived behavioral tags -> customer_tag_relations (source = 'ai')
+///   - Customer preference facts  -> customer_insights (upsert per key)
+/// The agent never writes directly — this orchestrator decides what to persist.
 /// </summary>
-/// <remarks>
-/// Implementation story: US-7 (AI-SYS-07).
-/// Registered as Scoped.
-/// </remarks>
 public class AiInsightsOrchestrator : IAiInsightsOrchestrator
 {
     private readonly IUnitOfWork _unitOfWork;
+    private readonly IMerchantTasksAgent _merchantTasksAgent;
     private readonly ILogger<AiInsightsOrchestrator> _logger;
-
-    // TODO (AI-SYS-07): inject IMerchantTasksAgent (keyed IChatClient wrapper) once
-    //                   the agent interface is defined in TagerAI.AI/Agents/.
-
-    // TODO (AI-SYS-07): inject IGetCustomerHistoryTool once defined in
-    //                   TagerAI.AI/Tools/ — the agent uses it to load past orders
-    //                   and existing tags before producing new ones.
-
-    // IUnitOfWork already exposes the following repos needed by this orchestrator:
-    //   _unitOfWork.Customers    — load customer record for MerchantTasksAgent input
-    //   _unitOfWork.Orders       — load order history for behavioral pattern analysis
-
-    // Note: CustomerTagRelation currently has no IUnitOfWork-exposed repository.
-    // CustomerTagService hits AppDbContext directly (see Services/CustomerTag/).
-    // TODO (AI-SYS-07): either add ICustomerTagRelationRepository to IUnitOfWork
-    //                   or inject AppDbContext here to write source='ai' tag relations,
-    //                   whichever pattern the team decides before AI-SYS-07 starts.
-
-    // TODO (AI-SYS-08): inject ICustomerInsightRepository (Repositories/Catalog/ or a
-    //                   new Repositories/CRM/ folder) once CustomerInsightRepository.cs
-    //                   is created in AI-SYS-08 and added to IUnitOfWork.
 
     public AiInsightsOrchestrator(
         IUnitOfWork unitOfWork,
+        IMerchantTasksAgent merchantTasksAgent,
         ILogger<AiInsightsOrchestrator> logger)
     {
         _unitOfWork = unitOfWork;
+        _merchantTasksAgent = merchantTasksAgent;
         _logger = logger;
     }
 
     public async Task RunForCustomerAsync(Guid tenantId, Guid customerId, CancellationToken ct = default)
     {
-        // TODO (US-7 / AI-SYS-08): call IMerchantTasksAgent + GetCustomerHistoryTool,
-        // then upsert results into customer_tag_relations (source='ai') and customer_insights.
         _logger.LogInformation(
-            "AiInsightsOrchestrator.RunForCustomerAsync stub invoked: TenantId={TenantId}, CustomerId={CustomerId} — awaiting US-7/AI-SYS-08 implementation.",
-            tenantId, customerId);
+            "AiInsightsOrchestrator: Running for Tenant {TenantId}, Customer {CustomerId}", tenantId, customerId);
 
-        await Task.CompletedTask;
+        var customer = await _unitOfWork.Customers.GetByIdAsync(tenantId, customerId);
+        if (customer is null)
+        {
+            _logger.LogWarning(
+                "AiInsightsOrchestrator: Customer {CustomerId} not found for Tenant {TenantId}. Skipping.",
+                customerId, tenantId);
+            return;
+        }
+
+        var result = await _merchantTasksAgent.AnalyzeCustomerAsync(customerId, ct);
+
+        if (result.Tags.Count == 0 && result.Insights.Count == 0)
+        {
+            _logger.LogInformation(
+                "AiInsightsOrchestrator: MerchantTasksAgent returned nothing for Customer {CustomerId} — no order history or no signal.",
+                customerId);
+            return;
+        }
+
+        foreach (var tag in result.Tags)
+        {
+            if (string.IsNullOrWhiteSpace(tag.Name))
+            {
+                continue;
+            }
+
+            var tagEntity = await _unitOfWork.CustomerTagRelations.GetOrCreateTagAsync(tenantId, tag.Name, ct);
+
+            await _unitOfWork.CustomerTagRelations.AddRelationIfNotExistsAsync(
+                tenantId, customerId, tagEntity.Id, CustomerTagSources.Ai, tag.Confidence, ct);
+        }
+
+        foreach (var insight in result.Insights)
+        {
+            if (string.IsNullOrWhiteSpace(insight.Key) || string.IsNullOrWhiteSpace(insight.Value))
+            {
+                continue;
+            }
+
+            await _unitOfWork.CustomerInsights.UpsertAsync(
+                tenantId, customerId, insight.Key, insight.Value, insight.Confidence, ct);
+        }
+
+        // Single commit for this run, per US-7's AC ("One DB commit per MerchantTasksAgent run").
+        await _unitOfWork.SaveChangesAsync(ct);
+
+        _logger.LogInformation(
+            "AiInsightsOrchestrator: Persisted {TagCount} tag(s) and {InsightCount} insight(s) for Customer {CustomerId}.",
+            result.Tags.Count, result.Insights.Count, customerId);
     }
 }

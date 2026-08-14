@@ -59,6 +59,7 @@ public static class ServiceExtension
         services.AddScoped<IConversationTagRepository, ConversationTagRepository>();
         services.AddScoped<IConversationSummaryRepository, ConversationSummaryRepository>();
         services.AddScoped<ICustomerInsightRepository, CustomerInsightRepository>();
+        services.AddScoped<ICustomerTagRelationRepository, CustomerTagRelationRepository>();
 
         return services;
     }

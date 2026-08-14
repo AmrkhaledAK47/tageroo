@@ -45,7 +45,11 @@ public class UnitOfWork : IUnitOfWork
         ProductVariantSizeStocks = new ProductVariantSizeStockRepository(context);
         ConversationSummaries = new ConversationSummaryRepository(context);
         CustomerInsights = new CustomerInsightRepository(context);
+        CustomerTagRelations = new CustomerTagRelationRepository(context);
+
+
     }
+    public ICustomerTagRelationRepository CustomerTagRelations { get; }
     public IConversationSummaryRepository ConversationSummaries { get; }
     public ICustomerInsightRepository CustomerInsights { get; }
     public IGenericRepository<Tenant> Tenants { get; }

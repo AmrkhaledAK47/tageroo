@@ -1,5 +1,7 @@
 using System.Text.Json;
+using Hangfire;
 using TagerAI.BLL.DTOs.Orders;
+using TagerAI.BLL.Jobs;
 using TagerAI.Common.GeneralResult;
 using TagerAI.DAL.Data.Models;
 using TagerAI.DAL.Data.Models.Catalog.Enums;
@@ -11,10 +13,12 @@ namespace TagerAI.BLL.Services.Orders;
 public class OrderDraftService : IOrderDraftService
 {
     private readonly IUnitOfWork _unitOfWork;
+    private readonly IBackgroundJobClient _backgroundJobClient;
 
-    public OrderDraftService(IUnitOfWork unitOfWork)
+    public OrderDraftService(IUnitOfWork unitOfWork, IBackgroundJobClient backgroundJobClient)
     {
         _unitOfWork = unitOfWork;
+        _backgroundJobClient = backgroundJobClient;
     }
 
     public async Task<GeneralResult<OrderDraftResponseDto>> GetDraftAsync(Guid tenantId, Guid conversationId, CancellationToken cancellationToken = default)
@@ -333,6 +337,14 @@ public class OrderDraftService : IOrderDraftService
 
             await _unitOfWork.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
+
+            // AI-SYS-07/US-7/AI-03: orders created from an AI order-draft confirmation start life
+            // already Confirmed — they never pass through OrderStatusService.UpdateStatusAsync's
+            // Received→Confirmed transition, so the AI trigger has to be enqueued here too.
+            // Placed AFTER the commit above, so we never enqueue work for a transaction that
+            // might still roll back.
+            _backgroundJobClient.Enqueue<IAiInsightsJob>(job =>
+                job.ProcessAsync(tenantId, order.CustomerId, order.ConversationId, CancellationToken.None));
 
             var summary = new OrderSummaryDto
             {

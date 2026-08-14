@@ -47,6 +47,7 @@ public static class AiServiceCollectionExtensions
         services.TryAddSingleton<ITagerAiAgentToolProvider, EmptyAgentToolProvider>();
         // AI-SYS-07 / US-7: MerchantTasksAgent, GetCustomerHistoryTool
         services.AddScoped<TagerAI.AI.Tools.GetCustomerHistoryTool>();
+        services.AddScoped<TagerAI.AI.Tools.GetConversationMessagesTool>();
         services.AddScoped<TagerAI.AI.Agents.IMerchantTasksAgent, TagerAI.AI.Agents.MerchantTasksAgent>();
 
         // ── Deterministic Guardrail Layer ──────────────────────────────────────

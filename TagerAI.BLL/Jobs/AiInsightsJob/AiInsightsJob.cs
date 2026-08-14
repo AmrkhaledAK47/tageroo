@@ -25,17 +25,17 @@ namespace TagerAI.BLL.Jobs.AiInsightsJob
         }
         [Queue("medium")]
         [AutomaticRetry(Attempts = 8, DelaysInSeconds = new[] { 1, 2, 4, 8, 16, 30, 30, 30 })]
-        public async Task ProcessAsync(Guid tenantId, Guid customerId, CancellationToken ct = default)
+        public async Task ProcessAsync(
+    Guid tenantId, Guid customerId, Guid? conversationId = null, CancellationToken ct = default)
         {
             _logger.LogInformation(
-                "AiInsightsJob dequeued: TenantId={TenantId}, CustomerId={CustomerId}", tenantId, customerId);
+                "AiInsightsJob dequeued: TenantId={TenantId}, CustomerId={CustomerId}, ConversationId={ConversationId}",
+                tenantId, customerId, conversationId);
 
-            // Same tenant-context fix we learned from AI-SYS-05: Hangfire runs in a fresh DI scope,
-            // so ICurrentTenantAccessor must be set explicitly before hitting any tenant-scoped repository.
             using (_currentTenantAccessor.UseTenant(tenantId))
             {
                 await JobTimeoutGuard.RunWithTimeoutAsync(
-                    innerCt => _aiInsightsOrchestrator.RunForCustomerAsync(tenantId, customerId, innerCt),
+                    innerCt => _aiInsightsOrchestrator.RunForCustomerAsync(tenantId, customerId, conversationId, innerCt),
                     ct, _logger, nameof(AiInsightsJob));
             }
         }

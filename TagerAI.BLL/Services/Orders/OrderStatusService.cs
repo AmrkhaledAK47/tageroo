@@ -1,5 +1,6 @@
 using Hangfire;
 using TagerAI.BLL.DTOs.Orders;
+using TagerAI.BLL.Jobs;
 using TagerAI.BLL.Jobs.AiInsightsJob;
 using TagerAI.BLL.Jobs.AiMemoryJob;
 using TagerAI.Common.Constants;
@@ -195,7 +196,7 @@ public class OrderStatusService : IOrderStatusService
         if (fromStatus == OrderStates.Received && toStatus == OrderStates.Confirmed)
         {
             _backgroundJobClient.Enqueue<IAiInsightsJob>(job =>
-                job.ProcessAsync(tenantId, order.CustomerId, CancellationToken.None));
+            job.ProcessAsync(tenantId, order.CustomerId, order.ConversationId, CancellationToken.None));
 
             if (order.ConversationId.HasValue)
             {

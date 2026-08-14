@@ -164,16 +164,25 @@ namespace TagerAI.BLL.Services.Customers
 
             // Only update fields that were provided — null means keep existing
             if (dto.Name is not null)
-                customer.Name = dto.Name.Trim() == string.Empty ? null : dto.Name.Trim();
+            {
+                customer.Name = dto.Name.Trim() == "" ? null : dto.Name.Trim();
+                customer.NameSource = CustomerFieldSources.Manual; // any manual edit always wins and marks the field as manual again
+            }
 
             if (dto.Phone is not null)
-                customer.Phone = dto.Phone.Trim() == string.Empty ? null : dto.Phone.Trim();
+            {
+                customer.Phone = dto.Phone.Trim() == "" ? null : dto.Phone.Trim();
+                customer.PhoneSource = CustomerFieldSources.Manual;
+            }
 
             if (dto.Email is not null)
+
                 customer.Email = dto.Email.Trim() == string.Empty ? null : dto.Email.Trim();
+
 
             if (dto.City is not null)
                 customer.City = dto.City.Trim() == string.Empty ? null : dto.City.Trim();
+                
 
             customer.UpdatedAt = DateTimeOffset.UtcNow;
 

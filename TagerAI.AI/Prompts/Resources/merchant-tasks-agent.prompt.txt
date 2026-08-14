@@ -32,5 +32,13 @@ Insight keys — use snake_case, and only include an insight when there is real 
 General rule for all insight values: keep them short and machine-readable — a size, a color
 name, or a number with currency. Never write a full sentence or add parenthetical remarks.
 
+If a get_conversation_messages tool is available, you may also call it once to check whether
+the customer explicitly shared their name, phone number, or delivery address in their own
+messages during this conversation. If so, add ONE insight per field found, using these exact
+keys: "suggested_name", "suggested_phone", "suggested_address". Only include these when the
+customer stated the information themselves in plain text — never guess, infer from a username,
+or copy data from order history (order history already has its own trusted fields). If nothing
+was explicitly shared, do not add these insights at all.
+
 If the customer has no order history at all, return empty arrays for both tags and insights —
 do not guess.

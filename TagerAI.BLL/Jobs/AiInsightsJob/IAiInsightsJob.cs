@@ -1,11 +1,6 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
+﻿namespace TagerAI.BLL.Jobs;
 
-namespace TagerAI.BLL.Jobs.AiInsightsJob
+public interface IAiInsightsJob
 {
-    public interface IAiInsightsJob
-    {
-        Task ProcessAsync(Guid tenantId, Guid customerId, CancellationToken ct = default);
-    }
+    Task ProcessAsync(Guid tenantId, Guid customerId, Guid? conversationId = null, CancellationToken ct = default);
 }

@@ -93,13 +93,10 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
     public DbSet<Invitation> Invitations => Set<Invitation>();
 
     public DbSet<OrderDraft> OrderDrafts => Set<OrderDraft>();
-<<<<<<< HEAD
+
     public DbSet<OrderTracking> OrderTrackings => Set<OrderTracking>();
 
-=======
-    public DbSet<ConversationSummary> ConversationSummaries => Set<ConversationSummary>();
-    public DbSet<CustomerInsight> CustomerInsights => Set<CustomerInsight>();
->>>>>>> dev
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);

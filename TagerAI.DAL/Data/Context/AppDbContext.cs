@@ -6,12 +6,7 @@ using TagerAI.Common.Tenancy;
 using TagerAI.DAL.Data.Models;
 using TagerAI.DAL.Data.Models.CRM;
 using TagerAI.DAL.Data.Models.Invitation;
-<<<<<<< HEAD
 using TagerAI.DAL.Data.Models.Orders;
-=======
-using TagerAI.DAL.Data.Models.Messaging;
->>>>>>> dev
-
 namespace TagerAI.DAL.Data.Context;
 
 public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid>, Guid>

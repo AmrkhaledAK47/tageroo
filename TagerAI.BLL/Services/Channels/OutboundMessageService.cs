@@ -1,7 +1,9 @@
+using Google.Protobuf.WellKnownTypes;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using TagerAI.BLL.DTOs.Channels;
 using TagerAI.BLL.Exceptions;
+using TagerAI.BLL.Infrastructure.Email;
 using TagerAI.BLL.Services.Catalog;
 using TagerAI.BLL.Services.Channels.Interfaces;
 using TagerAI.BLL.Settings;
@@ -28,7 +30,9 @@ public sealed class OutboundMessageService : IOutboundMessageService
     private readonly IProductMessageSnapshotFactory _snapshotFactory;
     private readonly StorefrontSettings _storefront;
     private readonly ILogger<OutboundMessageService> _logger;
+    private readonly EmailSettings _settings;
 
+    
     public OutboundMessageService(
         IUnitOfWork unitOfWork,
         IChannelProviderFactory factory,
@@ -36,7 +40,7 @@ public sealed class OutboundMessageService : IOutboundMessageService
         IInboxHubService hubService,
         IProductMessageSnapshotFactory snapshotFactory,
         IOptions<StorefrontSettings> storefrontOptions,
-        ILogger<OutboundMessageService> logger)
+        ILogger<OutboundMessageService> logger, IOptions<EmailSettings> options)
     {
         _unitOfWork = unitOfWork;
         _factory = factory;
@@ -45,6 +49,8 @@ public sealed class OutboundMessageService : IOutboundMessageService
         _snapshotFactory = snapshotFactory;
         _storefront = storefrontOptions.Value;
         _logger = logger;
+        _settings = options.Value;
+
     }
 
     public async Task<SendMessageResponse> SendAsync(

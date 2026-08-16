@@ -1,18 +1,23 @@
 using Azure.Storage.Blobs.Models;
 using MailKit.Search;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using System.Globalization;
 using System.Text;
 using TagerAI.BLL.DTOs.Orders;
+using TagerAI.BLL.Infrastructure.Email;
+using TagerAI.BLL.Services.Channels.Interfaces;
 using TagerAI.BLL.Services.Email;
 using TagerAI.BLL.Services.Notifications;
 using TagerAI.Common.Constants;
 using TagerAI.Common.GeneralResult;
 using TagerAI.DAL.Data.Context;
 using TagerAI.DAL.Data.Models;
+using TagerAI.DAL.Data.Models.Messaging.Enums;
 using TagerAI.DAL.Data.Models.Orders;
 using TagerAI.DAL.Data.Models.Orders.Enums;
 using TagerAI.DAL.Repositories.CSVOrderRep;
+using TagerAI.DAL.Repositories.Messaging;
 using TagerAI.DAL.UnitOfWork;
 
 namespace TagerAI.BLL.Services.Orders;
@@ -24,15 +29,20 @@ public class OrderService : IOrderService
     private readonly INotificationService _notificationService;
     private readonly ICSVOrderRepo _CSVOrderRepo;
     private readonly IEmailService _emailService;
+    private readonly EmailSettings _settings;
+    private readonly IConversationRepository _conversationRepository;
+    private readonly IOutboundMessageService _IOutboundMessageService;
 
-
-    public OrderService(IUnitOfWork unitOfWork, ICSVOrderRepo CSVOrderRepo, AppDbContext context, INotificationService notificationService, IEmailService emailService)
+    public OrderService(IUnitOfWork unitOfWork, ICSVOrderRepo CSVOrderRepo, AppDbContext context, INotificationService notificationService, IEmailService emailService, IOptions<EmailSettings> options, IConversationRepository conversationRepository, IOutboundMessageService IOutboundMessageService)
     {
         _unitOfWork = unitOfWork;
         _CSVOrderRepo = CSVOrderRepo;
         _context = context;
         _notificationService = notificationService;
         _emailService = emailService;
+        _settings = options.Value;
+        _conversationRepository = conversationRepository;
+        _IOutboundMessageService = IOutboundMessageService;
     }
 
 
@@ -121,7 +131,7 @@ public class OrderService : IOrderService
                 Phone = dto.CustomerPhone,
                 City = dto.City,
                 Address = dto.ShippingAddress,
-                Email = dto.Email
+                //Email = dto.Email
             };
             await _unitOfWork.Customers.CreateAsync(customer);
         }
@@ -204,7 +214,7 @@ public class OrderService : IOrderService
         await _unitOfWork.Orders.AddAsync(order);
         await _unitOfWork.Orders.AddAsync(trackorder);
         // send the email of the page of tracking the order
-        await _emailService.SendEmailForTrackingOrdernAsync(dto.Email, order.Id);
+        //await _emailService.SendEmailForTrackingOrdernAsync(dto.Email, order.Id);
 
         var history = new OrderStatusHistory
         {
@@ -221,6 +231,37 @@ public class OrderService : IOrderService
         customer.TotalOrders += 1;
 
         await _unitOfWork.SaveChangesAsync();
+
+
+        var trackingLink = $"{_settings.FrontendBaseUrl.TrimEnd('/')}/TrackOrder/{order.Id}";
+        Guid channelId_Instagram = Guid.Parse("44444444-4444-4444-4444-444444441111");
+        var ConversationOfCustomer = await _conversationRepository.GetByCustomerAndChannelAsync(tenantId, customer.Id, channelId_Instagram);
+
+        if (ConversationOfCustomer != null)
+        {
+            await _IOutboundMessageService.SendAsync(
+                tenantId,
+                ConversationOfCustomer.Id,
+                $"Track your order here: {trackingLink}",
+                agentId: userId,
+                clientMessageId: Guid.NewGuid(),
+                senderType: MessageSenderTypes.Agent);
+        }
+        else
+        {
+            Console.WriteLine("can not find the conversation of this customer");
+        }
+
+
+
+
+
+
+
+
+
+
+
         var ownerUserId = await _context.TenantMemberships
            .Where(m => m.TenantId == tenantId && m.Role == "owner" && m.Status == "active")
            .Select(m => m.UserId)

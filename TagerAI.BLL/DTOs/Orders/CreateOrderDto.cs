@@ -13,8 +13,8 @@ public class CreateOrderDto
     public string? City { get; set; }
 
     public string? SpecialInstructions { get; set; }
-    [EmailAddress]
-    public required string Email { get; set; }
+    //[EmailAddress]
+    //public required string Email { get; set; }
 
     public List<CreateOrderItemDto> Items { get; set; } = new();
 }

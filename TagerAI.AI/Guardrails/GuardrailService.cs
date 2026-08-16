@@ -151,7 +151,20 @@ public class GuardrailService : IGuardrailService
             };
         }
 
-        // 2. Catalog Claim Verification (if a specific product was claimed)
+        // 2. Confidence Threshold Check
+        if (result.Confidence < _options.MinConfidenceThreshold)
+        {
+            var reason = $"Customer reply confidence ({result.Confidence}) is below minimum threshold ({_options.MinConfidenceThreshold}).";
+            LogDecision(tenantId, conversationId, GuardrailOutcome.Block, reason);
+            return new GuardrailResult<CustomerReplyResult>
+            {
+                Outcome = GuardrailOutcome.Block,
+                Reason = reason,
+                Data = result
+            };
+        }
+
+        // 3. Catalog Claim Verification (if a specific product was claimed)
         if (result.ClaimedProductVariantId.HasValue && result.ClaimedProductId.HasValue)
         {
             var product = await _unitOfWork.Products

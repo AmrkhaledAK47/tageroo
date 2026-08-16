@@ -23,6 +23,8 @@ public interface IUnitOfWork
 
     IConversationRepository Conversations { get; }
 
+    IConversationTagRepository ConversationTags { get; }
+
     IMessageRepository Messages { get; }
 
     IGenericRepository<TenantMembership> TenantMemberships {  get; }

@@ -81,8 +81,9 @@ public static class ServiceExtension
         services.AddScoped<ITenantService, TenantService>();
         services.AddScoped<ISearchService, SearchService>();
         services.AddScoped<INotificationService, NotificationService>();
+        services.AddScoped<INotificationRecipientResolver, NotificationRecipientResolver>();
         services.AddScoped<IInvitationsService, InvitationsService>();
-
+        services.AddScoped<TagerAI.BLL.Services.Messaging.Tags.IConversationTaggingService, TagerAI.BLL.Services.Messaging.Tags.ConversationTaggingService>();
 
         services.AddScoped<IOutboundMessageService, OutboundMessageService>();
         services.AddScoped<IProductCatalogOrchestrator, ProductCatalogOrchestrator>();

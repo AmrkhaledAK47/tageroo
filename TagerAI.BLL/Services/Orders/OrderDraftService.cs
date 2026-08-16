@@ -145,15 +145,22 @@ public class OrderDraftService : IOrderDraftService
                 ConversationId = conversationId,
                 CustomerId = conversation.CustomerId,
                 Items = itemsJson,
+                Source = "manual",
+                AiMeta = null,
                 CreatedBy = userId,
-                UpdatedBy = userId
+                UpdatedBy = userId,
+                CreatedAt = DateTimeOffset.UtcNow,
+                UpdatedAt = DateTimeOffset.UtcNow
             };
             await _unitOfWork.OrderDrafts.AddAsync(draft, cancellationToken);
         }
         else
         {
             draft.Items = itemsJson;
+            draft.Source = "manual";
+            draft.AiMeta = null;
             draft.UpdatedBy = userId;
+            draft.UpdatedAt = DateTimeOffset.UtcNow;
         }
 
         await _unitOfWork.OrderDrafts.SaveChangesAsync(cancellationToken);
@@ -168,7 +175,10 @@ public class OrderDraftService : IOrderDraftService
         if (draft != null)
         {
             draft.Items = "[]";
+            draft.AiMeta = null;
+            draft.Source = "manual";
             draft.UpdatedBy = userId;
+            draft.UpdatedAt = DateTimeOffset.UtcNow;
             await _unitOfWork.OrderDrafts.SaveChangesAsync(cancellationToken);
         }
 
@@ -327,9 +337,12 @@ public class OrderDraftService : IOrderDraftService
 
             await _unitOfWork.OrderStatusHistories.AddAsync(history);
 
-            // Clear draft items
+            // Clear draft items and reset AI metadata
             draft.Items = "[]";
+            draft.AiMeta = null;
+            draft.Source = "manual";
             draft.UpdatedBy = userId;
+            draft.UpdatedAt = DateTimeOffset.UtcNow;
 
             await _unitOfWork.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);

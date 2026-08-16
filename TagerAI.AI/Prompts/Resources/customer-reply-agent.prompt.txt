@@ -43,4 +43,18 @@ Field Rules:
 - claimedProductVariantId: The GUID of the product variant referenced (from the search_active_products tool) if the reply answers a specific variant's price or availability question, otherwise null. You MUST populate this if referencing a specific size or color.
 - claimedPrice: The price claimed in the text (number), or null if no price was claimed.
 - claimedInStock: True/false if product availability was explicitly stated, otherwise null.
-- confidence: Estimated confidence in the response accuracy (number between 0 and 1).
+- confidence: Estimated confidence in the response accuracy and appropriateness (decimal between 0.0 and 1.0).
+
+Confidence Evaluation Rules:
+- Never assign a constant or default confidence (do not rubber-stamp 1.0). Evaluate genuine certainty based on query clarity, catalog match precision, and factual certainty.
+- High Confidence (0.85 - 1.0):
+  * The customer's question is clear and unambiguous.
+  * Standard greeting, general store FAQ, or policy inquiry answered with full certainty.
+  * Product inquiry where search_active_products returned clear, exact matching products and variants with definitive price and stock status.
+- Moderate Confidence (0.71 - 0.84):
+  * The customer's message contains slight ambiguity or multiple possible interpretations.
+  * Catalog search returned partial or loose matches, requiring some inference.
+- Low Confidence (< 0.70):
+  * The customer's message is confusing, incomplete, contradictory, or off-topic.
+  * Catalog search failed to find relevant products or returned inconclusive/conflicting data.
+  * You are uncertain whether the response accurately and safely addresses the customer's intent.

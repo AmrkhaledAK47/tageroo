@@ -28,6 +28,7 @@ public class UnitOfWork : IUnitOfWork
         Channels = new ChannelRepository(context);
         ChannelActionDeliveries = new ChannelActionDeliveryRepository(context);
         Conversations = new ConversationRepository(context);
+        ConversationTags = new ConversationTagRepository(context);
         Messages = new MessageRepository(context);
         Customers = new CustomerRepository(context);
         CustomerChannels = new CustomerChannelRepository(context);
@@ -56,6 +57,8 @@ public class UnitOfWork : IUnitOfWork
     public IChannelActionDeliveryRepository ChannelActionDeliveries { get; }
 
     public IConversationRepository Conversations { get; }
+
+    public IConversationTagRepository ConversationTags { get; }
 
     public IMessageRepository Messages { get; }
 

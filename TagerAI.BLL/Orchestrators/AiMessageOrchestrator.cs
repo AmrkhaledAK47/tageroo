@@ -15,9 +15,13 @@ using TagerAI.AI.Models.Enums;
 using TagerAI.AI.Models.Responses;
 using TagerAI.BLL.DTOs.Channels;
 using TagerAI.BLL.Services.Channels.Interfaces;
+using TagerAI.BLL.Services.Messaging.Tags;
+using TagerAI.BLL.Services.Notifications;
 using TagerAI.BLL.Services.Orders;
+using TagerAI.Common.Constants;
 using TagerAI.DAL.Data.Models;
 using TagerAI.DAL.Data.Models.Messaging.Enums;
+using TagerAI.DAL.Data.Models.Notifications.Enums;
 using TagerAI.DAL.UnitOfWork;
 using Microsoft.Agents.AI;
 using TagerAI.AI.Services;
@@ -44,6 +48,9 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
     private readonly TagerAiSessionContextProvider _sessionContextProvider;
     private readonly IOrderDraftPersistenceService _orderDraftPersistenceService;
     private readonly IOrderDraftService _orderDraftService;
+    private readonly IConversationTaggingService _conversationTaggingService;
+    private readonly INotificationRecipientResolver _notificationRecipientResolver;
+    private readonly INotificationService _notificationService;
     private readonly ILogger<AiMessageOrchestrator> _logger;
 
     public AiMessageOrchestrator(
@@ -57,6 +64,9 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
         TagerAiSessionContextProvider sessionContextProvider,
         IOrderDraftPersistenceService orderDraftPersistenceService,
         IOrderDraftService orderDraftService,
+        IConversationTaggingService conversationTaggingService,
+        INotificationRecipientResolver notificationRecipientResolver,
+        INotificationService notificationService,
         ILogger<AiMessageOrchestrator> logger)
     {
         _unitOfWork = unitOfWork;
@@ -69,6 +79,9 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
         _sessionContextProvider = sessionContextProvider;
         _orderDraftPersistenceService = orderDraftPersistenceService;
         _orderDraftService = orderDraftService;
+        _conversationTaggingService = conversationTaggingService;
+        _notificationRecipientResolver = notificationRecipientResolver;
+        _notificationService = notificationService;
         _logger = logger;
     }
 
@@ -93,6 +106,11 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
         }
 
         var incomingText = message.Content;
+
+        // Declared before the try so they remain in scope for the post-send block.
+        GuardrailOutcome outcome = GuardrailOutcome.Block;
+        string guardrailReason = string.Empty;
+        string? replyTextToSend = null;
 
         try
         {
@@ -197,6 +215,11 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
 
                 // Persist the updated items directly to the draft
                 existingDraft.Items = JsonSerializer.Serialize(items, WebJsonOptions);
+                if (items.Count == 0)
+                {
+                    existingDraft.AiMeta = null;
+                    existingDraft.Source = "manual";
+                }
                 existingDraft.UpdatedAt = DateTimeOffset.UtcNow;
                 await _unitOfWork.OrderDrafts.SaveChangesAsync(ct).ConfigureAwait(false);
 
@@ -259,6 +282,11 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
                 }
 
                 existingDraft.Items = JsonSerializer.Serialize(items, WebJsonOptions);
+                if (items.Count == 0)
+                {
+                    existingDraft.AiMeta = null;
+                    existingDraft.Source = "manual";
+                }
                 existingDraft.UpdatedAt = DateTimeOffset.UtcNow;
                 await _unitOfWork.OrderDrafts.SaveChangesAsync(ct).ConfigureAwait(false);
 
@@ -404,9 +432,6 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
         }
 
         // 4. Guardrail validation ─────────────────────────────────────────────
-        GuardrailOutcome outcome;
-        string guardrailReason;
-        string? replyTextToSend = null;
 
         if (skipGuardrail && orderResult is not null)
         {
@@ -445,6 +470,47 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
             "AiMessageOrchestrator: Guardrail outcome for Tenant {TenantId}, Conversation {ConversationId}: Outcome={Outcome}, Reason='{Reason}'",
             tenantId, conversationId, outcome, guardrailReason);
 
+        // 4b. Guardrail Block handling: Apply NeedsManualAttention tag and notify recipient
+        if (outcome == GuardrailOutcome.Block)
+        {
+            try
+            {
+                await _conversationTaggingService.ApplyTagAsync(
+                    tenantId,
+                    conversationId,
+                    ConversationTagKeys.NeedsManualAttention,
+                    ConversationTagSources.Ai,
+                    ct).ConfigureAwait(false);
+
+                var recipientUserId = await _notificationRecipientResolver
+                    .ResolveRecipientAsync(tenantId, conversationId, ct)
+                    .ConfigureAwait(false);
+
+                if (recipientUserId.HasValue)
+                {
+                    var notificationMessage = !string.IsNullOrWhiteSpace(guardrailReason)
+                        ? $"AI response blocked: {guardrailReason}"
+                        : "AI response was blocked by safety guardrails and requires manual attention.";
+
+                    await _notificationService.NotifyAsync(
+                        tenantId,
+                        recipientUserId.Value,
+                        NotificationTypes.AiNeedsAttention,
+                        "AI Needs Attention",
+                        notificationMessage,
+                        entityType: NotificationEntityTypes.Conversation,
+                        entityId: conversationId).ConfigureAwait(false);
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(
+                    ex,
+                    "AiMessageOrchestrator: Failed to apply NeedsManualAttention tag or send notification for Tenant {TenantId}, Conversation {ConversationId}",
+                    tenantId, conversationId);
+            }
+        }
+
         // 5. Persist ──────────────────────────────────────────────────────────
         if (ranOrderAgent && orderResult is not null && !skipPersistence && outcome != GuardrailOutcome.Block)
         {
@@ -477,24 +543,17 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
                 "AiMessageOrchestrator: Sending outbound reply for Tenant {TenantId}, Conversation {ConversationId}",
                 tenantId, conversationId);
 
-            try
-            {
-                await _outboundMessageService.SendAsync(
-                    tenantId,
-                    conversationId,
-                    replyTextToSend,
-                    agentId: null,
-                    clientMessageId: Guid.NewGuid(),
-                    senderType: MessageSenderTypes.Ai,
-                    cancellationToken: ct).ConfigureAwait(false);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(
-                    ex,
-                    "AiMessageOrchestrator: Failed to send outbound reply for Tenant {TenantId}, Conversation {ConversationId}",
-                    tenantId, conversationId);
-            }
+            await _outboundMessageService.SendAsync(
+                tenantId,
+                conversationId,
+                replyTextToSend,
+                agentId: null,
+                clientMessageId: Guid.NewGuid(),
+                senderType: MessageSenderTypes.Ai,
+                cancellationToken: ct).ConfigureAwait(false);
+            // NOTE: SendAsync is intentionally outside any swallowing try/catch here.
+            // A failure here means the customer never received the message, so the
+            // outer try/catch below will catch it and let WebhookDeliveryWorker retry.
         }
         else
         {
@@ -503,58 +562,66 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
                 tenantId, conversationId, outcome, !string.IsNullOrWhiteSpace(replyTextToSend), isSilent);
         }
 
-        // 7. Explicitly append the turn to the session cache
-        string? cacheReply = outcome != GuardrailOutcome.Block && !string.IsNullOrWhiteSpace(replyTextToSend) 
-            ? replyTextToSend 
-            : null;
-            
-        await _sessionContextProvider.AppendTurnAsync(
-            tenantId, 
-            conversationId, 
-            incomingText, 
-            cacheReply, 
-            ct).ConfigureAwait(false);
-
-        }
+        } // end of outer pre-send try block — everything above here is retryable
         catch (Exception ex)
         {
             _logger.LogError(
                 ex,
-                "AiMessageOrchestrator: Unhandled error processing AI turn for Message {MessageId}, Tenant {TenantId}, Conversation {ConversationId}. Degrading gracefully.",
+                "AiMessageOrchestrator: Retryable failure before or during send for Message {MessageId}, Tenant {TenantId}, Conversation {ConversationId}. No message was delivered; delivery worker may retry.",
                 messageId, tenantId, conversationId);
-            return; // Failed turn should degrade to "no AI response this time"
+            return;
         }
 
-        // 8. Push SignalR inbox notification AFTER commit succeeds (wrapped in try/catch)
+        // ── Post-send bookkeeping ─────────────────────────────────────────────
+        // Everything below this point runs AFTER the customer-facing message has
+        // been delivered (or suppressed). A failure here must NEVER propagate back
+        // to WebhookDeliveryWorker — the message is already sent and a retry would
+        // cause a duplicate. All failures are logged at Error level and swallowed.
         try
         {
-            var conv = await _unitOfWork.Conversations.GetByIdAsync(tenantId, conversationId, ct).ConfigureAwait(false);
-            var channel = conv != null ? await _unitOfWork.Channels.GetByIdAsync(tenantId, conv.ChannelId, ct).ConfigureAwait(false) : null;
+        // 7. Append the turn to the session cache
+        string? cacheReply = outcome != GuardrailOutcome.Block && !string.IsNullOrWhiteSpace(replyTextToSend)
+            ? replyTextToSend
+            : null;
 
-            if (conv != null && channel != null)
+        await _sessionContextProvider.AppendTurnAsync(
+            tenantId,
+            conversationId,
+            incomingText,
+            cacheReply,
+            ct).ConfigureAwait(false);
+
+        // 8. Push SignalR inbox notification
+        var conv = await _unitOfWork.Conversations.GetByIdAsync(tenantId, conversationId, ct).ConfigureAwait(false);
+        var channel = conv != null ? await _unitOfWork.Channels.GetByIdAsync(tenantId, conv.ChannelId, ct).ConfigureAwait(false) : null;
+
+        if (conv != null && channel != null)
+        {
+            var unreadCounts = await _unitOfWork.Conversations
+                .GetUnreadCountsAsync(tenantId, channel.Id, ct)
+                .ConfigureAwait(false);
+
+            await _inboxHubService.SendReceiveMessageAsync(tenantId, new ReceiveMessageEventDto
             {
-                var unreadCounts = await _unitOfWork.Conversations
-                    .GetUnreadCountsAsync(tenantId, channel.Id, ct)
-                    .ConfigureAwait(false);
-
-                await _inboxHubService.SendReceiveMessageAsync(tenantId, new ReceiveMessageEventDto
-                {
-                    Message = BLL.Services.Channels.InboxMapper.ToMessage(message),
-                    Conversation = BLL.Services.Channels.InboxMapper.ToSummary(conv, channel),
-                    TotalUnreadCount = unreadCounts.TotalUnreadCount,
-                    ChannelUnreadCount = unreadCounts.ChannelUnreadCount
-                }, ct).ConfigureAwait(false);
-            }
+                Message = BLL.Services.Channels.InboxMapper.ToMessage(message),
+                Conversation = BLL.Services.Channels.InboxMapper.ToSummary(conv, channel),
+                TotalUnreadCount = unreadCounts.TotalUnreadCount,
+                ChannelUnreadCount = unreadCounts.ChannelUnreadCount
+            }, ct).ConfigureAwait(false);
+        }
         }
         catch (Exception ex)
         {
-            // Hard Invariant: A SignalR push failure MUST NEVER roll back or break persistence
+            // Hard Invariant: A post-send bookkeeping failure MUST NEVER propagate.
+            // The customer message was already delivered. Rethrowing would cause
+            // WebhookDeliveryWorker to retry and send the message a second time.
             _logger.LogError(
                 ex,
-                "AiMessageOrchestrator: SignalR inbox push failed for Tenant {TenantId}, Conversation {ConversationId}. Persistence remains intact.",
-                tenantId, conversationId);
+                "AiMessageOrchestrator: Post-send bookkeeping failure for Message {MessageId}, Tenant {TenantId}, Conversation {ConversationId}. Message was delivered. This failure is swallowed to prevent duplicate sends.",
+                messageId, tenantId, conversationId);
         }
     }
+
 
     public async Task<IntentClassificationResult> ClassifyMessageAsync(
         Guid tenantId,

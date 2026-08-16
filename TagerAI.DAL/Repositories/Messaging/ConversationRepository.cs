@@ -204,6 +204,16 @@ public class ConversationRepository : IConversationRepository
 
         return (items, totalCount);
     }
+    public async Task<List<Guid>> GetActiveConversationIdsSinceAsync(
+    Guid tenantId, DateTimeOffset since, CancellationToken cancellationToken = default)
+    {
+        return await _context.Conversations
+            .Where(conversation => conversation.TenantId == tenantId
+                && conversation.LastMessageAt != null
+                && conversation.LastMessageAt >= since)
+            .Select(conversation => conversation.Id)
+            .ToListAsync(cancellationToken);
+    }
 
     //-----------------------------------------------------------------------------------------
 

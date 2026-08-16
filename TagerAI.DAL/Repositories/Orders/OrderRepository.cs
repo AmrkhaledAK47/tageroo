@@ -117,6 +117,17 @@ public class OrderRepository : IOrderRepository
             .Include(o => o.OrderItems)
             .FirstOrDefaultAsync(o => o.Id == orderId && o.TenantId == tenantId);
     }
+    public async Task<List<Order>> GetByCustomerIdAsync(
+    Guid tenantId, Guid customerId, int take, CancellationToken cancellationToken = default)
+    {
+        return await _context.Orders
+            .AsNoTracking()
+            .Include(o => o.OrderItems)
+            .Where(o => o.TenantId == tenantId && o.CustomerId == customerId)
+            .OrderByDescending(o => o.CreatedAt)
+            .Take(take)
+            .ToListAsync(cancellationToken);
+    }
 
     public async Task<Order?> GetByIdAsync(Guid orderId, Guid tenantId)
     {

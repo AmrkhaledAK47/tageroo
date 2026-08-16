@@ -3,6 +3,11 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using TagerAI.BLL.Infrastructure.Email;
 using TagerAI.BLL.Jobs;
+using TagerAI.BLL.Jobs.AiInsightsJob;
+using TagerAI.BLL.Jobs.AiMemoryJob;
+using TagerAI.BLL.Jobs.AIMemorySweepJob;
+using TagerAI.BLL.Jobs.AiMessageProcessingJob;
+using TagerAI.BLL.Jobs.UndoWindowJob;
 using TagerAI.BLL.Orchestrators;
 using TagerAI.BLL.Services;
 using TagerAI.BLL.Services.Catalog;
@@ -13,15 +18,15 @@ using TagerAI.BLL.Services.Customers;
 using TagerAI.BLL.Services.CustomerTags;
 using TagerAI.BLL.Services.Dashboard;
 using TagerAI.BLL.Services.Email;
-using TagerAI.BLL.Services.Notifications;
+using TagerAI.BLL.Services.FeatureFlags;
 using TagerAI.BLL.Services.Media;
+using TagerAI.BLL.Services.Notifications;
 using TagerAI.BLL.Services.Orders;
 using TagerAI.BLL.Services.Search;
 using TagerAI.BLL.Services.Tenants;
 using TagerAI.BLL.Settings;
 using TagerAI.BLL.Validators.Account;
 using TagerAI.DAL.Repositories.Customers;
-using TagerAI.BLL.Services.FeatureFlags;
 
 namespace TagerAI.BLL.ServiceExtension;
 
@@ -100,10 +105,16 @@ public static class ServiceExtension
         services.AddScoped<IFeatureFlagAccessPolicy, AllowAllFeatureFlagAccessPolicy>();
         services.AddScoped<IFeatureFlagOrchestrator, FeatureFlagOrchestrator>();
         services.AddScoped<IConversationTagService, ConversationTagService>();
+        services.AddScoped<IAiInsightsJob, AiInsightsJob>();
+        services.AddScoped<IAiMemoryJob, AiMemoryJob>();
+        services.AddScoped<IAiMemoryDailySweepJob, AiMemoryDailySweepJob>();
+        services.AddScoped<IUndoWindowJob, UndoWindowJob>();
+        services.AddScoped<IHangfireHealthMonitorJob, HangfireHealthMonitorJob>();
 
         // AI orchestrators — implementations are stubs until each story lands.
         // AI-SYS-01/02/03: live path (classify → draft → guardrail → persist/send)
         services.AddScoped<IAiMessageOrchestrator, AiMessageOrchestrator>();
+        services.AddScoped<IAiMessageProcessingJob, AiMessageProcessingJob>();
         // AI-SYS-07: background — persist MerchantTasksAgent output (tags + insights)
         services.AddScoped<IAiInsightsOrchestrator, AiInsightsOrchestrator>();
         // AI-SYS-08: background — persist MemoryAgent output (conversation summaries)

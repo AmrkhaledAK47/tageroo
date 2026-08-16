@@ -4,8 +4,13 @@ using Microsoft.EntityFrameworkCore;
 using System.Linq.Expressions;
 using TagerAI.Common.Tenancy;
 using TagerAI.DAL.Data.Models;
+using TagerAI.DAL.Data.Models.CRM;
 using TagerAI.DAL.Data.Models.Invitation;
+<<<<<<< HEAD
 using TagerAI.DAL.Data.Models.Orders;
+=======
+using TagerAI.DAL.Data.Models.Messaging;
+>>>>>>> dev
 
 namespace TagerAI.DAL.Data.Context;
 
@@ -88,8 +93,13 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
     public DbSet<Invitation> Invitations => Set<Invitation>();
 
     public DbSet<OrderDraft> OrderDrafts => Set<OrderDraft>();
+<<<<<<< HEAD
     public DbSet<OrderTracking> OrderTrackings => Set<OrderTracking>();
 
+=======
+    public DbSet<ConversationSummary> ConversationSummaries => Set<ConversationSummary>();
+    public DbSet<CustomerInsight> CustomerInsights => Set<CustomerInsight>();
+>>>>>>> dev
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);

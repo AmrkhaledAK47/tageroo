@@ -1,5 +1,8 @@
-
 using FluentValidation.AspNetCore;
+using Hangfire;                    
+using Hangfire.AspNetCore;
+using Hangfire.Dashboard;
+using Hangfire.PostgreSql;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Mvc;
@@ -10,22 +13,27 @@ using Scalar.AspNetCore;
 using Serilog;
 using System.Text;
 using System.Threading.RateLimiting;
+using TagerAI.API.Authorization;  
 using TagerAI.API.BackgroundServices;
 using TagerAI.API.Hubs;
 using TagerAI.API.Middleware;
 using TagerAI.API.ServiceExtensions;
 using TagerAI.API.Validators;
+using TagerAI.BLL.Extensions;
+using TagerAI.BLL.Jobs;
+using TagerAI.BLL.Jobs.AIMemorySweepJob;
 using TagerAI.BLL.ServiceExtension;
 using TagerAI.BLL.Services;
 using TagerAI.BLL.Services.Channels.Interfaces;
 using TagerAI.BLL.Services.Email;
 using TagerAI.BLL.Services.Notifications;
-using TagerAI.Common.Constants;
 using TagerAI.Common.Config;
+using TagerAI.Common.Constants;
 using TagerAI.Common.GeneralResult;
 using TagerAI.DAL.Data.Context;
 using TagerAI.DAL.SeedDataProvider;
 using TagerAI.DAL.ServiceExtension;
+
 namespace TagerAI.API;
 
 public class Program
@@ -62,6 +70,29 @@ public class Program
             builder.Services.AddHostedService<WebhookDeliveryWorker>();
             builder.Services.AddHostedService<ChannelActionDeliveryWorker>();
             builder.Services.AddHostedService<ChannelTokenRefreshWorker>();
+        }
+
+  
+        var hangfireConnectionString = builder.Configuration.GetConnectionString("DefaultConnection")
+            ?? throw new InvalidOperationException("Connection string 'DefaultConnection' was not found for Hangfire.");
+
+        builder.Services.AddHangfire(config => config
+            .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
+            .UseSimpleAssemblyNameTypeSerializer()
+            .UseRecommendedSerializerSettings()
+            .UsePostgreSqlStorage(pgOptions => pgOptions.UseNpgsqlConnection(hangfireConnectionString)));
+
+       
+        if (!disableBackgroundServices)
+        {
+            builder.Services.AddHangfireServer(options =>
+            {
+                // Hangfire pulls jobs from queues in this exact array order — "high" is drained
+                // before "medium", which is drained before "low". This gives real-time reply
+                // suggestions priority over background analysis jobs, per SYS-18's AC.
+                // "default" stays as a safety-net fallback for anything without an explicit [Queue] attribute.
+                options.Queues = new[] { "high", "medium", "low", "default" };
+            });
         }
 
         var jwtSettings = builder.Configuration.GetSection("JwtSettings");
@@ -105,7 +136,8 @@ public class Program
                 if (!string.IsNullOrWhiteSpace(accessToken) &&
                     (
                         path.StartsWithSegments("/hubs/inbox") ||
-                        path.StartsWithSegments("/hubs/notifications")
+                        path.StartsWithSegments("/hubs/notifications") ||
+                        path.StartsWithSegments("/hangfire") 
                     ))
                 {
                     context.Token = accessToken;
@@ -209,6 +241,31 @@ public class Program
         app.UseAuthorization();
         app.MapAiDiagnostics();
         app.MapTagerAiAgentDevTools();
+
+
+
+        //app.MapHangfireDashboard("/hangfire", new()
+        //{
+        //    Authorization = new[] { new HangfireDashboardAuthorizationFilter() }
+        //});
+        app.MapHangfireDashboard("/hangfire", new ()
+        {
+            Authorization = new[] { new HangfireDashboardAuthorizationFilter() },
+
+            // Without this, Hangfire disables action buttons (Trigger now, Retry, Delete)
+            // by default even for authorized admins — it's a separate write-permission check.
+            IsReadOnlyFunc = context =>
+                !(context.GetHttpContext().User?.Identity?.IsAuthenticated == true
+                  && context.GetHttpContext().User.IsAdmin())
+        });
+        RecurringJob.AddOrUpdate<IAiMemoryDailySweepJob>(
+        "ai-memory-daily-sweep",
+        job => job.RunAsync(CancellationToken.None),
+        Cron.Daily);
+        RecurringJob.AddOrUpdate<IHangfireHealthMonitorJob>(
+            "hangfire-dead-letter-monitor",
+            job => job.CheckDeadLetterThresholdAsync(CancellationToken.None),
+            "*/15 * * * *");
 
         if (app.Configuration.GetValue<bool>("Database:ApplyMigrationsOnStartup"))
         {

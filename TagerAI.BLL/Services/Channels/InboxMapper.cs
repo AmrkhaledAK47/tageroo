@@ -5,24 +5,34 @@ namespace TagerAI.BLL.Services.Channels;
 
 internal static class InboxMapper
 {
-    public static ConversationSummaryDto ToSummary(Conversation conversation, Channel channel) => new()
+    public static ConversationSummaryDto ToSummary(Conversation conversation, Channel channel)
     {
-        Id = conversation.Id,
-        CustomerId = conversation.CustomerId,
-        CustomerName = conversation.CustomerName,
-        CustomerHandle = conversation.CustomerChannelHandle,
-        ChannelId = channel.Id,
-        ChannelType = conversation.ChannelType,
-        ChannelDisplayName = EffectiveDisplayName(channel),
-        ChannelExternalAccountId = channel.ExternalAccountId,
-        ChannelStatus = channel.Status,
-        LastMessagePreview = conversation.LastMessagePreview,
-        LastMessageAt = conversation.LastMessageAt,
-        UnreadCount = conversation.UnreadCount,
-        Status = conversation.Status,
-        AssignedTo = conversation.AssignedTo
-    };
-
+        return new ConversationSummaryDto(
+            conversation.Id,
+            conversation.CustomerId,
+            conversation.Customer.Name,
+            conversation.CustomerChannelHandle,
+            channel.Id,
+            channel.Type,
+            channel.DisplayName,
+            channel.ExternalAccountId,
+            channel.Status,
+            conversation.LastMessagePreview,
+            conversation.LastMessageAt,
+            conversation.UnreadCount,
+            conversation.Status,
+            conversation.AssignedTo,
+            conversation.TagRelations
+                .Select(r => new ConversationTagSummaryDto(
+                    r.Tag.Id,
+                    r.Tag.Name,
+                    r.Tag.Color,
+                    r.Tag.IsSystem,
+                    r.Source,
+                    r.AiConfidence))
+                .ToList()
+        );
+    }
     public static string EffectiveDisplayName(Channel channel) =>
         string.IsNullOrWhiteSpace(channel.DisplayName)
             ? channel.ExternalAccountId

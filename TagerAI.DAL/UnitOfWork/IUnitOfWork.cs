@@ -1,11 +1,12 @@
 using TagerAI.DAL.Data.Models;
 using TagerAI.DAL.Repositories.Catalog;
+using TagerAI.DAL.Repositories.CRM;
 using TagerAI.DAL.Repositories.Customers;
+using TagerAI.DAL.Repositories.FeatureFlags;
 using TagerAI.DAL.Repositories.GenericRepository;
 using TagerAI.DAL.Repositories.Messaging;
 using TagerAI.DAL.Repositories.Orders;
 using TagerAI.DAL.Repositories.RefreshTokenRepository;
-using TagerAI.DAL.Repositories.FeatureFlags;
 
 namespace TagerAI.DAL.UnitOfWork;
 
@@ -49,6 +50,7 @@ public interface IUnitOfWork
     IProductVariantRepository ProductVariants { get; }
 
     IProductVariantSizeStockRepository ProductVariantSizeStocks { get; }
+    ICustomerTagRelationRepository CustomerTagRelations { get; }
 
     IProductEmbeddingRepository ProductEmbeddings { get; }
 
@@ -57,4 +59,6 @@ public interface IUnitOfWork
     Task<T> ExecuteInTransactionAsync<T>(
         Func<CancellationToken, Task<T>> operation,
         CancellationToken cancellationToken = default);
+    IConversationSummaryRepository ConversationSummaries { get; }
+    ICustomerInsightRepository CustomerInsights { get; }
 }

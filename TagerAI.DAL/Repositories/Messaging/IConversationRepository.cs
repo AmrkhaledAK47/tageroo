@@ -63,4 +63,12 @@ public interface IConversationRepository
     /// Updates the last message preview and timestamp for a conversation in the current unit of work.
     /// </summary>
     Task UpdateLastMessageAsync(Guid tenantId, Guid conversationId, string preview, DateTime timestamp, CancellationToken cancellationToken = default);
+    Task<(List<Conversation> Items, int TotalCount)> GetInboxAsync(
+        Guid tenantId, Guid? channelId, List<Guid>? tagIds, int pageNumber, int pageSize, CancellationToken cancellationToken);
+
+    Task<List<Guid>> GetActiveConversationIdsSinceAsync(
+    Guid tenantId,
+    DateTimeOffset since,
+    CancellationToken cancellationToken = default);
+
 }

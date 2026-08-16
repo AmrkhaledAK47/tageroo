@@ -1,9 +1,11 @@
+using Hangfire;
 using Microsoft.Extensions.Logging;
 using TagerAI.BLL.DTOs.Channels;
+using TagerAI.BLL.Jobs.AiMessageProcessingJob;
+using TagerAI.BLL.Orchestrators;
 using TagerAI.BLL.Services.Channels.Exceptions;
 using TagerAI.BLL.Services.Channels.Interfaces;
 using TagerAI.Common.Tenancy;
-using TagerAI.BLL.Orchestrators;
 using TagerAI.DAL.UnitOfWork;
 
 namespace TagerAI.BLL.Services.Channels;
@@ -18,6 +20,7 @@ public class WebhookOrchestrator : IWebhookOrchestrator
     private readonly ILogger<WebhookOrchestrator> _logger;
     private readonly ICurrentTenantAccessor _currentTenantAccessor;
     private readonly IAiMessageOrchestrator _aiMessageOrchestrator;
+    private readonly IBackgroundJobClient _backgroundJobClient;
     public WebhookOrchestrator(
         IUnitOfWork unitOfWork,
         ICustomerResolver customerResolver,
@@ -26,7 +29,8 @@ public class WebhookOrchestrator : IWebhookOrchestrator
         IInboxHubService inboxHubService,
         ICurrentTenantAccessor currentTenantAccessor,
         IAiMessageOrchestrator aiMessageOrchestrator,
-        ILogger<WebhookOrchestrator> logger)
+        ILogger<WebhookOrchestrator> logger,
+        IBackgroundJobClient backgroundJobClient)
     {
         _unitOfWork = unitOfWork;
         _customerResolver = customerResolver;
@@ -35,6 +39,7 @@ public class WebhookOrchestrator : IWebhookOrchestrator
         _inboxHubService = inboxHubService;
         _currentTenantAccessor = currentTenantAccessor;
         _aiMessageOrchestrator = aiMessageOrchestrator;
+        _backgroundJobClient = backgroundJobClient;
         _logger = logger;
     }
 
@@ -93,16 +98,23 @@ public class WebhookOrchestrator : IWebhookOrchestrator
                 conversation.Id,
                 message.Id);
         }
-
         try
         {
-            await _aiMessageOrchestrator.HandleIncomingMessageAsync(tenantId, conversation.Id, message.Id, cancellationToken).ConfigureAwait(false);
+            _backgroundJobClient.Enqueue<IAiMessageProcessingJob>(job =>
+                job.ProcessAsync(tenantId, conversation.Id, message.Id, CancellationToken.None));
+
+            _logger.LogInformation(
+                "AI message processing job enqueued: tenant {TenantId}, conversation {ConversationId}, message {MessageId}",
+                tenantId,
+                conversation.Id,
+                message.Id);
         }
         catch (Exception exception)
         {
+          
             _logger.LogError(
                 exception,
-                "Failed to process AI message orchestrator for tenant {TenantId}, conversation {ConversationId}, message {MessageId}",
+                "Failed to enqueue AI message processing job for tenant {TenantId}, conversation {ConversationId}, message {MessageId}",
                 tenantId,
                 conversation.Id,
                 message.Id);
@@ -110,4 +122,7 @@ public class WebhookOrchestrator : IWebhookOrchestrator
 
         return true;
     }
+
+
+      
 }

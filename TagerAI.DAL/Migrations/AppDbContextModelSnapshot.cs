@@ -759,6 +759,61 @@ namespace TagerAI.DAL.Migrations
                         });
                 });
 
+            modelBuilder.Entity("TagerAI.DAL.Data.Models.CRM.CustomerInsight", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal?>("Confidence")
+                        .HasColumnType("decimal(4,3)")
+                        .HasColumnName("confidence");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("customer_id");
+
+                    b.Property<string>("InsightKey")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("insight_key");
+
+                    b.Property<string>("InsightValue")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("insight_value");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.HasKey("Id")
+                        .HasName("pk_customer_insights");
+
+                    b.HasIndex("CustomerId")
+                        .HasDatabaseName("ix_customer_insights_customer_id");
+
+                    b.HasIndex("TenantId", "CustomerId", "InsightKey")
+                        .IsUnique()
+                        .HasDatabaseName("UX_customer_insights_tenant_customer_key");
+
+                    b.ToTable("customer_insights", (string)null);
+                });
+
             modelBuilder.Entity("TagerAI.DAL.Data.Models.Category", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1455,6 +1510,12 @@ namespace TagerAI.DAL.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("deleted_at");
 
+                    b.Property<bool>("IsSystem")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_system");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -1500,6 +1561,7 @@ namespace TagerAI.DAL.Migrations
                             Color = "#DC2626",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 7, 1, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             CreatedBy = new Guid("f00463e9-99b1-8372-7075-1fb124154ff7"),
+                            IsSystem = true,
                             Name = "Urgent",
                             TenantId = new Guid("8fbc1a2a-9e19-4fae-62e9-189bb3c28326"),
                             UpdatedAt = new DateTimeOffset(new DateTime(2026, 7, 7, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
@@ -1511,6 +1573,7 @@ namespace TagerAI.DAL.Migrations
                             Color = "#2563EB",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 7, 1, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             CreatedBy = new Guid("f00463e9-99b1-8372-7075-1fb124154ff7"),
+                            IsSystem = false,
                             Name = "Follow Up",
                             TenantId = new Guid("8fbc1a2a-9e19-4fae-62e9-189bb3c28326"),
                             UpdatedAt = new DateTimeOffset(new DateTime(2026, 7, 7, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
@@ -1522,6 +1585,7 @@ namespace TagerAI.DAL.Migrations
                             Color = "#9333EA",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 7, 1, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             CreatedBy = new Guid("f00463e9-99b1-8372-7075-1fb124154ff7"),
+                            IsSystem = false,
                             Name = "Payment Pending",
                             TenantId = new Guid("8fbc1a2a-9e19-4fae-62e9-189bb3c28326"),
                             UpdatedAt = new DateTimeOffset(new DateTime(2026, 7, 7, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
@@ -1533,6 +1597,7 @@ namespace TagerAI.DAL.Migrations
                             Color = "#DC2626",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 7, 1, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             CreatedBy = new Guid("f00463e9-99b1-8372-7075-1fb124154ff7"),
+                            IsSystem = true,
                             Name = "Urgent",
                             TenantId = new Guid("771fcb86-16bf-39ba-325f-7ab575dd937e"),
                             UpdatedAt = new DateTimeOffset(new DateTime(2026, 7, 7, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
@@ -1544,6 +1609,7 @@ namespace TagerAI.DAL.Migrations
                             Color = "#2563EB",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 7, 1, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             CreatedBy = new Guid("f00463e9-99b1-8372-7075-1fb124154ff7"),
+                            IsSystem = false,
                             Name = "Follow Up",
                             TenantId = new Guid("771fcb86-16bf-39ba-325f-7ab575dd937e"),
                             UpdatedAt = new DateTimeOffset(new DateTime(2026, 7, 7, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
@@ -1556,6 +1622,7 @@ namespace TagerAI.DAL.Migrations
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 7, 1, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             CreatedBy = new Guid("f00463e9-99b1-8372-7075-1fb124154ff7"),
                             DeletedAt = new DateTimeOffset(new DateTime(2026, 7, 6, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            IsSystem = false,
                             Name = "Payment Pending",
                             TenantId = new Guid("771fcb86-16bf-39ba-325f-7ab575dd937e"),
                             UpdatedAt = new DateTimeOffset(new DateTime(2026, 7, 7, 9, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
@@ -1654,6 +1721,11 @@ namespace TagerAI.DAL.Migrations
                         .HasColumnType("text")
                         .HasColumnName("address");
 
+                    b.Property<string>("AddressSource")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("address_source");
+
                     b.Property<string>("City")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
@@ -1683,6 +1755,11 @@ namespace TagerAI.DAL.Migrations
                         .HasColumnType("character varying(255)")
                         .HasColumnName("name");
 
+                    b.Property<string>("NameSource")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("name_source");
+
                     b.Property<string>("Notes")
                         .HasColumnType("text")
                         .HasColumnName("notes");
@@ -1691,6 +1768,11 @@ namespace TagerAI.DAL.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)")
                         .HasColumnName("phone");
+
+                    b.Property<string>("PhoneSource")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("phone_source");
 
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid")
@@ -3020,6 +3102,51 @@ namespace TagerAI.DAL.Migrations
                         .HasDatabaseName("UX_message_product_attachments_message_order");
 
                     b.ToTable("message_product_attachments", (string)null);
+                });
+
+            modelBuilder.Entity("TagerAI.DAL.Data.Models.Messaging.ConversationSummary", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ConversationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("conversation_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<string>("Summary")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("summary");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.HasKey("Id")
+                        .HasName("pk_conversation_summaries");
+
+                    b.HasIndex("ConversationId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_conversation_summaries_conversation_id");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_conversation_summaries_tenant_id");
+
+                    b.ToTable("conversation_summaries", (string)null);
                 });
 
             modelBuilder.Entity("TagerAI.DAL.Data.Models.Notification", b =>
@@ -5627,6 +5754,27 @@ namespace TagerAI.DAL.Migrations
                     b.Navigation("Tenant");
                 });
 
+            modelBuilder.Entity("TagerAI.DAL.Data.Models.CRM.CustomerInsight", b =>
+                {
+                    b.HasOne("TagerAI.DAL.Data.Models.Customer", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_customer_insights_customers_customer_id");
+
+                    b.HasOne("TagerAI.DAL.Data.Models.Tenant", "Tenant")
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_customer_insights_tenants_tenant_id");
+
+                    b.Navigation("Customer");
+
+                    b.Navigation("Tenant");
+                });
+
             modelBuilder.Entity("TagerAI.DAL.Data.Models.Category", b =>
                 {
                     b.HasOne("TagerAI.DAL.Data.Models.Tenant", "Tenant")
@@ -5978,6 +6126,27 @@ namespace TagerAI.DAL.Migrations
                     b.Navigation("Message");
 
                     b.Navigation("Product");
+                });
+
+            modelBuilder.Entity("TagerAI.DAL.Data.Models.Messaging.ConversationSummary", b =>
+                {
+                    b.HasOne("TagerAI.DAL.Data.Models.Conversation", "Conversation")
+                        .WithMany()
+                        .HasForeignKey("ConversationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_conversation_summaries_conversations_conversation_id");
+
+                    b.HasOne("TagerAI.DAL.Data.Models.Tenant", "Tenant")
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_conversation_summaries_tenants_tenant_id");
+
+                    b.Navigation("Conversation");
+
+                    b.Navigation("Tenant");
                 });
 
             modelBuilder.Entity("TagerAI.DAL.Data.Models.Notification", b =>

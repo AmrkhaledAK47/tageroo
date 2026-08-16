@@ -71,6 +71,7 @@ public class ConversationRepository : IConversationRepository
 
         var items = await query
             .Include(conversation => conversation.Channel)
+            .Include(e => e.Customer)
             .OrderByDescending(conversation => conversation.LastMessageAt)
             .ThenByDescending(conversation => conversation.Id)
             .Skip(skip)
@@ -173,5 +174,48 @@ public class ConversationRepository : IConversationRepository
         return new DateTimeOffset(utcTimestamp);
     }
 
-    
+    //-----------------------------------------------------------------------------------------
+
+    public async Task<(List<Conversation> Items, int TotalCount)> GetInboxAsync(
+    Guid tenantId, Guid? channelId, List<Guid>? tagIds, int pageNumber, int pageSize, CancellationToken cancellationToken)
+    {
+        var query = _context.Conversations
+            .Where(c => c.TenantId == tenantId && c.DeletedAt == null)
+            .AsQueryable();
+
+        if (channelId.HasValue)
+            query = query.Where(c => c.ChannelId == channelId.Value);
+
+        if (tagIds is { Count: > 0 })
+            query = query.Where(c => c.TagRelations.Any(r => tagIds.Contains(r.TagId)));
+
+        var totalCount = await query.CountAsync(cancellationToken);
+
+        var items = await query
+        .Include(c => c.Customer)
+        .Include(c => c.Channel)
+        .Include(c => c.TagRelations)
+            .ThenInclude(r => r.Tag)
+        .OrderByDescending(c => c.TagRelations.Any(r => r.Tag.IsSystem))
+        .ThenByDescending(c => c.LastMessageAt)
+        .Skip((pageNumber - 1) * pageSize)
+        .Take(pageSize)
+        .ToListAsync(cancellationToken);
+
+        return (items, totalCount);
+    }
+    public async Task<List<Guid>> GetActiveConversationIdsSinceAsync(
+    Guid tenantId, DateTimeOffset since, CancellationToken cancellationToken = default)
+    {
+        return await _context.Conversations
+            .Where(conversation => conversation.TenantId == tenantId
+                && conversation.LastMessageAt != null
+                && conversation.LastMessageAt >= since)
+            .Select(conversation => conversation.Id)
+            .ToListAsync(cancellationToken);
+    }
+
+    //-----------------------------------------------------------------------------------------
+
+
 }

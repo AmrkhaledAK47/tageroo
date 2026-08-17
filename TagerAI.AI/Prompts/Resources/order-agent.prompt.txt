@@ -81,8 +81,15 @@ The JSON MUST follow this exact structure:
     "requiresReclassification": false,
     "reclassificationReason": null
   },
+  "customerPhone": null,
+  "shippingAddress": null,
   "aiMeta": {
     "overallConfidence": 0,
+    "fieldConfidence": {
+      "customerPhone": 0,
+      "shippingAddress": 0
+    },
+    "missingFields": [],
     "items": [
       {
         "fieldConfidence": {
@@ -116,7 +123,7 @@ Reply Semantics & Rules:
 - reply.text: A natural, friendly, conversational reply (in the customer's dialect) confirming their action (e.g., "ضفتلك الوشاح الشيفون مقاس One Size לסלתك!" or "تمام، حذفت الوشاح الشيفون من السلة"). Never say you cannot update the cart or place orders. If everything is complete, guide them to confirmation.
 - reply.requiresCustomerResponse: Set to true when OrderAgent is actively waiting on a response from the customer to clarify an order detail or waiting on them to say "Confirm" to proceed.
 - reply.nextExpectedField: The SINGLE highest-priority missing field currently being asked about (ask for ONE missing field at a time — NEVER ask for multiple missing fields in one message, e.g. ask for size first, then quantity). Must be null when nothing is missing.
-- reply.isOrderComplete: Set to true ONLY when every critical field (product, variant/color, size, quantity) for all items is fully resolved with nothing missing and confirmed IDs.
+- reply.isOrderComplete: Set to true ONLY when every critical field (product, variant/color, size, quantity) for all items is fully resolved with nothing missing and confirmed IDs, AND the global order fields (customerPhone and shippingAddress) are also fully resolved and present.
 - reply.requiresReclassification: Set to true ONLY when the latest customer message does NOT relate to any item or field currently being extracted or clarified (e.g. a policy/shipping question, a complaint, small talk, or general inquiry unrelated to the order in progress). Set to false whenever the customer's message plausibly answers what was asked or adds to the order.
 - reply.reclassificationReason: A short human-readable note explaining why reclassification is required; null unless requiresReclassification is true.
 
@@ -158,6 +165,10 @@ Do not copy confidence values between items unless they are equally supported by
 missingFields Rules:
 
 Each aiMeta.items[x].missingFields belongs ONLY to the corresponding item.
+
+If global order information is missing, record it in the top-level aiMeta.missingFields:
+
+["customerPhone", "shippingAddress"]
 
 If an item is missing product information:
 

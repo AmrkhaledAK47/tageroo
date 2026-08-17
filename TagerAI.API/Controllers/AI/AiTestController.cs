@@ -64,6 +64,8 @@ public class AiTestController : ControllerBase
     /// </summary>
     [HttpPost("sync-embeddings/{tenantId:guid}")]
     [ActionName("sync-embeddings")]
+    [AllowAnonymous] // Allow anonymous access for testing purposes; remove in production.
+
     public async Task<IActionResult> SyncEmbeddings(
         Guid tenantId,
         [FromServices] TagerAI.AI.Embeddings.IEmbeddingService embeddingService,
@@ -80,6 +82,7 @@ public class AiTestController : ControllerBase
     /// </summary>
     [HttpPost("generate-product-embeddings/{tenantId:guid}")]
     [ActionName("generate-product-embeddings")]
+    [AllowAnonymous] // Allow anonymous access for testing purposes; remove in production.
     public async Task<IActionResult> GenerateProductEmbeddings(
         Guid tenantId,
         [FromServices] TagerAI.AI.Embeddings.IEmbeddingService embeddingService,

@@ -15,6 +15,7 @@ using TagerAI.AI.Models.Enums;
 using TagerAI.AI.Models.Responses;
 using TagerAI.BLL.DTOs.Channels;
 using TagerAI.BLL.Services.Channels.Interfaces;
+using TagerAI.BLL.Services.FeatureFlags;
 using TagerAI.BLL.Services.Messaging.Tags;
 using TagerAI.BLL.Services.Notifications;
 using TagerAI.BLL.Services.Orders;
@@ -51,6 +52,7 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
     private readonly IConversationTaggingService _conversationTaggingService;
     private readonly INotificationRecipientResolver _notificationRecipientResolver;
     private readonly INotificationService _notificationService;
+    private readonly IFeatureFlagOrchestrator _featureFlagOrchestrator;
     private readonly ILogger<AiMessageOrchestrator> _logger;
 
     public AiMessageOrchestrator(
@@ -67,6 +69,7 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
         IConversationTaggingService conversationTaggingService,
         INotificationRecipientResolver notificationRecipientResolver,
         INotificationService notificationService,
+        IFeatureFlagOrchestrator featureFlagOrchestrator,
         ILogger<AiMessageOrchestrator> logger)
     {
         _unitOfWork = unitOfWork;
@@ -82,6 +85,7 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
         _conversationTaggingService = conversationTaggingService;
         _notificationRecipientResolver = notificationRecipientResolver;
         _notificationService = notificationService;
+        _featureFlagOrchestrator = featureFlagOrchestrator;
         _logger = logger;
     }
 
@@ -91,6 +95,22 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
         Guid messageId,
         CancellationToken ct = default)
     {
+        // 0. Feature-flag gate — checked before ANYTHING else, including message load.
+        // ai_auto_send is the single master switch for the entire autonomous pipeline.
+        // Tenants with the flag disabled get pure manual mode (Phase 1 baseline);
+        // the message is already persisted upstream by WebhookOrchestrator.
+        var aiEnabled = await _featureFlagOrchestrator
+            .IsEnabledAsync(tenantId, FeatureKeys.AiAutoSend)
+            .ConfigureAwait(false);
+
+        if (!aiEnabled)
+        {
+            _logger.LogInformation(
+                "AiMessageOrchestrator: ai_auto_send is disabled for Tenant {TenantId}. Skipping AI pipeline for Message {MessageId}.",
+                tenantId, messageId);
+            return;
+        }
+
         _logger.LogInformation(
             "AiMessageOrchestrator: Handling message {MessageId} for Tenant {TenantId}, Conversation {ConversationId}",
             messageId, tenantId, conversationId);
@@ -591,24 +611,7 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
             cacheReply,
             ct).ConfigureAwait(false);
 
-        // 8. Push SignalR inbox notification
-        var conv = await _unitOfWork.Conversations.GetByIdAsync(tenantId, conversationId, ct).ConfigureAwait(false);
-        var channel = conv != null ? await _unitOfWork.Channels.GetByIdAsync(tenantId, conv.ChannelId, ct).ConfigureAwait(false) : null;
 
-        if (conv != null && channel != null)
-        {
-            var unreadCounts = await _unitOfWork.Conversations
-                .GetUnreadCountsAsync(tenantId, channel.Id, ct)
-                .ConfigureAwait(false);
-
-            await _inboxHubService.SendReceiveMessageAsync(tenantId, new ReceiveMessageEventDto
-            {
-                Message = BLL.Services.Channels.InboxMapper.ToMessage(message),
-                Conversation = BLL.Services.Channels.InboxMapper.ToSummary(conv, channel),
-                TotalUnreadCount = unreadCounts.TotalUnreadCount,
-                ChannelUnreadCount = unreadCounts.ChannelUnreadCount
-            }, ct).ConfigureAwait(false);
-        }
         }
         catch (Exception ex)
         {

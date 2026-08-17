@@ -133,7 +133,7 @@ public class ProductRepository : IProductRepository
                 .Where(variant => variant.TenantId == tenantId && variant.Status == ProductStatuses.Active))
                 .ThenInclude(variant => variant.SizeStocks)
             .OrderBy(product => product.Name)
-            .AsNoTracking()
+            .AsNoTrackingWithIdentityResolution() // Required for AsSplitQuery to correctly stitch multiple child rows into collections
             .AsSplitQuery()
             .ToListAsync();
     }

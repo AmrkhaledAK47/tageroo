@@ -1,11 +1,19 @@
-using System.Text.Json;
 using Hangfire;
+using MailKit.Search;
+using Microsoft.Extensions.Options;
+using System.Text.Json;
 using TagerAI.BLL.DTOs.Orders;
+using TagerAI.BLL.Infrastructure.Email;
 using TagerAI.BLL.Jobs;
+using TagerAI.BLL.Services.Channels.Interfaces;
 using TagerAI.Common.GeneralResult;
+using TagerAI.Common.Tenancy;
 using TagerAI.DAL.Data.Models;
 using TagerAI.DAL.Data.Models.Catalog.Enums;
+using TagerAI.DAL.Data.Models.Messaging.Enums;
 using TagerAI.DAL.Data.Models.Orders.Enums;
+using TagerAI.DAL.Repositories.Messaging;
+using TagerAI.DAL.Repositories.Orders;
 using TagerAI.DAL.UnitOfWork;
 
 namespace TagerAI.BLL.Services.Orders;
@@ -14,11 +22,19 @@ public class OrderDraftService : IOrderDraftService
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IBackgroundJobClient _backgroundJobClient;
+    private readonly EmailSettings _settings;
+    private readonly IOutboundMessageService _IOutboundMessageService;
+    private readonly ICurrentTenantAccessor _CurrentTenantAccessor;
+    private readonly IOrderRepository _OrderRepository;
 
-    public OrderDraftService(IUnitOfWork unitOfWork, IBackgroundJobClient backgroundJobClient)
+    public OrderDraftService(IUnitOfWork unitOfWork, IBackgroundJobClient backgroundJobClient, IOrderRepository OrderRepository ,IOptions<EmailSettings> options, IOutboundMessageService IOutboundMessageService ,ICurrentTenantAccessor CurrentTenantAccessor)
     {
         _unitOfWork = unitOfWork;
         _backgroundJobClient = backgroundJobClient;
+        _settings = options.Value;
+        _IOutboundMessageService = IOutboundMessageService;
+        _OrderRepository = OrderRepository;
+        _CurrentTenantAccessor = CurrentTenantAccessor;
     }
 
     public async Task<GeneralResult<OrderDraftResponseDto>> GetDraftAsync(Guid tenantId, Guid conversationId, CancellationToken cancellationToken = default)
@@ -317,6 +333,29 @@ public class OrderDraftService : IOrderDraftService
             };
 
             await _unitOfWork.Orders.AddAsync(order);
+
+            var trackingLink = $"{_settings.FrontendBaseUrl.TrimEnd('/')}/TrackOrder/{order.Id}";
+
+            //var order = await _OrderRepository.GetByIdAsync(order.Id, (Guid)_CurrentTenantAccessor.TenantId!);
+
+
+            if (order!.ConversationId != null)
+            {
+                await _IOutboundMessageService.SendAsync(
+                    (Guid)_CurrentTenantAccessor.TenantId,
+                    (Guid)order.ConversationId,
+                    $"Track your order here: {trackingLink}",
+                    agentId: null,
+                    clientMessageId: Guid.NewGuid(),
+                    senderType: MessageSenderTypes.Agent);
+            }
+            else
+            {
+                Console.WriteLine("can not find the conversation of this customer");
+            }
+
+
+
 
             var history = new OrderStatusHistory
             {

@@ -11,6 +11,7 @@ using TagerAI.BLL.Services.Email;
 using TagerAI.BLL.Services.Notifications;
 using TagerAI.Common.Constants;
 using TagerAI.Common.GeneralResult;
+using TagerAI.Common.Tenancy;
 using TagerAI.DAL.Data.Context;
 using TagerAI.DAL.Data.Models;
 using TagerAI.DAL.Data.Models.Messaging.Enums;
@@ -18,6 +19,7 @@ using TagerAI.DAL.Data.Models.Orders;
 using TagerAI.DAL.Data.Models.Orders.Enums;
 using TagerAI.DAL.Repositories.CSVOrderRep;
 using TagerAI.DAL.Repositories.Messaging;
+using TagerAI.DAL.Repositories.Orders;
 using TagerAI.DAL.UnitOfWork;
 
 namespace TagerAI.BLL.Services.Orders;
@@ -32,8 +34,10 @@ public class OrderService : IOrderService
     private readonly EmailSettings _settings;
     private readonly IConversationRepository _conversationRepository;
     private readonly IOutboundMessageService _IOutboundMessageService;
+    private readonly IOrderRepository _OrderRepository;
+    private readonly ICurrentTenantAccessor _CurrentTenantAccessor;
 
-    public OrderService(IUnitOfWork unitOfWork, ICSVOrderRepo CSVOrderRepo, AppDbContext context, INotificationService notificationService, IEmailService emailService, IOptions<EmailSettings> options, IConversationRepository conversationRepository, IOutboundMessageService IOutboundMessageService)
+    public OrderService(IUnitOfWork unitOfWork, ICSVOrderRepo CSVOrderRepo, AppDbContext context, INotificationService notificationService, IEmailService emailService, IOptions<EmailSettings> options, IConversationRepository conversationRepository, IOutboundMessageService IOutboundMessageService, IOrderRepository OrderRepository, ICurrentTenantAccessor CurrentTenantAccessor)
     {
         _unitOfWork = unitOfWork;
         _CSVOrderRepo = CSVOrderRepo;
@@ -43,6 +47,8 @@ public class OrderService : IOrderService
         _settings = options.Value;
         _conversationRepository = conversationRepository;
         _IOutboundMessageService = IOutboundMessageService;
+        _OrderRepository = OrderRepository;
+        _CurrentTenantAccessor = CurrentTenantAccessor;
     }
 
 
@@ -232,36 +238,6 @@ public class OrderService : IOrderService
 
         await _unitOfWork.SaveChangesAsync();
 
-
-        var trackingLink = $"{_settings.FrontendBaseUrl.TrimEnd('/')}/TrackOrder/{order.Id}";
-        Guid channelId_Instagram = Guid.Parse("44444444-4444-4444-4444-444444441111");
-        var ConversationOfCustomer = await _conversationRepository.GetByCustomerAndChannelAsync(tenantId, customer.Id, channelId_Instagram);
-
-        if (ConversationOfCustomer != null)
-        {
-            await _IOutboundMessageService.SendAsync(
-                tenantId,
-                ConversationOfCustomer.Id,
-                $"Track your order here: {trackingLink}",
-                agentId: userId,
-                clientMessageId: Guid.NewGuid(),
-                senderType: MessageSenderTypes.Agent);
-        }
-        else
-        {
-            Console.WriteLine("can not find the conversation of this customer");
-        }
-
-
-
-
-
-
-
-
-
-
-
         var ownerUserId = await _context.TenantMemberships
            .Where(m => m.TenantId == tenantId && m.Role == "owner" && m.Status == "active")
            .Select(m => m.UserId)
@@ -374,6 +350,29 @@ public class OrderService : IOrderService
         if (tracking.status != StatusOptions.OrderReceived)
             throw new InvalidOperationException(
                 $"Cannot confirm order {orderId}: current status is {tracking.status}.");
+
+
+        var trackingLink = $"{_settings.FrontendBaseUrl.TrimEnd('/')}/TrackOrder/{orderId}";
+
+        var order = await _OrderRepository.GetByIdAsync(orderId, (Guid)_CurrentTenantAccessor.TenantId!);
+        
+
+        if (order!.ConversationId != null)
+        {
+            await _IOutboundMessageService.SendAsync(
+                (Guid)_CurrentTenantAccessor.TenantId,
+                (Guid)order.ConversationId,
+                $"Track your order here: {trackingLink}",
+                agentId:null,
+                clientMessageId: Guid.NewGuid(),
+                senderType: MessageSenderTypes.Agent);
+        }
+        else
+        {
+            Console.WriteLine("can not find the conversation of this customer");
+        }
+
+
 
         return await _unitOfWork.Orders.UpdateOrderTrackingStatusAsync(
             orderId, StatusOptions.OrderConfirmed);

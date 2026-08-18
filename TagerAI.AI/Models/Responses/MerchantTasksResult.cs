@@ -8,6 +8,8 @@ namespace TagerAI.AI.Models.Responses
     {
         public List<MerchantTaskTag> Tags { get; set; } = new();
         public List<MerchantTaskInsight> Insights { get; set; } = new();
+        public string? SuggestedNoteEn { get; set; }
+        public string? SuggestedNoteAr { get; set; }
     }
 
     public class MerchantTaskTag

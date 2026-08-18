@@ -1,18 +1,18 @@
 using Hangfire;
-using MailKit.Search;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using System.Text.Json;
 using TagerAI.BLL.DTOs.Orders;
 using TagerAI.BLL.Infrastructure.Email;
 using TagerAI.BLL.Jobs;
 using TagerAI.BLL.Services.Channels.Interfaces;
+using TagerAI.BLL.Services.Notifications;
 using TagerAI.Common.GeneralResult;
 using TagerAI.Common.Tenancy;
 using TagerAI.DAL.Data.Models;
 using TagerAI.DAL.Data.Models.Catalog.Enums;
 using TagerAI.DAL.Data.Models.Messaging.Enums;
 using TagerAI.DAL.Data.Models.Orders.Enums;
-using TagerAI.DAL.Repositories.Messaging;
 using TagerAI.DAL.Repositories.Orders;
 using TagerAI.DAL.UnitOfWork;
 
@@ -26,8 +26,12 @@ public class OrderDraftService : IOrderDraftService
     private readonly IOutboundMessageService _IOutboundMessageService;
     private readonly ICurrentTenantAccessor _CurrentTenantAccessor;
     private readonly IOrderRepository _OrderRepository;
+    private readonly INotificationService _notificationService;
+    private readonly ILogger<OrderDraftService> _logger;
 
-    public OrderDraftService(IUnitOfWork unitOfWork, IBackgroundJobClient backgroundJobClient, IOrderRepository OrderRepository ,IOptions<EmailSettings> options, IOutboundMessageService IOutboundMessageService ,ICurrentTenantAccessor CurrentTenantAccessor)
+
+    public OrderDraftService(IUnitOfWork unitOfWork, IBackgroundJobClient backgroundJobClient, IOrderRepository OrderRepository ,IOptions<EmailSettings> options, IOutboundMessageService IOutboundMessageService ,ICurrentTenantAccessor CurrentTenantAccessor, INotificationService notificationService,
+        ILogger<OrderDraftService> logger)
     {
         _unitOfWork = unitOfWork;
         _backgroundJobClient = backgroundJobClient;
@@ -35,6 +39,10 @@ public class OrderDraftService : IOrderDraftService
         _IOutboundMessageService = IOutboundMessageService;
         _OrderRepository = OrderRepository;
         _CurrentTenantAccessor = CurrentTenantAccessor;
+        _backgroundJobClient = backgroundJobClient;
+        _notificationService = notificationService;
+        _logger = logger;
+ 
     }
 
     public async Task<GeneralResult<OrderDraftResponseDto>> GetDraftAsync(Guid tenantId, Guid conversationId, CancellationToken cancellationToken = default)
@@ -234,6 +242,8 @@ public class OrderDraftService : IOrderDraftService
                 .Take(1);
             Guid? ownerId = ownerQuery.FirstOrDefault();
 
+            var lowStockEvents = new List<(Guid variantId, string productName, string sizeLabel, int stockQuantity)>();
+
             foreach (var item in savedItems)
             {
                 products.TryGetValue(item.ProductId, out var product);
@@ -269,20 +279,7 @@ public class OrderDraftService : IOrderDraftService
 
                 if (ownerId.HasValue && size.StockQuantity <= variant.LowStockThreshold)
                 {
-                    var notification = new Notification
-                    {
-                        Id = Guid.NewGuid(),
-                        TenantId = tenantId,
-                        UserId = ownerId.Value,
-                        Type = "low_stock",
-                        Title = size.StockQuantity == 0 ? "Out of Stock" : "Low Stock Alert",
-                        Message = $"{product.Name} ({size.SizeLabel}) stock has reached {size.StockQuantity}.",
-                        EntityType = "ProductVariant",
-                        EntityId = variant.Id,
-                        IsRead = false,
-                        CreatedAt = DateTimeOffset.UtcNow
-                    };
-                    await _unitOfWork.Notifications.AddAsync(notification, cancellationToken);
+                    lowStockEvents.Add((variant.Id, product.Name, size.SizeLabel, size.StockQuantity));
                 }
 
                 var lineTotal = variant.Price * item.Quantity;
@@ -385,6 +382,45 @@ public class OrderDraftService : IOrderDraftService
             _backgroundJobClient.Enqueue<IAiInsightsJob>(job =>
                 job.ProcessAsync(tenantId, order.CustomerId, order.ConversationId, CancellationToken.None));
 
+            // Send notifications safely outside the database transaction
+            if (ownerId.HasValue)
+            {
+                // Deduplicate low stock events per variant so multiple sizes don't fire duplicate notifications
+                var distinctLowStockByVariant = lowStockEvents
+                    .GroupBy(e => e.variantId)
+                    .Select(g => g.First())
+                    .ToList();
+
+                foreach (var evt in distinctLowStockByVariant)
+                {
+                    try
+                    {
+                        var type = evt.stockQuantity == 0 ? "out_of_stock" : "low_stock";
+                        var title = evt.stockQuantity == 0 ? "Out of Stock" : "Low Stock Alert";
+                        var message = $"{evt.productName} ({evt.sizeLabel}) stock has reached {evt.stockQuantity}.";
+                        await _notificationService.NotifyAsync(
+                            tenantId, ownerId.Value, type, title, message, "ProductVariant", evt.variantId);
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogWarning(ex, "Failed to send low stock notification for variant {VariantId}", evt.variantId);
+                    }
+                }
+
+                try
+                {
+                    await _notificationService.NotifyAsync(
+                        tenantId, ownerId.Value, "new_order",
+                        "New order received 🛍️",
+                        $"Order #{order.OrderNumber} — EGP {order.TotalAmount:N0}",
+                        "order", order.Id);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "Failed to send new order notification for order {OrderId}", order.Id);
+                }
+            }
+
             var summary = new OrderSummaryDto
             {
                 Id = order.Id,
@@ -400,6 +436,7 @@ public class OrderDraftService : IOrderDraftService
         catch (Exception ex)
         {
             await transaction.RollbackAsync(cancellationToken);
+            _logger.LogError(ex, "Failed to confirm order draft for conversation {ConversationId}", conversationId);
             return GeneralResult<OrderSummaryDto>.Fail(new Error("Exception", "ServerError", "An unexpected error occurred: " + ex.Message));
         }
     }

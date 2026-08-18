@@ -1,8 +1,10 @@
 using Hangfire;
+using Microsoft.Extensions.Logging;
 using TagerAI.BLL.DTOs.Orders;
 using TagerAI.BLL.Jobs;
 using TagerAI.BLL.Jobs.AiInsightsJob;
 using TagerAI.BLL.Jobs.AiMemoryJob;
+using TagerAI.BLL.Services.Notifications;
 using TagerAI.Common.Constants;
 using TagerAI.Common.GeneralResult;
 using TagerAI.DAL.Data.Models;
@@ -15,6 +17,8 @@ public class OrderStatusService : IOrderStatusService
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IBackgroundJobClient _backgroundJobClient;
+    private readonly INotificationService _notificationService;
+    private readonly ILogger<OrderStatusService> _logger;
 
     // State machine: each state maps to its allowed next states
     private static readonly Dictionary<string, HashSet<string>> AllowedTransitions = new()
@@ -38,11 +42,16 @@ public class OrderStatusService : IOrderStatusService
         OrderStates.Shipped.ToLowerInvariant(),
         OrderStates.Delivered.ToLowerInvariant()
     };
-
-    public OrderStatusService(IUnitOfWork unitOfWork, IBackgroundJobClient backgroundJobClient)
+    public OrderStatusService(
+        IUnitOfWork unitOfWork, 
+        IBackgroundJobClient backgroundJobClient,
+        INotificationService notificationService,
+        ILogger<OrderStatusService> logger)
     {
         _unitOfWork = unitOfWork;
         _backgroundJobClient = backgroundJobClient;
+        _notificationService = notificationService;
+        _logger = logger;
     }
 
     public async Task<GeneralResult<OrderStatusResponseDto>> UpdateStatusAsync(
@@ -84,6 +93,9 @@ public class OrderStatusService : IOrderStatusService
         var now = DateTimeOffset.UtcNow;
 
         // Deduct Stock if transitioning from Received (Manual) to Confirmed
+        var lowStockEvents = new List<(Guid variantId, string productName, string sizeLabel, int stockQuantity)>();
+        Guid? ownerId = null;
+
         if (fromStatus == OrderStates.Received && toStatus == OrderStates.Confirmed)
         {
             var ownerQuery = _unitOfWork.TenantMemberships.GetQueryable()
@@ -91,7 +103,7 @@ public class OrderStatusService : IOrderStatusService
                 .Select(m => m.UserId)
                 .Take(1);
 
-            Guid? ownerId = ownerQuery.FirstOrDefault();
+            ownerId = ownerQuery.FirstOrDefault();
 
             foreach (var item in order.OrderItems)
             {
@@ -124,20 +136,7 @@ public class OrderStatusService : IOrderStatusService
 
                     if (ownerId.HasValue && variant != null && sizeStock.StockQuantity <= variant.LowStockThreshold)
                     {
-                        var notification = new Notification
-                        {
-                            Id = Guid.NewGuid(),
-                            TenantId = tenantId,
-                            UserId = ownerId.Value,
-                            Type = "low_stock",
-                            Title = sizeStock.StockQuantity == 0 ? "Out of Stock" : "Low Stock Alert",
-                            Message = $"{item.ProductName} ({sizeStock.SizeLabel}) stock has reached {sizeStock.StockQuantity}.",
-                            EntityType = "ProductVariant",
-                            EntityId = sizeStock.ProductVariantId,
-                            IsRead = false,
-                            CreatedAt = now
-                        };
-                        await _unitOfWork.Notifications.AddAsync(notification);
+                        lowStockEvents.Add((sizeStock.ProductVariantId, item.ProductName, sizeStock.SizeLabel, sizeStock.StockQuantity));
                     }
                 }
             }
@@ -202,6 +201,31 @@ public class OrderStatusService : IOrderStatusService
             {
                 _backgroundJobClient.Enqueue<IAiMemoryJob>(job =>
                     job.ProcessAsync(tenantId, order.ConversationId.Value, CancellationToken.None));
+            }
+        }
+
+        // Send notifications safely outside the database transaction
+        if (ownerId.HasValue && lowStockEvents.Any())
+        {
+            var distinctLowStock = lowStockEvents
+                .GroupBy(e => e.variantId)
+                .Select(g => g.First())
+                .ToList();
+
+            foreach (var evt in distinctLowStock)
+            {
+                try
+                {
+                    var type = evt.stockQuantity == 0 ? "out_of_stock" : "low_stock";
+                    var title = evt.stockQuantity == 0 ? "Out of Stock" : "Low Stock Alert";
+                    var message = $"{evt.productName} ({evt.sizeLabel}) stock has reached {evt.stockQuantity}.";
+                    await _notificationService.NotifyAsync(
+                        tenantId, ownerId.Value, type, title, message, "ProductVariant", evt.variantId);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "Failed to send low stock notification for variant {VariantId}", evt.variantId);
+                }
             }
         }
 

@@ -17,6 +17,7 @@ public class CustomerChannelConfiguration : IEntityTypeConfiguration<CustomerCha
         builder.Property(channel => channel.ChannelType).HasColumnName("channel_type").HasMaxLength(50).IsRequired();
         builder.Property(channel => channel.ExternalChannelId).HasColumnName("external_channel_id").HasMaxLength(255).IsRequired();
         builder.Property(channel => channel.Username).HasColumnName("username").HasMaxLength(255);
+        builder.Property(channel => channel.ProfilePictureUrl).HasColumnName("profile_picture_url").HasMaxLength(2048);
         builder.Property(channel => channel.CreatedAt).HasColumnName("created_at").HasColumnType("timestamp with time zone").HasDefaultValueSql("now()");
         builder.HasIndex(channel => channel.TenantId).HasDatabaseName("IX_customer_channels_tenant_id");
         builder.HasIndex(channel => new { channel.TenantId, channel.ChannelType, channel.ExternalChannelId }).IsUnique().HasDatabaseName("IX_customer_channels_tenant_channel_external");

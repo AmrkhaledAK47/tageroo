@@ -8,6 +8,7 @@ namespace TagerAI.Common.DTOs.Customer
     {
         public string ChannelType { get; set; } = string.Empty;
         public string? Username { get; set; }
+        public string? ProfilePictureUrl { get; set; }
         public string ExternalChannelId { get; set; } = string.Empty;
     }
 }

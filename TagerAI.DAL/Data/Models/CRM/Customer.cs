@@ -31,6 +31,9 @@ public class Customer : ITenantScoped, IHasTimestamps, ISoftDeletable
     public string? NameSource { get; set; }
     public string? PhoneSource { get; set; }
     public string? AddressSource { get; set; }
+    public string? NotesSource { get; set; }
+    public string? NotesEn { get; set; }
+    public string? NotesAr { get; set; }
 
     public Tenant Tenant { get; set; } = null!;
 

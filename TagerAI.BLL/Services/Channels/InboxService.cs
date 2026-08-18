@@ -71,8 +71,17 @@ public sealed class InboxService : IInboxService
         {
             Id = conversation.Id,
             CustomerId = conversation.CustomerId,
-            CustomerName = conversation.CustomerName,
+            CustomerName = string.IsNullOrWhiteSpace(conversation.CustomerName)
+                ? conversation.Customer.Channels
+                    .FirstOrDefault(channel => channel.ChannelType == conversation.ChannelType &&
+                        channel.ExternalChannelId == conversation.CustomerChannelHandle)
+                    ?.Username ?? conversation.CustomerChannelHandle
+                : conversation.CustomerName,
             CustomerHandle = conversation.CustomerChannelHandle,
+            CustomerProfilePictureUrl = conversation.Customer.Channels
+                .FirstOrDefault(channel => channel.ChannelType == conversation.ChannelType &&
+                    channel.ExternalChannelId == conversation.CustomerChannelHandle)
+                ?.ProfilePictureUrl,
             CustomerLastActiveAt = conversation.Customer.LastActiveAt,
             ChannelId = conversation.ChannelId,
             ChannelType = conversation.ChannelType,

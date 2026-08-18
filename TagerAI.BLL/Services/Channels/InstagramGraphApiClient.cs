@@ -45,6 +45,30 @@ public sealed class InstagramGraphApiClient : IInstagramGraphApiClient
         return new InstagramAccount(id, username);
     }
 
+    public async Task<InstagramUserProfile> GetUserProfileAsync(
+        string instagramScopedUserId,
+        string accessToken,
+        CancellationToken cancellationToken = default)
+    {
+        var endpoint = $"{TrimmedBaseUrl}/{Uri.EscapeDataString(instagramScopedUserId)}";
+        var url = QueryHelpers.AddQueryString(endpoint, "fields", "name,username,profile_pic");
+        using var request = CreateAuthorizedRequest(HttpMethod.Get, url, accessToken);
+        using var response = await _httpClient.SendAsync(request, cancellationToken);
+        var responseBody = await response.Content.ReadAsStringAsync(cancellationToken);
+
+        if (!response.IsSuccessStatusCode)
+        {
+            throw new InstagramGraphApiException("get_user_profile", response.StatusCode, responseBody);
+        }
+
+        using var body = JsonDocument.Parse(responseBody);
+        var root = body.RootElement;
+        return new InstagramUserProfile(
+            TryGetString(root, "name"),
+            TryGetString(root, "username"),
+            TryGetString(root, "profile_pic"));
+    }
+
     public async Task SubscribeToWebhooksAsync(
         string instagramUserId,
         string accessToken,
@@ -79,4 +103,7 @@ public sealed class InstagramGraphApiClient : IInstagramGraphApiClient
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
         return request;
     }
+
+    private static string? TryGetString(JsonElement element, string propertyName) =>
+        element.TryGetProperty(propertyName, out var property) ? property.GetString() : null;
 }

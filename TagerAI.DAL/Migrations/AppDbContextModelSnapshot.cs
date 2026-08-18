@@ -1764,6 +1764,19 @@ namespace TagerAI.DAL.Migrations
                         .HasColumnType("text")
                         .HasColumnName("notes");
 
+                    b.Property<string>("NotesAr")
+                        .HasColumnType("text")
+                        .HasColumnName("notes_ar");
+
+                    b.Property<string>("NotesEn")
+                        .HasColumnType("text")
+                        .HasColumnName("notes_en");
+
+                    b.Property<string>("NotesSource")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("notes_source");
+
                     b.Property<string>("Phone")
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)")
@@ -1971,6 +1984,11 @@ namespace TagerAI.DAL.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)")
                         .HasColumnName("external_channel_id");
+
+                    b.Property<string>("ProfilePictureUrl")
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)")
+                        .HasColumnName("profile_picture_url");
 
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid")

@@ -6,7 +6,7 @@ Accept: application/json
 
 {
   "externalAccountId": "17841470838562353",
-  "senderExternalId": "946423274550665",
+  "senderExternalId": "9464232745506645",
   "senderUsername": "test_customer",
   "content": "عايز أعرف الأسعار",
   "threadId": null,

@@ -7,11 +7,22 @@ internal static class InboxMapper
 {
     public static ConversationSummaryDto ToSummary(Conversation conversation, Channel channel)
     {
+        var customerName = string.IsNullOrWhiteSpace(conversation.Customer.Name)
+            ? conversation.Customer.Channels
+                .FirstOrDefault(customerChannel => customerChannel.ChannelType == conversation.ChannelType &&
+                    customerChannel.ExternalChannelId == conversation.CustomerChannelHandle)
+                ?.Username ?? conversation.CustomerChannelHandle ?? "Unknown customer"
+            : conversation.Customer.Name;
+
         return new ConversationSummaryDto(
             conversation.Id,
             conversation.CustomerId,
-            conversation.Customer.Name,
-            conversation.CustomerChannelHandle,
+            customerName,
+            conversation.CustomerChannelHandle ?? string.Empty,
+            conversation.Customer.Channels
+                .FirstOrDefault(channel => channel.ChannelType == conversation.ChannelType &&
+                    channel.ExternalChannelId == conversation.CustomerChannelHandle)
+                ?.ProfilePictureUrl,
             channel.Id,
             channel.Type,
             channel.DisplayName,

@@ -6,6 +6,11 @@ public interface IInstagramGraphApiClient
         string accessToken,
         CancellationToken cancellationToken = default);
 
+    Task<InstagramUserProfile> GetUserProfileAsync(
+        string instagramScopedUserId,
+        string accessToken,
+        CancellationToken cancellationToken = default);
+
     Task SubscribeToWebhooksAsync(
         string instagramUserId,
         string accessToken,

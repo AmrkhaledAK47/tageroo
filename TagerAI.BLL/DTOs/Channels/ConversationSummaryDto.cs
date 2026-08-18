@@ -5,6 +5,7 @@ public record ConversationSummaryDto(
     Guid CustomerId,
     string CustomerName,
     string CustomerHandle,
+    string? CustomerProfilePictureUrl,
     Guid ChannelId,
     string ChannelType,
     string ChannelDisplayName,

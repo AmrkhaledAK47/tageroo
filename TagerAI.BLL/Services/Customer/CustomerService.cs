@@ -111,6 +111,7 @@ namespace TagerAI.BLL.Services.Customers
                     {
                         ChannelType = ch.ChannelType,
                         Username = ch.Username,
+                        ProfilePictureUrl = ch.ProfilePictureUrl,
                         ExternalChannelId = ch.ExternalChannelId
                     })
                     .ToList()

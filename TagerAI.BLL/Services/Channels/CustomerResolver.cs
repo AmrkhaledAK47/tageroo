@@ -34,12 +34,6 @@ public class CustomerResolver : ICustomerResolver
 
             await _unitOfWork.Customers.UpdateLastActiveAsync(tenantId, existingCustomer.Id, dto.Timestamp);
 
-            if (!string.IsNullOrWhiteSpace(dto.SenderUsername) &&
-                !string.Equals(dto.SenderUsername, customerChannel.Username, StringComparison.Ordinal))
-            {
-                // TODO: sync username changes from channel identity.
-            }
-
             return existingCustomer;
         }
 
@@ -48,7 +42,7 @@ public class CustomerResolver : ICustomerResolver
         {
             Id = Guid.NewGuid(),
             TenantId = tenantId,
-            Name = dto.SenderUsername,
+            Name = FirstNonEmpty(dto.SenderDisplayName, dto.SenderUsername),
             LastActiveAt = dto.Timestamp,
             CreatedAt = now,
             UpdatedAt = now
@@ -64,10 +58,12 @@ public class CustomerResolver : ICustomerResolver
             ChannelType = dto.ChannelType,
             ExternalChannelId = dto.SenderExternalId,
             Username = dto.SenderUsername,
+            ProfilePictureUrl = dto.SenderProfilePictureUrl,
             CreatedAt = now
         };
 
         await _unitOfWork.CustomerChannels.CreateAsync(newCustomerChannel);
+        newCustomer.Channels.Add(newCustomerChannel);
 
         _logger.LogInformation(
             "New customer created for tenant {TenantId}, externalId {SenderExternalId}",
@@ -76,4 +72,7 @@ public class CustomerResolver : ICustomerResolver
 
         return newCustomer;
     }
+
+    private static string? FirstNonEmpty(params string?[] values) =>
+        values.FirstOrDefault(value => !string.IsNullOrWhiteSpace(value));
 }

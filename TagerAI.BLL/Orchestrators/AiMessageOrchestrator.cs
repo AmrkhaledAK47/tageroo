@@ -176,7 +176,7 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
                 {
                     Reply = new OrderReply
                     {
-                        Text = "Your order has been cancelled and your cart has been cleared.",
+                        Text = "تم إلغاء طلبك وتم مسح سلة مشترياتك.",
                         RequiresCustomerResponse = false,
                         IsOrderComplete = false,
                         RequiresReclassification = false
@@ -196,7 +196,7 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
                 {
                     Reply = new OrderReply
                     {
-                        Text = "Your cart has been cleared. What would you like to add?",
+                        Text = "تم مسح سلة مشترياتك. ماذا تريد أن تضيف؟",
                         RequiresCustomerResponse = true,
                         IsOrderComplete = false,
                         RequiresReclassification = false
@@ -248,12 +248,12 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
                 string replyText;
                 if (items.Count == 0)
                 {
-                    replyText = $"Done! I removed {removedItemName} from your cart. Your cart is now empty. What would you like to add?";
+                    replyText = $"تم! حذفت {removedItemName} من سلتك. سلتك فارغة الآن. ماذا تريد أن تضيف؟";
                 }
                 else
                 {
                     var remaining = string.Join(", ", items.Select(i => $"{i.Quantity} × {i.ProductName}"));
-                    replyText = $"Done! I removed {removedItemName} from your cart. Remaining: {remaining}. Would you like to confirm your order or make more changes?";
+                    replyText = $"تم! حذفت {removedItemName} من سلتك. المتبقي: {remaining}. هل تريد تأكيد طلبك أو إجراء تعديلات أخرى؟";
                 }
 
                 ranOrderAgent = true;
@@ -284,21 +284,21 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
                 {
                     // Quantity 0 = remove
                     items.RemoveAt(qtyIndex);
-                    replyText = $"Done! I removed {qtyItemName} from your cart.";
+                    replyText = $"تم! حذفت {qtyItemName} من سلتك.";
                     if (items.Count > 0)
                     {
                         var remaining = string.Join(", ", items.Select(i => $"{i.Quantity} × {i.ProductName}"));
-                        replyText += $" Remaining: {remaining}.";
+                        replyText += $" المتبقي: {remaining}.";
                     }
                     else
                     {
-                        replyText += " Your cart is now empty.";
+                        replyText += " سلتك فارغة الآن.";
                     }
                 }
                 else
                 {
                     items[qtyIndex].Quantity = newQty;
-                    replyText = $"Done! Updated {qtyItemName} quantity to {newQty}. Would you like to confirm your order?";
+                    replyText = $"تم! تم تحديث كمية {qtyItemName} إلى {newQty}. هل تريد تأكيد طلبك؟";
                 }
 
                 existingDraft.Items = JsonSerializer.Serialize(items, WebJsonOptions);
@@ -345,12 +345,12 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
 
                 if (confirmResult.Success)
                 {
-                    orderResult.Reply.Text = $"Order confirmed successfully! Your order number is {confirmResult.Data.OrderNumber}. Thank you for your purchase!";
+                    orderResult.Reply.Text = $"تم تأكيد طلبك بنجاح! رقم طلبك هو {confirmResult.Data.OrderNumber}. شكراً لتسوقك معنا!";
                 }
                 else
                 {
                     var firstError = confirmResult.Errors.FirstOrDefault();
-                    orderResult.Reply.Text = firstError?.Message ?? "Could not confirm order. Please try again.";
+                    orderResult.Reply.Text = firstError?.Message ?? "لم نتمكن من تأكيد طلبك. يرجى المحاولة مرة أخرى.";
                     orderResult.Reply.IsOrderComplete = false;
                     orderResult.Reply.RequiresCustomerResponse = true;
                 }
@@ -363,10 +363,13 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
                     "AiMessageOrchestrator: Sticky routing to OrderAgent for Conversation {ConversationId}",
                     conversationId);
 
-                using (TagerAiSessionContextProvider.SessionContext.Set(tenantId, conversationId))
+                using (TagerAiSessionContextProvider.SessionContext.Set(tenantId, conversationId, incomingText))
                 {
                     var session = await _orderAgent.CreateSessionAsync(cancellationToken: ct).ConfigureAwait(false);
-                    var response = await _orderAgent.RunAsync(incomingText, session, cancellationToken: ct).ConfigureAwait(false);
+                    // RunAsync is called with NO message — the current user message is injected
+                    // LAST by TagerAiSessionContextProvider.ProvideAIContextAsync, which guarantees
+                    // the correct array order: [Prompt, CustomerContext, History, CurrentUserMsg].
+                    var response = await _orderAgent.RunAsync(session, cancellationToken: ct).ConfigureAwait(false);
                     orderResult = JsonSerializer.Deserialize<OrderExtractionResult>(response.Text, WebJsonOptions);
                 }
 
@@ -387,7 +390,7 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
                         {
                             Reply = new OrderReply
                             {
-                                Text = "Your order has been cancelled and your cart has been cleared.",
+                                Text = "تم إلغاء طلبك وتم مسح سلة مشترياتك.",
                                 RequiresCustomerResponse = false,
                                 IsOrderComplete = false,
                                 RequiresReclassification = false
@@ -399,7 +402,7 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
                         _logger.LogInformation("AiMessageOrchestrator: Overriding reclassification to stay in OrderAgent.");
                         orderResult.Reply.RequiresReclassification = false;
                         orderResult.Reply.RequiresCustomerResponse = true;
-                        orderResult.Reply.Text ??= "We are currently setting up your order. If you would like to cancel, please say cancel.";
+                        orderResult.Reply.Text ??= "جارٍ معالجة طلبك. إذا كنت تريد الإلغاء، يرجى قول 'إلغاء'.";
                     }
                 }
             }
@@ -409,10 +412,10 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
         {
             // 3f. No active order in progress → classify intent
             IntentClassificationResult? classificationResult;
-            using (TagerAiSessionContextProvider.SessionContext.Set(tenantId, conversationId))
+            using (TagerAiSessionContextProvider.SessionContext.Set(tenantId, conversationId, incomingText))
             {
                 var session = await _orchestratorAgent.CreateSessionAsync(cancellationToken: ct).ConfigureAwait(false);
-                var response = await _orchestratorAgent.RunAsync(incomingText, session, cancellationToken: ct).ConfigureAwait(false);
+                var response = await _orchestratorAgent.RunAsync(session, cancellationToken: ct).ConfigureAwait(false);
                 classificationResult = JsonSerializer.Deserialize<IntentClassificationResult>(response.Text, WebJsonOptions);
             }
 
@@ -423,10 +426,10 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
             if (classificationResult?.Intent == AiIntents.Purchase)
             {
                 ranOrderAgent = true;
-                using (TagerAiSessionContextProvider.SessionContext.Set(tenantId, conversationId))
+                using (TagerAiSessionContextProvider.SessionContext.Set(tenantId, conversationId, incomingText))
                 {
                     var session = await _orderAgent.CreateSessionAsync(cancellationToken: ct).ConfigureAwait(false);
-                    var response = await _orderAgent.RunAsync(incomingText, session, cancellationToken: ct).ConfigureAwait(false);
+                    var response = await _orderAgent.RunAsync(session, cancellationToken: ct).ConfigureAwait(false);
                     orderResult = JsonSerializer.Deserialize<OrderExtractionResult>(response.Text, WebJsonOptions);
                 }
             }
@@ -442,10 +445,10 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
                     // US-5: Complaint urgent tag derived with zero extra AI calls
                 }
 
-                using (TagerAiSessionContextProvider.SessionContext.Set(tenantId, conversationId))
+                using (TagerAiSessionContextProvider.SessionContext.Set(tenantId, conversationId, incomingText))
                 {
                     var session = await _customerReplyAgent.CreateSessionAsync(cancellationToken: ct).ConfigureAwait(false);
-                    var response = await _customerReplyAgent.RunAsync(incomingText, session, cancellationToken: ct).ConfigureAwait(false);
+                    var response = await _customerReplyAgent.RunAsync(session, cancellationToken: ct).ConfigureAwait(false);
                     customerReplyResult = JsonSerializer.Deserialize<CustomerReplyResult>(response.Text, WebJsonOptions);
                 }
             }
@@ -634,10 +637,10 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
     {
         _logger.LogInformation("AiMessageOrchestrator: Classifying message: {Message}", customerMessage);
         
-        using (TagerAiSessionContextProvider.SessionContext.Set(tenantId, conversationId))
+        using (TagerAiSessionContextProvider.SessionContext.Set(tenantId, conversationId, customerMessage))
         {
             var session = await _orchestratorAgent.CreateSessionAsync(cancellationToken: ct).ConfigureAwait(false);
-            var response = await _orchestratorAgent.RunAsync(customerMessage, session, cancellationToken: ct).ConfigureAwait(false);
+            var response = await _orchestratorAgent.RunAsync(session, cancellationToken: ct).ConfigureAwait(false);
             return JsonSerializer.Deserialize<IntentClassificationResult>(response.Text, WebJsonOptions)!;
         }
     }
@@ -732,7 +735,7 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
     {
         if (string.IsNullOrWhiteSpace(itemsJson) || itemsJson == "[]")
         {
-            return "Your cart is empty.";
+            return "سلتك فارغة حالياً.";
         }
 
         try
@@ -740,30 +743,30 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
             var items = JsonSerializer.Deserialize<List<ExtractedOrderItem>>(itemsJson, WebJsonOptions);
             if (items == null || items.Count == 0)
             {
-                return "Your cart is empty.";
+                return "سلتك فارغة حالياً.";
             }
 
             var sb = new System.Text.StringBuilder();
-            sb.AppendLine("Your Cart");
+            sb.AppendLine("سلتك 🛒");
             sb.AppendLine();
             int idx = 1;
             foreach (var item in items)
             {
                 sb.AppendLine($"{idx}. {item.ProductName}");
                 if (!string.IsNullOrWhiteSpace(item.Color))
-                    sb.AppendLine($"   Color: {item.Color}");
+                    sb.AppendLine($"   اللون: {item.Color}");
                 if (!string.IsNullOrWhiteSpace(item.Size))
-                    sb.AppendLine($"   Size: {item.Size}");
-                sb.AppendLine($"   Qty: {item.Quantity}");
+                    sb.AppendLine($"   المقاس: {item.Size}");
+                sb.AppendLine($"   الكمية: {item.Quantity}");
                 sb.AppendLine();
                 idx++;
             }
-            sb.Append("Would you like to confirm your order?");
+            sb.Append("هل تريد تأكيد طلبك؟");
             return sb.ToString().TrimEnd();
         }
         catch
         {
-            return "Could not load cart details.";
+            return "تعذّر تحميل تفاصيل السلة.";
         }
     }
 

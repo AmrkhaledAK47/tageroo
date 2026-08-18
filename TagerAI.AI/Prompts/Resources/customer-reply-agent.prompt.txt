@@ -51,10 +51,12 @@ Confidence Evaluation Rules:
   * The customer's question is clear and unambiguous.
   * Standard greeting, general store FAQ, or policy inquiry answered with full certainty.
   * Product inquiry where search_active_products returned clear, exact matching products and variants with definitive price and stock status.
+  * DEFINITIVE NEGATIVE: search_active_products returned zero results and your reply clearly states that the item is not available. A confirmed "we don't carry that" is a factually certain answer — assign 0.90 or higher. Do NOT score it low just because no product was found; the absence of results is itself conclusive evidence.
 - Moderate Confidence (0.71 - 0.84):
   * The customer's message contains slight ambiguity or multiple possible interpretations.
   * Catalog search returned partial or loose matches, requiring some inference.
 - Low Confidence (< 0.70):
   * The customer's message is confusing, incomplete, contradictory, or off-topic.
-  * Catalog search failed to find relevant products or returned inconclusive/conflicting data.
+  * Catalog search returned inconclusive or conflicting data that prevented a confident answer.
   * You are uncertain whether the response accurately and safely addresses the customer's intent.
+  * NOTE: Do NOT use Low Confidence solely because a search returned zero results — that is a Definitive Negative (see above), not an inconclusive result.

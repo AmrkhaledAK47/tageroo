@@ -56,7 +56,7 @@ public class OrderAgent : IOrderAgent, IChatClient
             var systemPrompt = await _promptProvider.GetPromptAsync("order-agent", ct);
 
             TagerAI.DAL.Data.Models.OrderDraft? draft = null;
-            if (TagerAiSessionContextProvider.SessionContext.TryGet(out var sessionTenantId, out var sessionConvId))
+            if (TagerAiSessionContextProvider.SessionContext.TryGet(out var sessionTenantId, out var sessionConvId, out _))
             {
                 using var scope = _serviceProvider.CreateScope();
                 var uow = scope.ServiceProvider.GetRequiredService<TagerAI.DAL.UnitOfWork.IUnitOfWork>();
@@ -180,7 +180,7 @@ public class OrderAgent : IOrderAgent, IChatClient
                         {
                             _logger.LogInformation("[US2] Debug persistence enabled");
 
-                            if (!TagerAiSessionContextProvider.SessionContext.TryGet(out var tenantId, out var conversationId))
+                            if (!TagerAiSessionContextProvider.SessionContext.TryGet(out var tenantId, out var conversationId, out _))
                             {
                                 tenantId = DevUiTestingConstants.TenantId;
                                 conversationId = DevUiTestingConstants.ConversationId;

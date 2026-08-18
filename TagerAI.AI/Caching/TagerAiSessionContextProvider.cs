@@ -14,18 +14,25 @@ namespace TagerAI.AI.Caching;
 /// Unified Redis-backed session &amp; context provider for all live agents (OrchestratorAgent,
 /// OrderAgent, CustomerReplyAgent).
 ///
-/// Combines customer/order context injection (System message framing) and conversation history
-/// into a single <see cref="AIContextProvider"/> execution, eliminating redundant Redis calls
-/// and guaranteeing proper message ordering:
+/// Combines customer/order context injection (System message framing), conversation history,
+/// AND the current user message into a single <see cref="AIContextProvider"/> execution,
+/// guaranteeing the only correct LLM message ordering:
 /// <list type="number">
 ///   <item>Customer context summary (System message framing at index 0)</item>
 ///   <item>Recent conversation dialogue history (up to last 15 messages)</item>
+///   <item>Current incoming user message (LAST — most recent, highest recency weight)</item>
 /// </list>
 ///
-/// Per-session identity (TenantId, ConversationId) is passed via the static
+/// Because <see cref="AIContextProvider"/> messages are APPENDED by the framework after the
+/// caller's <c>RunAsync</c> input, the orchestrator MUST call <c>RunAsync(session)</c>
+/// (the no-message overload) so that the current user message is not inserted at position [1].
+/// The current user message is instead carried via <see cref="SessionContext"/> and appended
+/// here at the end, ensuring the LLM always receives [Prompt, Context, History, CurrentMsg].
+///
+/// Per-session identity (TenantId, ConversationId, IncomingText) is passed via the static
 /// <see cref="SessionContext"/> helper that uses <see cref="AsyncLocal{T}"/> — the caller
-/// (AiMessageOrchestrator, built in Prompt 4) MUST call
-/// <c>TagerAiSessionContextProvider.SessionContext.Set(tenantId, conversationId)</c>
+/// (AiMessageOrchestrator) MUST call
+/// <c>TagerAiSessionContextProvider.SessionContext.Set(tenantId, conversationId, incomingText)</c>
 /// BEFORE calling <c>RunAsync</c> and dispose the scope after the call returns.
 /// </summary>
 public sealed class TagerAiSessionContextProvider : AIContextProvider
@@ -33,31 +40,38 @@ public sealed class TagerAiSessionContextProvider : AIContextProvider
     private const int HistoryCap = 15;
 
     /// <summary>
-    /// Ambient per-call identity. Singleton-safe: each async call flow has its own slot.
+    /// Ambient per-call identity + current message. Singleton-safe: each async call flow has its own slot.
     /// </summary>
     public static class SessionContext
     {
-        private static readonly AsyncLocal<(Guid TenantId, Guid ConversationId)?> _current = new();
+        private static readonly AsyncLocal<(Guid TenantId, Guid ConversationId, string IncomingText)?> _current = new();
 
-        /// <summary>Sets the current flow's (tenantId, conversationId) and returns a scope that clears it on dispose.</summary>
-        public static IDisposable Set(Guid tenantId, Guid conversationId)
+        /// <summary>
+        /// Sets the current flow's (tenantId, conversationId, incomingText) and returns a scope that clears it on dispose.
+        /// The incomingText is the raw customer message for this turn. It will be injected as the
+        /// LAST user message in the LLM array by <see cref="ProvideAIContextAsync"/>, ensuring
+        /// correct recency positioning after context and history.
+        /// </summary>
+        public static IDisposable Set(Guid tenantId, Guid conversationId, string incomingText)
         {
-            _current.Value = (tenantId, conversationId);
+            _current.Value = (tenantId, conversationId, incomingText);
             return new Scope();
         }
 
-        internal static bool TryGet(out Guid tenantId, out Guid conversationId)
+        internal static bool TryGet(out Guid tenantId, out Guid conversationId, out string incomingText)
         {
             var value = _current.Value;
             if (value is null)
             {
                 tenantId = default;
                 conversationId = default;
+                incomingText = string.Empty;
                 return false;
             }
 
             tenantId = value.Value.TenantId;
             conversationId = value.Value.ConversationId;
+            incomingText = value.Value.IncomingText;
             return true;
         }
 
@@ -92,19 +106,27 @@ public sealed class TagerAiSessionContextProvider : AIContextProvider
     // ── ProvideAIContextAsync — called BEFORE the agent run ──────────────────
 
     /// <summary>
-    /// Reads the session snapshot from Redis once (or builds on cold-start), assembling
-    /// customer context system message (if present) followed by history dialogue messages.
+    /// Reads the session snapshot from Redis once (or builds on cold-start), assembling the full
+    /// LLM context in the correct order:
+    /// [0] Customer context system message (framing)
+    /// [1..N] Dialogue history (up to last 15 turns)
+    /// [N+1] Current user message (injected last for correct recency weighting)
+    ///
+    /// The current user message is carried here via <see cref="SessionContext"/> rather than
+    /// via RunAsync — this prevents the framework from inserting it at position [1] before
+    /// context and history, which is the confirmed root cause of the message ordering bug.
     /// </summary>
     protected override async ValueTask<AIContext> ProvideAIContextAsync(
         InvokingContext context,
         CancellationToken cancellationToken = default)
     {
-        if (!SessionContext.TryGet(out var tenantId, out var conversationId))
+        if (!SessionContext.TryGet(out var tenantId, out var conversationId, out var incomingText))
         {
             if (_options.AllowDevTenantFallback)
             {
                 tenantId = DevUiTestingConstants.TenantId;
                 conversationId = DevUiTestingConstants.ConversationId;
+                incomingText = string.Empty;
                 _logger.LogWarning(
                     "TagerAiSessionContextProvider: no ambient session context found. " +
                     "Using DevUI fallback for Tenant {TenantId}, Conversation {ConversationId}.", tenantId, conversationId);
@@ -141,6 +163,16 @@ public sealed class TagerAiSessionContextProvider : AIContextProvider
             .TakeLast(HistoryCap)
             .Select(m => new ChatMessage(new ChatRole(m.Role), m.Content));
         contextMessages.AddRange(history);
+
+        // 3. Append the current user message LAST.
+        // This is the root-cause fix for the message ordering bug confirmed by [US2 DEBUG] logs.
+        // The framework appends AIContextProvider messages AFTER RunAsync's input, so RunAsync
+        // is called with no message (RunAsync(session)) and we inject the current message here
+        // at the correct final position.
+        if (!string.IsNullOrWhiteSpace(incomingText))
+        {
+            contextMessages.Add(new ChatMessage(ChatRole.User, incomingText));
+        }
 
         return new AIContext { Messages = contextMessages };
     }

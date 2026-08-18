@@ -84,6 +84,18 @@ public class GuardrailService : IGuardrailService
             }
         }
 
+        if (string.IsNullOrWhiteSpace(result.CustomerPhone) || string.IsNullOrWhiteSpace(result.ShippingAddress))
+        {
+            var reason = "Order draft is missing required global fields (CustomerPhone or ShippingAddress) despite IsOrderComplete=true.";
+            LogDecision(tenantId, conversationId, GuardrailOutcome.Block, reason);
+            return new GuardrailResult<OrderExtractionResult>
+            {
+                Outcome = GuardrailOutcome.Block,
+                Reason = reason,
+                Data = result
+            };
+        }
+
         // 4. Overall Confidence Threshold Check
         if (result.AiMeta != null && result.AiMeta.OverallConfidence < _options.MinConfidenceThreshold)
         {

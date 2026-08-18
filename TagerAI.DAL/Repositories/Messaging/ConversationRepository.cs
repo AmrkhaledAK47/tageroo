@@ -26,6 +26,7 @@ public class ConversationRepository : IConversationRepository
         return _context.Conversations
             .AsNoTracking()
             .Include(conversation => conversation.Customer)
+                .ThenInclude(customer => customer.Channels)
             .Include(conversation => conversation.Channel)
             .FirstOrDefaultAsync(conversation => conversation.TenantId == tenantId && conversation.Id == conversationId, cancellationToken);
     }
@@ -72,6 +73,7 @@ public class ConversationRepository : IConversationRepository
         var items = await query
             .Include(conversation => conversation.Channel)
             .Include(e => e.Customer)
+                .ThenInclude(customer => customer.Channels)
             .OrderByDescending(conversation => conversation.LastMessageAt)
             .ThenByDescending(conversation => conversation.Id)
             .Skip(skip)
@@ -193,6 +195,7 @@ public class ConversationRepository : IConversationRepository
 
         var items = await query
         .Include(c => c.Customer)
+            .ThenInclude(customer => customer.Channels)
         .Include(c => c.Channel)
         .Include(c => c.TagRelations)
             .ThenInclude(r => r.Tag)

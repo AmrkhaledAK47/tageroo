@@ -1985,6 +1985,11 @@ namespace TagerAI.DAL.Migrations
                         .HasColumnType("character varying(255)")
                         .HasColumnName("external_channel_id");
 
+                    b.Property<string>("ProfilePictureUrl")
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)")
+                        .HasColumnName("profile_picture_url");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid")
                         .HasColumnName("tenant_id");

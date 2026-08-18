@@ -1,5 +1,9 @@
+using Hangfire;
 using Microsoft.Extensions.Logging;
 using TagerAI.BLL.DTOs.Orders;
+using TagerAI.BLL.Jobs;
+using TagerAI.BLL.Jobs.AiInsightsJob;
+using TagerAI.BLL.Jobs.AiMemoryJob;
 using TagerAI.BLL.Services.Notifications;
 using TagerAI.Common.Constants;
 using TagerAI.Common.GeneralResult;
@@ -12,6 +16,7 @@ namespace TagerAI.BLL.Services.Orders;
 public class OrderStatusService : IOrderStatusService
 {
     private readonly IUnitOfWork _unitOfWork;
+    private readonly IBackgroundJobClient _backgroundJobClient;
     private readonly INotificationService _notificationService;
     private readonly ILogger<OrderStatusService> _logger;
 
@@ -37,13 +42,14 @@ public class OrderStatusService : IOrderStatusService
         OrderStates.Shipped.ToLowerInvariant(),
         OrderStates.Delivered.ToLowerInvariant()
     };
-
     public OrderStatusService(
-        IUnitOfWork unitOfWork,
+        IUnitOfWork unitOfWork, 
+        IBackgroundJobClient backgroundJobClient,
         INotificationService notificationService,
         ILogger<OrderStatusService> logger)
     {
         _unitOfWork = unitOfWork;
+        _backgroundJobClient = backgroundJobClient;
         _notificationService = notificationService;
         _logger = logger;
     }
@@ -183,6 +189,20 @@ public class OrderStatusService : IOrderStatusService
 
         // Single SaveChanges — order update, stock restoration, and history insert in one transaction
         await _unitOfWork.SaveChangesAsync();
+
+        // ⭐ AI-SYS-07: enqueue background AI tasks after order Received → Confirmed, and only then —
+        // enqueuing before SaveChangesAsync would risk scheduling work for a transition that never committed.
+        if (fromStatus == OrderStates.Received && toStatus == OrderStates.Confirmed)
+        {
+            _backgroundJobClient.Enqueue<IAiInsightsJob>(job =>
+            job.ProcessAsync(tenantId, order.CustomerId, order.ConversationId, CancellationToken.None));
+
+            if (order.ConversationId.HasValue)
+            {
+                _backgroundJobClient.Enqueue<IAiMemoryJob>(job =>
+                    job.ProcessAsync(tenantId, order.ConversationId.Value, CancellationToken.None));
+            }
+        }
 
         // Send notifications safely outside the database transaction
         if (ownerId.HasValue && lowStockEvents.Any())

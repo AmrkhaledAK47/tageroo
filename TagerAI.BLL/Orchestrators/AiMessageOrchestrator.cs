@@ -253,9 +253,11 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
         // 7. Push SignalR inbox notification AFTER commit succeeds (wrapped in try/catch)
         try
         {
-            var conv = await _unitOfWork.Conversations.GetByIdAsync(tenantId, conversationId, ct).ConfigureAwait(false);
-            var channel = conv != null ? await _unitOfWork.Channels.GetByIdAsync(tenantId, conv.ChannelId, ct).ConfigureAwait(false) : null;
+            //var conv = await _unitOfWork.Conversations.GetByIdAsync(tenantId, conversationId, ct).ConfigureAwait(false);
+            //var channel = conv != null ? await _unitOfWork.Channels.GetByIdAsync(tenantId, conv.ChannelId, ct).ConfigureAwait(false) : null;
 
+            var conv = await _unitOfWork.Conversations.GetDetailsAsync(tenantId, conversationId, ct).ConfigureAwait(false);
+            var channel = conv?.Channel;
             if (conv != null && channel != null)
             {
                 var unreadCounts = await _unitOfWork.Conversations

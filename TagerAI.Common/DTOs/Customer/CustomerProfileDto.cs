@@ -18,8 +18,20 @@ namespace TagerAI.Common.DTOs.Customer
         public DateTimeOffset? LastActiveAt { get; set; }
         public DateTimeOffset CreatedAt { get; set; }
         public string Status { get; set; } = string.Empty;
-        public List<string> Tags { get; set; } = new();
+        // AI-03: lets the frontend show "AI-suggested" badges on Name/Phone/Address individually.
+        // "manual" | "ai" | null (null = field was never set by anyone yet).
+        public string? NameSource { get; set; }
+        public string? PhoneSource { get; set; }
+        public string? AddressSource { get; set; }
+        public string? NotesSource { get; set; }
+        public string? NotesEn { get; set; }
+        public string? NotesAr { get; set; }
+        // public List<string> Tags { get; set; } = new();
+
         public List<CustomerOrderSummaryDto> RecentOrders { get; set; } = new();
         public List<CustomerChannelDto> Channels { get; set; } = new();
+
+        public List<CustomerAppliedTagDto> Tags { get; set; } = new();   
+        public List<CustomerInsightDto> Insights { get; set; } = new();
     }
 }

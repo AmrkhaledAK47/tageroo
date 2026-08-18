@@ -1,6 +1,8 @@
 using System.Text.Json;
+using Hangfire;
 using Microsoft.Extensions.Logging;
 using TagerAI.BLL.DTOs.Orders;
+using TagerAI.BLL.Jobs;
 using TagerAI.BLL.Services.Notifications;
 using TagerAI.Common.GeneralResult;
 using TagerAI.DAL.Data.Models;
@@ -13,15 +15,19 @@ namespace TagerAI.BLL.Services.Orders;
 public class OrderDraftService : IOrderDraftService
 {
     private readonly IUnitOfWork _unitOfWork;
+    private readonly IBackgroundJobClient _backgroundJobClient;
     private readonly INotificationService _notificationService;
     private readonly ILogger<OrderDraftService> _logger;
 
+ 
     public OrderDraftService(
         IUnitOfWork unitOfWork,
+        IBackgroundJobClient backgroundJobClient,
         INotificationService notificationService,
         ILogger<OrderDraftService> logger)
     {
         _unitOfWork = unitOfWork;
+        _backgroundJobClient = backgroundJobClient;
         _notificationService = notificationService;
         _logger = logger;
     }
@@ -331,6 +337,14 @@ public class OrderDraftService : IOrderDraftService
 
             await _unitOfWork.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
+
+            // AI-SYS-07/US-7/AI-03: orders created from an AI order-draft confirmation start life
+            // already Confirmed — they never pass through OrderStatusService.UpdateStatusAsync's
+            // Received→Confirmed transition, so the AI trigger has to be enqueued here too.
+            // Placed AFTER the commit above, so we never enqueue work for a transaction that
+            // might still roll back.
+            _backgroundJobClient.Enqueue<IAiInsightsJob>(job =>
+                job.ProcessAsync(tenantId, order.CustomerId, order.ConversationId, CancellationToken.None));
 
             // Send notifications safely outside the database transaction
             if (ownerId.HasValue)

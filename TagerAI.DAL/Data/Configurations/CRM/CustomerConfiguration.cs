@@ -30,5 +30,11 @@ public class CustomerConfiguration : IEntityTypeConfiguration<Customer>
         builder.HasOne(customer => customer.Tenant).WithMany(tenant => tenant.Customers).HasForeignKey(customer => customer.TenantId).OnDelete(DeleteBehavior.Cascade);
         builder.HasQueryFilter("SoftDelete", customer => customer.DeletedAt == null);
         builder.HasData(CustomerSeed.Data);
+        builder.Property(x => x.NameSource).HasColumnName("name_source").HasMaxLength(20);
+        builder.Property(x => x.PhoneSource).HasColumnName("phone_source").HasMaxLength(20);
+        builder.Property(x => x.AddressSource).HasColumnName("address_source").HasMaxLength(20);
+        builder.Property(x => x.NotesSource).HasColumnName("notes_source").HasMaxLength(20);
+        builder.Property(x => x.NotesEn).HasColumnName("notes_en").HasColumnType("text");
+        builder.Property(x => x.NotesAr).HasColumnName("notes_ar").HasColumnType("text");
     }
 }

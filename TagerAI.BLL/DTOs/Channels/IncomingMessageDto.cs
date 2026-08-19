@@ -10,6 +10,10 @@ public class IncomingMessageDto
 
     public string? SenderUsername { get; set; }
 
+    public string? SenderDisplayName { get; set; }
+
+    public string? SenderProfilePictureUrl { get; set; }
+
     public string? ThreadId { get; set; }
 
     public string ChannelMessageId { get; set; } = null!;

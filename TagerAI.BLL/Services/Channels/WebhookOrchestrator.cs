@@ -8,6 +8,7 @@ using TagerAI.BLL.Services.Channels.Interfaces;
 using TagerAI.BLL.Services.FeatureFlags;
 using TagerAI.Common.Constants;
 using TagerAI.Common.Tenancy;
+using TagerAI.DAL.Data.Models;
 using TagerAI.DAL.UnitOfWork;
 
 namespace TagerAI.BLL.Services.Channels;
@@ -23,8 +24,10 @@ public class WebhookOrchestrator : IWebhookOrchestrator
     private readonly ICurrentTenantAccessor _currentTenantAccessor;
     private readonly IAiMessageOrchestrator _aiMessageOrchestrator;
     private readonly IBackgroundJobClient _backgroundJobClient;
-    private readonly IFeatureFlagOrchestrator _featureFlagOrchestrator;
 
+    private readonly IInstagramGraphApiClient _instagramGraphApiClient;
+    private readonly IChannelTokenProtector _channelTokenProtector;
+    private readonly IFeatureFlagOrchestrator _featureFlagOrchestrator;
     public WebhookOrchestrator(
         IUnitOfWork unitOfWork,
         ICustomerResolver customerResolver,
@@ -35,6 +38,8 @@ public class WebhookOrchestrator : IWebhookOrchestrator
         IAiMessageOrchestrator aiMessageOrchestrator,
         ILogger<WebhookOrchestrator> logger,
         IBackgroundJobClient backgroundJobClient,
+        IInstagramGraphApiClient instagramGraphApiClient,
+        IChannelTokenProtector channelTokenProtector,
         IFeatureFlagOrchestrator featureFlagOrchestrator)
     {
         _unitOfWork = unitOfWork;
@@ -45,6 +50,8 @@ public class WebhookOrchestrator : IWebhookOrchestrator
         _currentTenantAccessor = currentTenantAccessor;
         _aiMessageOrchestrator = aiMessageOrchestrator;
         _backgroundJobClient = backgroundJobClient;
+        _instagramGraphApiClient = instagramGraphApiClient;
+        _channelTokenProtector = channelTokenProtector;
         _logger = logger;
         _featureFlagOrchestrator = featureFlagOrchestrator;
     }
@@ -63,6 +70,8 @@ public class WebhookOrchestrator : IWebhookOrchestrator
         {
             throw new ChannelNotFoundException(tenantId, dto.ChannelType, dto.ExternalAccountId);
         }
+
+        await EnrichFirstContactAsync(tenantId, channel, dto, cancellationToken);
 
         var customer = await _customerResolver.ResolveAsync(tenantId, dto);
         var conversation = await _conversationService.ResolveAsync(tenantId, channel.Id, customer, dto);
@@ -139,6 +148,47 @@ public class WebhookOrchestrator : IWebhookOrchestrator
         }
 
         return true;
+    }
+
+    private async Task EnrichFirstContactAsync(
+        Guid tenantId,
+        Channel channel,
+        IncomingMessageDto dto,
+        CancellationToken cancellationToken)
+    {
+        if (!string.Equals(dto.ChannelType, TagerAI.DAL.Data.Models.Messaging.Enums.ChannelTypes.Instagram, StringComparison.Ordinal) ||
+            await _unitOfWork.CustomerChannels.GetByExternalChannelIdAsync(
+                tenantId,
+                dto.ChannelType,
+                dto.SenderExternalId) is not null)
+        {
+            return;
+        }
+
+        try
+        {
+            var accessToken = _channelTokenProtector.Unprotect(channel.AccessToken);
+            var profile = await _instagramGraphApiClient.GetUserProfileAsync(
+                dto.SenderExternalId,
+                accessToken,
+                cancellationToken);
+
+            dto.SenderDisplayName = profile.Name;
+            dto.SenderUsername = profile.Username;
+            dto.SenderProfilePictureUrl = profile.ProfilePictureUrl;
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception exception)
+        {
+            _logger.LogWarning(
+                exception,
+                "Instagram profile lookup failed for first contact. TenantId: {TenantId}, SenderExternalId: {SenderExternalId}",
+                tenantId,
+                dto.SenderExternalId);
+        }
     }
 
 

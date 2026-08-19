@@ -107,7 +107,7 @@ namespace TagerAI.BLL.Services.Search
                     Subtitle = $"EGP {p.BasePrice}",
                     Badge = p.Status,
                     Type = "product",
-                    Route = $"/products/{p.Id}"
+                    Route = $"/products/{p.Id}/edit"
                 })
                 .ToListAsync();
 

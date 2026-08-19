@@ -6,6 +6,7 @@ public sealed class ConversationDetailsDto
     public Guid CustomerId { get; init; }
     public string? CustomerName { get; init; }
     public string? CustomerHandle { get; init; }
+    public string? CustomerProfilePictureUrl { get; init; }
     public DateTimeOffset? CustomerLastActiveAt { get; init; }
     public Guid ChannelId { get; init; }
     public string ChannelType { get; init; } = null!;

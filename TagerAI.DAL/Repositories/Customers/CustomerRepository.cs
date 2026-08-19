@@ -90,30 +90,29 @@ public class CustomerRepository : ICustomerRepository
                 .Any(r => r.Tag.Name.ToLower() == query.Tag.ToLower()
                        && r.Tag.DeletedAt == null));
         }
-        var now = DateTimeOffset.UtcNow;
-        var activeCutoff = now.AddDays(-35);
-        var riskCutoff = now.AddDays(-90);
 
         if (!string.IsNullOrWhiteSpace(query.Status))
         {
-            var status = query.Status.ToLower();
+            var now = DateTimeOffset.UtcNow;
+            var activeCutoff = now.AddDays(-30);
+            var riskCutoff = now.AddDays(-60);
 
-            q = status switch
+            q = query.Status.ToLower() switch
             {
-                "vip" => q.Where(c => c.TotalOrders >= 5),
-
+                "new" => q.Where(c => c.Orders.Count(o => o.CurrentState != "cancelled") == 0),
+                "loyal" => q.Where(c => c.Orders.Count(o => o.CurrentState != "cancelled") >= 5),
                 "active" => q.Where(c =>
-                    c.TotalOrders < 5 &&
+                    c.Orders.Count(o => o.CurrentState != "cancelled") < 5 &&
                     c.LastActiveAt != null &&
-                    c.LastActiveAt >= activeCutoff),
+                    c.LastActiveAt > activeCutoff),
 
                 "at_risk" => q.Where(c =>
-                    c.TotalOrders < 5 &&
+                    c.Orders.Count(o => o.CurrentState != "cancelled") < 5 &&
                     c.LastActiveAt != null &&
                     c.LastActiveAt <= riskCutoff),
 
                 "inactive" => q.Where(c =>
-                    c.TotalOrders < 5 &&
+                    c.Orders.Count(o => o.CurrentState != "cancelled") < 5 &&
                     (
                         c.LastActiveAt == null ||
                         (c.LastActiveAt < activeCutoff &&
@@ -123,6 +122,7 @@ public class CustomerRepository : ICustomerRepository
                 _ => q
             };
         }
+
         // Sort — LifetimeValue does not exist on Customer model
         // so we sort by Orders sum for lifetime_value
         // and derive active status from LastActiveAt for status sort
@@ -132,8 +132,8 @@ public class CustomerRepository : ICustomerRepository
                 ? q.OrderBy(c => c.Name)
                 : q.OrderByDescending(c => c.Name),
             "total_orders" => query.SortDir == "asc"
-                ? q.OrderBy(c => c.TotalOrders)
-                : q.OrderByDescending(c => c.TotalOrders),
+                ? q.OrderBy(c => c.Orders.Count(o => o.CurrentState != "cancelled"))
+                : q.OrderByDescending(c => c.Orders.Count(o => o.CurrentState != "cancelled")),
             "lifetime_value" => query.SortDir == "asc"
                 ? q.OrderBy(c => c.Orders
                     .Where(o => o.CurrentState != "cancelled")
@@ -175,7 +175,7 @@ public class CustomerRepository : ICustomerRepository
                 Phone = c.Phone,
                 Email = c.Email,
                 City = c.City,
-                TotalOrders = c.TotalOrders,
+                TotalOrders = c.Orders.Count(o => o.CurrentState != "cancelled"),
                 LifetimeValue = lifetimeValue,
                 LastActiveAt = c.LastActiveAt,
                 Status = status,

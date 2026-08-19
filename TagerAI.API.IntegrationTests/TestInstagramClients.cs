@@ -22,6 +22,11 @@ internal sealed class TestInstagramGraphApiClient : IInstagramGraphApiClient
         string accessToken,
         CancellationToken cancellationToken = default) => Task.FromResult(Account);
 
+    public Task<InstagramUserProfile> GetUserProfileAsync(string instagramScopedUserId, string accessToken, CancellationToken cancellationToken = default)
+    {
+        throw new NotImplementedException();
+    }
+
     public Task SubscribeToWebhooksAsync(
         string accountId,
         string accessToken,

@@ -27,6 +27,7 @@ public class ProductRepository : IProductRepository
             .Include(product => product.Category)
             .Include(product => product.Variants)
                 .ThenInclude(variant => variant.SizeStocks)
+            .AsSplitQuery()
             .FirstOrDefaultAsync(product => product.TenantId == tenantId && product.Id == id);
     }
 

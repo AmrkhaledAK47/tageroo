@@ -77,7 +77,7 @@ namespace TagerAI.BLL.Services.Customers
                 Address = customer.Address,
                 City = customer.City,
                 Notes = customer.Notes,
-                TotalOrders = customer.TotalOrders,
+                TotalOrders = customer.Orders.Count(o => o.CurrentState != "cancelled"),
                 LifetimeValue = lifetimeValue,
                 LastActiveAt = customer.LastActiveAt,
                 CreatedAt = customer.CreatedAt,
@@ -85,6 +85,9 @@ namespace TagerAI.BLL.Services.Customers
                 NameSource = customer.NameSource,
                 PhoneSource = customer.PhoneSource,
                 AddressSource = customer.AddressSource,
+                NotesSource = customer.NotesSource,
+                NotesEn = customer.NotesEn,
+                NotesAr = customer.NotesAr,
                 Tags = customer.TagRelations
                 .Where(r => r.Tag.DeletedAt == null)
                 .Select(r => new CustomerAppliedTagDto  
@@ -111,6 +114,7 @@ namespace TagerAI.BLL.Services.Customers
                     {
                         ChannelType = ch.ChannelType,
                         Username = ch.Username,
+                        ProfilePictureUrl = ch.ProfilePictureUrl,
                         ExternalChannelId = ch.ExternalChannelId
                     })
                     .ToList()
@@ -120,7 +124,7 @@ namespace TagerAI.BLL.Services.Customers
         }
 
         public async Task<GeneralResult<bool>> UpdateNotesAsync(
-            Guid tenantId, Guid customerId, UpdateCustomerNotesDto dto)
+    Guid tenantId, Guid customerId, UpdateCustomerNotesDto dto)
         {
             var customer = await _customerRepository.GetByIdAsync(tenantId, customerId);
             if (customer == null)
@@ -128,6 +132,7 @@ namespace TagerAI.BLL.Services.Customers
                     Errors.NotFound("Customer not found", "CustomerNotFound"));
 
             customer.Notes = dto.Notes;
+            customer.NotesSource = CustomerFieldSources.Manual; 
             customer.UpdatedAt = DateTimeOffset.UtcNow;
             await _context.SaveChangesAsync();
 

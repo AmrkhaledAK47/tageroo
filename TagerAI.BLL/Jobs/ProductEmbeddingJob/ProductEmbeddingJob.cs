@@ -12,19 +12,23 @@ public class ProductEmbeddingJob : IProductEmbeddingJob
     private readonly IEmbeddingService _embeddingService;
     private readonly IUnitOfWork _unitOfWork;
     private readonly ILogger<ProductEmbeddingJob> _logger;
+    private readonly TagerAI.Common.Tenancy.ICurrentTenantAccessor _tenantAccessor;
 
     public ProductEmbeddingJob(
         IEmbeddingService embeddingService,
         IUnitOfWork unitOfWork,
-        ILogger<ProductEmbeddingJob> logger)
+        ILogger<ProductEmbeddingJob> logger,
+        TagerAI.Common.Tenancy.ICurrentTenantAccessor tenantAccessor)
     {
         _embeddingService = embeddingService;
         _unitOfWork = unitOfWork;
         _logger = logger;
+        _tenantAccessor = tenantAccessor;
     }
 
     public async Task SyncProductEmbeddingsAsync(Guid tenantId, Guid productId, CancellationToken ct = default)
     {
+        using var _ = _tenantAccessor.UseTenant(tenantId);
         _logger.LogInformation("ProductEmbeddingJob: Starting embedding sync for Product {ProductId}, Tenant {TenantId}", productId, tenantId);
 
         try
@@ -57,6 +61,7 @@ public class ProductEmbeddingJob : IProductEmbeddingJob
 
     public async Task SyncVariantEmbeddingAsync(Guid tenantId, Guid productVariantId, CancellationToken ct = default)
     {
+        using var _ = _tenantAccessor.UseTenant(tenantId);
         _logger.LogInformation("ProductEmbeddingJob: Starting embedding sync for Variant {ProductVariantId}, Tenant {TenantId}", productVariantId, tenantId);
 
         try

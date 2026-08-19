@@ -12,6 +12,7 @@ namespace TagerAI.BLL.Services.Email
 
         Task SendEmailConfirmationAsync(string toEmail, string userName, string confirmationToken, string userId);
         Task SendDashboardAlertAsync(string toEmail, string subject, string htmlBody);
+        Task SendEmailForTrackingOrdernAsync(string toEmail, Guid trackorderId);
 
     }
 }

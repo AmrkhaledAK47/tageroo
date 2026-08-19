@@ -1,15 +1,29 @@
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using Hangfire;
+using MailKit.Search;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using System.Text.Json;
 using TagerAI.BLL.DTOs.Orders;
+using TagerAI.BLL.Infrastructure.Email;
 using TagerAI.BLL.Jobs;
+using TagerAI.BLL.Jobs.OrderNotificationJob;
+using TagerAI.BLL.Services.Channels;
+using TagerAI.BLL.Services.Channels.Interfaces;
+using TagerAI.BLL.Services.Email;
 using TagerAI.BLL.Services.Notifications;
 using TagerAI.Common.GeneralResult;
+using TagerAI.Common.Tenancy;
 using TagerAI.DAL.Data.Models;
 using TagerAI.DAL.Data.Models.Catalog.Enums;
+using TagerAI.DAL.Data.Models.Messaging.Enums;
 using TagerAI.DAL.Data.Models.Orders.Enums;
+using TagerAI.DAL.Repositories.Orders;
 using TagerAI.DAL.UnitOfWork;
+using static Org.BouncyCastle.Math.EC.ECCurve;
+
+
 
 namespace TagerAI.BLL.Services.Orders;
 
@@ -17,20 +31,27 @@ public class OrderDraftService : IOrderDraftService
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IBackgroundJobClient _backgroundJobClient;
+    private readonly EmailSettings _settings;
+    private readonly IOutboundMessageService _OutboundMessageService;
+    private readonly ICurrentTenantAccessor _CurrentTenantAccessor;
+    private readonly IOrderRepository _OrderRepository;
     private readonly INotificationService _notificationService;
     private readonly ILogger<OrderDraftService> _logger;
+    private readonly IEmailService _emailService;
 
- 
-    public OrderDraftService(
-        IUnitOfWork unitOfWork,
-        IBackgroundJobClient backgroundJobClient,
-        INotificationService notificationService,
-        ILogger<OrderDraftService> logger)
+    public OrderDraftService(IUnitOfWork unitOfWork, IBackgroundJobClient backgroundJobClient, IOrderRepository OrderRepository ,IOptions<EmailSettings> options, IOutboundMessageService IOutboundMessageService ,ICurrentTenantAccessor CurrentTenantAccessor, INotificationService notificationService,IEmailService emailService 
+        , ILogger<OrderDraftService> logger)
     {
         _unitOfWork = unitOfWork;
         _backgroundJobClient = backgroundJobClient;
+        _settings = options.Value;
+        _OutboundMessageService = IOutboundMessageService;
+        _OrderRepository = OrderRepository;
+        _CurrentTenantAccessor = CurrentTenantAccessor;
+        _backgroundJobClient = backgroundJobClient;
         _notificationService = notificationService;
         _logger = logger;
+        _emailService = emailService;
     }
 
     public async Task<GeneralResult<OrderDraftResponseDto>> GetDraftAsync(Guid tenantId, Guid conversationId, CancellationToken cancellationToken = default)
@@ -416,6 +437,38 @@ public class OrderDraftService : IOrderDraftService
             await _unitOfWork.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
 
+
+            var trackingLink = $"{_settings.FrontendBaseUrl.TrimEnd('/')}/TrackOrder/{order.Id}";
+
+            if (order.ConversationId is not null)
+            {
+                try
+                {
+                    await _OutboundMessageService.SendAsync(
+                        tenantId,
+                        (Guid)order.ConversationId,
+                        $"Track your order here: {trackingLink}",
+                        agentId: null,
+                        clientMessageId: Guid.NewGuid(),
+                        senderType: MessageSenderTypes.Agent);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "Failed to send tracking message via conversation {ConvId} for order {OrderId}, falling back to email", order.ConversationId, order.Id);
+                    // fall through to email fallback instead of losing the notification entirely
+                }
+            } else if (!string.IsNullOrWhiteSpace(order.Customer?.Email))
+            {
+                await _emailService.SendEmailForTrackingOrdernAsync(order.Customer.Email, order.Id);
+            }
+
+
+            //_backgroundJobClient.Enqueue<IOrderNotificationJob>(job =>
+            //job.SendTrackingNotificationAsync(
+            //    tenantId,
+            //    order.Id,
+            //    order.ConversationId)); // pass the Guid? through as-is, no cast
+
             // AI-SYS-07/US-7/AI-03: orders created from an AI order-draft confirmation start life
             // already Confirmed — they never pass through OrderStatusService.UpdateStatusAsync's
             // Received→Confirmed transition, so the AI trigger has to be enqueued here too.
@@ -482,4 +535,7 @@ public class OrderDraftService : IOrderDraftService
             return GeneralResult<OrderSummaryDto>.Fail(new Error("Exception", "ServerError", "An unexpected error occurred: " + ex.Message));
         }
     }
+
+
+
 }

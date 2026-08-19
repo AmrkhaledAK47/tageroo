@@ -7,7 +7,7 @@ using TagerAI.DAL.Data.Models;
 using TagerAI.DAL.Data.Models.CRM;
 using TagerAI.DAL.Data.Models.Invitation;
 using TagerAI.DAL.Data.Models.Messaging;
-
+using TagerAI.DAL.Data.Models.Orders;
 namespace TagerAI.DAL.Data.Context;
 
 public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid>, Guid>
@@ -89,6 +89,9 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
     public DbSet<Invitation> Invitations => Set<Invitation>();
 
     public DbSet<OrderDraft> OrderDrafts => Set<OrderDraft>();
+
+    public DbSet<OrderTracking> OrderTrackings => Set<OrderTracking>();
+
     public DbSet<ConversationSummary> ConversationSummaries => Set<ConversationSummary>();
     public DbSet<CustomerInsight> CustomerInsights => Set<CustomerInsight>();
     protected override void OnModelCreating(ModelBuilder modelBuilder)

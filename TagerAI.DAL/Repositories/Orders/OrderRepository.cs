@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using TagerAI.DAL.Data.Context;
 using TagerAI.DAL.Data.Models;
+using TagerAI.DAL.Data.Models.Orders;
+using TagerAI.DAL.Data.Models.Orders.Enums;
 
 namespace TagerAI.DAL.Repositories.Orders;
 
@@ -167,5 +169,35 @@ public class OrderRepository : IOrderRepository
     public async Task SaveChangesAsync(CancellationToken cancellationToken = default)
     {
         await _context.SaveChangesAsync(cancellationToken);
+    }
+    public async Task AddAsync(OrderTracking track)
+    {
+        await _context.OrderTrackings.AddAsync(track);
+    }
+    public async Task<OrderTracking?> GetByOrderTrackIdAsync(Guid orderId)
+    {
+        return await _context.Set<OrderTracking>()
+            .FirstOrDefaultAsync(t => t.OrderId == orderId);
+    }
+
+    public async Task<Order?> GetByOrderIdAsync(Guid orderId)
+    {
+        return await _context.Orders
+                        .IgnoreQueryFilters()
+                        .Include(o => o.StatusHistory)
+                        .ThenInclude(h => h.ChangedByUser)
+                        .FirstOrDefaultAsync(t => t.Id == orderId);
+
+    }
+    public async Task<bool> UpdateOrderTrackingStatusAsync(Guid orderId, StatusOptions newStatus)
+    {
+        var tracking = await GetByOrderTrackIdAsync(orderId);
+        if (tracking is null)
+            return false;
+
+        tracking.status = newStatus;
+        tracking.UpdatedAt = DateTimeOffset.UtcNow;
+
+        return true;
     }
 }

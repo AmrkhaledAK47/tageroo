@@ -9,6 +9,7 @@ using TagerAI.BLL.Jobs.AIMemorySweepJob;
 using TagerAI.BLL.Jobs.AiMessageProcessingJob;
 
 using TagerAI.BLL.Jobs.ProductEmbeddingJob;
+using TagerAI.BLL.Jobs.OrderNotificationJob;
 using TagerAI.BLL.Jobs.UndoWindowJob;
 using TagerAI.BLL.Orchestrators;
 using TagerAI.BLL.Services;
@@ -114,6 +115,7 @@ public static class ServiceExtension
         services.AddScoped<IUndoWindowJob, UndoWindowJob>();
         services.AddScoped<IHangfireHealthMonitorJob, HangfireHealthMonitorJob>();
         services.AddScoped<IProductEmbeddingJob, ProductEmbeddingJob>();
+        services.AddScoped<IOrderNotificationJob, OrderNotificationJob>();
 
         // AI orchestrators — implementations are stubs until each story lands.
         // AI-SYS-01/02/03: live path (classify → draft → guardrail → persist/send)

@@ -34,3 +34,11 @@ public class OrderItemDto
     public int Quantity { get; set; }
     public decimal Subtotal { get; set; }
 }
+
+public class OrderDetailsDto2
+{
+    public List<OrderStatusHistoryDto> StatusHistory { get; set; } = new();
+    public DateTimeOffset CreatedAt { get; set; }
+    public string CurrentState { get; set; } = null!;
+
+}

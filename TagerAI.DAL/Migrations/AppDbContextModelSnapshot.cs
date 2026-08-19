@@ -4276,6 +4276,46 @@ namespace TagerAI.DAL.Migrations
                         });
                 });
 
+            modelBuilder.Entity("TagerAI.DAL.Data.Models.Orders.OrderTracking", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("order_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<int>("status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id")
+                        .HasName("pk_order_trackings");
+
+                    b.HasIndex("OrderId")
+                        .HasDatabaseName("ix_order_trackings_order_id");
+
+                    b.ToTable("order_trackings", (string)null);
+                });
+
             modelBuilder.Entity("TagerAI.DAL.Data.Models.Product", b =>
                 {
                     b.Property<Guid>("Id")
@@ -6339,6 +6379,18 @@ namespace TagerAI.DAL.Migrations
                     b.Navigation("Order");
 
                     b.Navigation("Tenant");
+                });
+
+            modelBuilder.Entity("TagerAI.DAL.Data.Models.Orders.OrderTracking", b =>
+                {
+                    b.HasOne("TagerAI.DAL.Data.Models.Order", "Order")
+                        .WithMany()
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_order_trackings_orders_order_id");
+
+                    b.Navigation("Order");
                 });
 
             modelBuilder.Entity("TagerAI.DAL.Data.Models.Product", b =>

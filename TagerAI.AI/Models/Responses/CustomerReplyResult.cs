@@ -11,6 +11,9 @@ public class CustomerReplyResult
     [JsonPropertyName("claimedProductId")]
     public Guid? ClaimedProductId { get; set; }
 
+    [JsonPropertyName("claimedProductVariantId")]
+    public Guid? ClaimedProductVariantId { get; set; }
+
     [JsonPropertyName("claimedPrice")]
     public decimal? ClaimedPrice { get; set; }
 

@@ -39,6 +39,9 @@ public static class AiServiceCollectionExtensions
         services.AddOptions<AiToolsOptions>()
             .Bind(configuration.GetSection(AiToolsOptions.SectionName));
 
+        services.AddOptions<DevToolsOptions>()
+            .Bind(configuration.GetSection(DevToolsOptions.SectionName));
+
         services.AddOptions<GuardrailOptions>()
             .Bind(configuration.GetSection(GuardrailOptions.SectionName));
 
@@ -82,6 +85,8 @@ public static class AiServiceCollectionExtensions
                 serviceProvider.GetRequiredService<AzureOpenAiProviderFactory>().CreateClient(agentKey));
         }
 
+        services.AddSingleton<IEmbeddingGenerator<string, Embedding<float>>>(sp =>
+            sp.GetRequiredService<AzureOpenAiProviderFactory>().CreateEmbeddingGenerator());
 
         // ── Live Agents Registrations ──────────────────────────────────────────
         // AI-SYS-01: OrchestratorAgent
@@ -155,6 +160,11 @@ public static class AiServiceCollectionExtensions
         });
 
         // AI-SYS-04: IEmbeddingService, PgVectorEmbeddingService
+        services.AddScoped<TagerAI.AI.Embeddings.IEmbeddingService, TagerAI.AI.Embeddings.PgVectorEmbeddingService>();
+
+        // AI-SYS-02 Persistence extra: Shared OrderDraft persistence helper
+        services.AddScoped<TagerAI.AI.Services.IOrderDraftPersistenceService, TagerAI.AI.Services.OrderDraftPersistenceService>();
+
         // AI-SYS-07: MerchantTasksAgent, GetCustomerHistoryTool
         // AI-SYS-08: MemoryAgent, GetConversationMessagesTool
         // ─────────────────────────────────────────────────────────────────────

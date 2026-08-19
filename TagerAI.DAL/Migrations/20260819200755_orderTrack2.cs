@@ -6,15 +6,11 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace TagerAI.DAL.Migrations
 {
     /// <inheritdoc />
-    public partial class OrderTrack2 : Migration
+    public partial class orderTrack2 : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropColumn(
-                name: "is_active",
-                table: "product_embeddings");
-
             migrationBuilder.CreateTable(
                 name: "order_trackings",
                 columns: table => new
@@ -49,13 +45,6 @@ namespace TagerAI.DAL.Migrations
         {
             migrationBuilder.DropTable(
                 name: "order_trackings");
-
-            migrationBuilder.AddColumn<bool>(
-                name: "is_active",
-                table: "product_embeddings",
-                type: "boolean",
-                nullable: false,
-                defaultValue: false);
         }
     }
 }

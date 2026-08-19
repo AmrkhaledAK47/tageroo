@@ -6,16 +6,20 @@ using TagerAI.Common.GeneralResult;
 using TagerAI.DAL.Data.Models;
 using TagerAI.DAL.Data.Models.Catalog.Enums;
 using TagerAI.DAL.UnitOfWork;
+using Hangfire;
+using TagerAI.BLL.Jobs.ProductEmbeddingJob;
 
 namespace TagerAI.BLL.Services.Catalog;
 
 public class ProductCatalogOrchestrator : IProductCatalogOrchestrator
 {
     private readonly IUnitOfWork _unitOfWork;
+    private readonly IBackgroundJobClient _backgroundJobClient;
 
-    public ProductCatalogOrchestrator(IUnitOfWork unitOfWork)
+    public ProductCatalogOrchestrator(IUnitOfWork unitOfWork, IBackgroundJobClient backgroundJobClient)
     {
         _unitOfWork = unitOfWork;
+        _backgroundJobClient = backgroundJobClient;
     }
 
     public async Task<GeneralResult<CategoryResponse>> CreateCategoryAsync(Guid tenantId, CreateCategoryRequest request)
@@ -87,6 +91,8 @@ public class ProductCatalogOrchestrator : IProductCatalogOrchestrator
         await _unitOfWork.Products.AddAsync(product);
         await _unitOfWork.SaveChangesAsync();
 
+        _backgroundJobClient.Enqueue<IProductEmbeddingJob>(job => job.SyncProductEmbeddingsAsync(tenantId, product.Id, CancellationToken.None));
+
         return GeneralResult<ProductDetailResponse>.Ok(MapProductDetail(product));
     }
 
@@ -122,6 +128,8 @@ public class ProductCatalogOrchestrator : IProductCatalogOrchestrator
         product.Status = request.Status;
 
         await _unitOfWork.SaveChangesAsync();
+
+        _backgroundJobClient.Enqueue<IProductEmbeddingJob>(job => job.SyncProductEmbeddingsAsync(tenantId, id, CancellationToken.None));
 
         var savedProduct = await GetProductWithVariantsOrThrowAsync(tenantId, id);
         return GeneralResult<ProductDetailResponse>.Ok(MapProductDetail(savedProduct));
@@ -202,6 +210,8 @@ public class ProductCatalogOrchestrator : IProductCatalogOrchestrator
 
         await _unitOfWork.SaveChangesAsync();
 
+        _backgroundJobClient.Enqueue<IProductEmbeddingJob>(job => job.SyncVariantEmbeddingAsync(tenantId, variant.Id, CancellationToken.None));
+
         return GeneralResult<VariantResponse>.Ok(MapVariant(variant));
     }
 
@@ -218,6 +228,8 @@ public class ProductCatalogOrchestrator : IProductCatalogOrchestrator
 
         await _unitOfWork.SaveChangesAsync();
 
+        _backgroundJobClient.Enqueue<IProductEmbeddingJob>(job => job.SyncVariantEmbeddingAsync(tenantId, variant.Id, CancellationToken.None));
+
         return GeneralResult<VariantResponse>.Ok(MapVariant(variant));
     }
 
@@ -227,6 +239,8 @@ public class ProductCatalogOrchestrator : IProductCatalogOrchestrator
         variant.Status = request.Status;
 
         await _unitOfWork.SaveChangesAsync();
+
+        _backgroundJobClient.Enqueue<IProductEmbeddingJob>(job => job.SyncVariantEmbeddingAsync(tenantId, variant.Id, CancellationToken.None));
 
         return GeneralResult<VariantResponse>.Ok(MapVariant(variant));
     }

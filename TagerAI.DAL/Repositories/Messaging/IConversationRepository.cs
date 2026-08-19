@@ -63,6 +63,13 @@ public interface IConversationRepository
     /// Updates the last message preview and timestamp for a conversation in the current unit of work.
     /// </summary>
     Task UpdateLastMessageAsync(Guid tenantId, Guid conversationId, string preview, DateTime timestamp, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Loads a conversation with Customer, Channel, and TagRelations→Tag eager-loaded.
+    /// Used by the post-send SignalR push, which needs all three navigations for InboxMapper.ToSummary.
+    /// </summary>
+    Task<Conversation?> GetForSignalRPushAsync(Guid tenantId, Guid conversationId, CancellationToken cancellationToken = default);
+
     Task<(List<Conversation> Items, int TotalCount)> GetInboxAsync(
         Guid tenantId, Guid? channelId, List<Guid>? tagIds, int pageNumber, int pageSize, CancellationToken cancellationToken);
 

@@ -84,6 +84,18 @@ public class GuardrailService : IGuardrailService
             }
         }
 
+        if (string.IsNullOrWhiteSpace(result.CustomerPhone) || string.IsNullOrWhiteSpace(result.ShippingAddress))
+        {
+            var reason = "Order draft is missing required global fields (CustomerPhone or ShippingAddress) despite IsOrderComplete=true.";
+            LogDecision(tenantId, conversationId, GuardrailOutcome.Block, reason);
+            return new GuardrailResult<OrderExtractionResult>
+            {
+                Outcome = GuardrailOutcome.Block,
+                Reason = reason,
+                Data = result
+            };
+        }
+
         // 4. Overall Confidence Threshold Check
         if (result.AiMeta != null && result.AiMeta.OverallConfidence < _options.MinConfidenceThreshold)
         {
@@ -105,6 +117,7 @@ public class GuardrailService : IGuardrailService
                 item.ProductId!.Value,
                 item.ProductVariantId!.Value,
                 item.SizeStockId!.Value,
+                item.Quantity,
                 cancellationToken).ConfigureAwait(false);
 
             if (!catalogCheck.IsValid)
@@ -150,8 +163,60 @@ public class GuardrailService : IGuardrailService
             };
         }
 
-        // 2. Catalog Claim Verification (if a specific product was claimed)
-        if (result.ClaimedProductId.HasValue)
+        // 2. Confidence Threshold Check
+        if (result.Confidence < _options.MinConfidenceThreshold)
+        {
+            var reason = $"Customer reply confidence ({result.Confidence}) is below minimum threshold ({_options.MinConfidenceThreshold}).";
+            LogDecision(tenantId, conversationId, GuardrailOutcome.Block, reason);
+            return new GuardrailResult<CustomerReplyResult>
+            {
+                Outcome = GuardrailOutcome.Block,
+                Reason = reason,
+                Data = result
+            };
+        }
+
+        // 3. Catalog Claim Verification (if a specific product was claimed)
+        if (result.ClaimedProductVariantId.HasValue && result.ClaimedProductId.HasValue)
+        {
+            var product = await _unitOfWork.Products
+                .GetByIdWithVariantsAsync(tenantId, result.ClaimedProductId.Value)
+                .ConfigureAwait(false);
+
+            if (product is null)
+            {
+                var reason = $"Claimed product ID {result.ClaimedProductId.Value} does not exist or is inactive.";
+                LogDecision(tenantId, conversationId, GuardrailOutcome.Block, reason);
+                return new GuardrailResult<CustomerReplyResult> { Outcome = GuardrailOutcome.Block, Reason = reason, Data = result };
+            }
+
+            var variant = product.Variants.FirstOrDefault(v => v.Id == result.ClaimedProductVariantId.Value);
+            if (variant is null)
+            {
+                var reason = $"Claimed variant ID {result.ClaimedProductVariantId.Value} not found under Product {result.ClaimedProductId.Value}.";
+                LogDecision(tenantId, conversationId, GuardrailOutcome.Block, reason);
+                return new GuardrailResult<CustomerReplyResult> { Outcome = GuardrailOutcome.Block, Reason = reason, Data = result };
+            }
+
+            if (result.ClaimedPrice.HasValue && variant.Price != result.ClaimedPrice.Value)
+            {
+                var reason = $"Claimed price {result.ClaimedPrice.Value} does not match variant actual price {variant.Price}.";
+                LogDecision(tenantId, conversationId, GuardrailOutcome.Block, reason);
+                return new GuardrailResult<CustomerReplyResult> { Outcome = GuardrailOutcome.Block, Reason = reason, Data = result };
+            }
+
+            if (result.ClaimedInStock.HasValue)
+            {
+                bool actualInStock = variant.SizeStocks.Any(s => s.StockQuantity > 0);
+                if (result.ClaimedInStock.Value != actualInStock)
+                {
+                    var reason = $"Claimed in-stock status ({result.ClaimedInStock.Value}) does not match actual stock status ({actualInStock}).";
+                    LogDecision(tenantId, conversationId, GuardrailOutcome.Block, reason);
+                    return new GuardrailResult<CustomerReplyResult> { Outcome = GuardrailOutcome.Block, Reason = reason, Data = result };
+                }
+            }
+        }
+        else if (result.ClaimedProductId.HasValue)
         {
             var product = await _unitOfWork.Products
                 .GetByIdWithVariantsAsync(tenantId, result.ClaimedProductId.Value)
@@ -204,6 +269,7 @@ public class GuardrailService : IGuardrailService
         Guid productId,
         Guid variantId,
         Guid sizeStockId,
+        int quantity,
         CancellationToken cancellationToken)
     {
         var product = await _unitOfWork.Products
@@ -227,9 +293,9 @@ public class GuardrailService : IGuardrailService
             return (false, $"Catalog verification failed: SizeStock {sizeStockId} not found under ProductVariant {variantId}.");
         }
 
-        if (stock.StockQuantity <= 0)
+        if (stock.StockQuantity < quantity)
         {
-            return (false, $"Catalog verification failed: SizeStock {sizeStockId} has insufficient stock quantity ({stock.StockQuantity}).");
+            return (false, $"Catalog verification failed: SizeStock {sizeStockId} has insufficient stock quantity ({stock.StockQuantity} available, requested {quantity}).");
         }
 
         return (true, string.Empty);

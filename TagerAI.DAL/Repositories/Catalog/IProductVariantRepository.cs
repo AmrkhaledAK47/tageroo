@@ -11,6 +11,12 @@ public interface IProductVariantRepository
     Task<ProductVariant?> GetByIdAsync(Guid tenantId, Guid id);
 
     /// <summary>
+    /// Gets a single variant with its parent product and category loaded.
+    /// Read-only (AsNoTracking) for embedding generation.
+    /// </summary>
+    Task<ProductVariant?> GetByIdWithProductAndCategoryAsync(Guid tenantId, Guid id, CancellationToken ct = default);
+
+    /// <summary>
     /// Gets all variants for a product within the tenant.
     /// Read-only: query is not tracked.
     /// </summary>
@@ -41,4 +47,15 @@ public interface IProductVariantRepository
     /// Does not call SaveChangesAsync.
     /// </summary>
     Task SoftDeleteAllForProductAsync(Guid tenantId, Guid productId);
+
+    /// <summary>
+    /// Loads the full product graph (parent Product, Category, and SizeStocks) for multiple ProductVariant IDs in a single query.
+    /// </summary>
+    Task<List<ProductVariant>> GetVariantsWithProductGraphAsync(Guid tenantId, List<Guid> variantIds, CancellationToken ct = default);
+
+    /// <summary>
+    /// Gets all variants (including inactive/draft) for products within the tenant.
+    /// Excludes soft-deleted variants automatically via EF Core query filters.
+    /// </summary>
+    Task<List<ProductVariant>> GetAllVariantsWithProductGraphAsync(Guid tenantId, CancellationToken ct = default);
 }

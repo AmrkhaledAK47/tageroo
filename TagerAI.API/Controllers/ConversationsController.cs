@@ -180,7 +180,7 @@ public class ConversationsController : ControllerBase
         var tenantId = User.GetTenantId();
         var userId = User.GetUserId();
         if (!tenantId.HasValue || userId == Guid.Empty) return Unauthorized();
-        var result = await _orderDraftService.ConfirmDraftAsync(tenantId.Value, conversationId, userId, cancellationToken);
+        var result = await _orderDraftService.ConfirmDraftAsync(tenantId.Value, conversationId, userId, false,cancellationToken);
         return result.Success ? Ok(result) : BadRequest(result);
     }
 

@@ -32,6 +32,7 @@ public class UnitOfWork : IUnitOfWork
         Channels = new ChannelRepository(context);
         ChannelActionDeliveries = new ChannelActionDeliveryRepository(context);
         Conversations = new ConversationRepository(context);
+        ConversationTags = new ConversationTagRepository(context);
         Messages = new MessageRepository(context);
         Customers = new CustomerRepository(context);
         CustomerChannels = new CustomerChannelRepository(context);
@@ -46,8 +47,7 @@ public class UnitOfWork : IUnitOfWork
         ConversationSummaries = new ConversationSummaryRepository(context);
         CustomerInsights = new CustomerInsightRepository(context);
         CustomerTagRelations = new CustomerTagRelationRepository(context);
-
-
+        ProductEmbeddings = new ProductEmbeddingRepository(context);
     }
     public ICustomerTagRelationRepository CustomerTagRelations { get; }
     public IConversationSummaryRepository ConversationSummaries { get; }
@@ -66,6 +66,8 @@ public class UnitOfWork : IUnitOfWork
     public IChannelActionDeliveryRepository ChannelActionDeliveries { get; }
 
     public IConversationRepository Conversations { get; }
+
+    public IConversationTagRepository ConversationTags { get; }
 
     public IMessageRepository Messages { get; }
 
@@ -88,6 +90,8 @@ public class UnitOfWork : IUnitOfWork
     public IProductVariantRepository ProductVariants { get; }
 
     public IProductVariantSizeStockRepository ProductVariantSizeStocks { get; }
+
+    public IProductEmbeddingRepository ProductEmbeddings { get; }
 
     public async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {

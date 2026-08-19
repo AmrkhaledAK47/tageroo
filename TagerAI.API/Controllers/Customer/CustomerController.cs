@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TagerAI.BLL.Extensions;
 using TagerAI.BLL.Services.Customers;
@@ -135,7 +135,11 @@ namespace TagerAI.API.Controllers.Customer
 
             var result = await _customerService.UpdateProfileAsync(tenantId.Value, id, dto);
             if (!result.Success)
+            {
+                if (result.Errors.Any(e => e.Code == "DuplicatePhone"))
+                    return Conflict(result);
                 return NotFound(result);
+            }
 
             return Ok(result);
         }

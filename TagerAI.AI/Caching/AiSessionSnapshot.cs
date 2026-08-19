@@ -38,7 +38,9 @@ public sealed record CustomerContextSummary(
     string? CustomerName,
     int TotalOrders,
     string CustomerTier,
-    string? RecentOrdersSummary)
+    string? RecentOrdersSummary,
+    string? Phone,
+    string? ShippingAddress)
 {
     /// <summary>Formats the summary into a concise system-prompt paragraph.</summary>
     public string ToContextString()
@@ -48,6 +50,12 @@ public sealed record CustomerContextSummary(
 
         if (!string.IsNullOrWhiteSpace(CustomerName))
             sb.Append($"Name = {CustomerName}. ");
+            
+        if (!string.IsNullOrWhiteSpace(Phone))
+            sb.Append($"Phone on file = {Phone}. ");
+            
+        if (!string.IsNullOrWhiteSpace(ShippingAddress))
+            sb.Append($"Address on file = {ShippingAddress}. ");
 
         sb.Append($"Tier = {CustomerTier}. Total confirmed orders = {TotalOrders}. ");
 

@@ -19,8 +19,8 @@ public sealed class GuardrailOptions
     };
 
     /// <summary>
-    /// Minimum confidence threshold required to pass the complete order extraction gate.
-    /// Default is 0.8.
+    /// Minimum confidence threshold required to pass the complete order extraction gate and customer reply gate.
+    /// Default is 0.85.
     /// </summary>
-    public double MinConfidenceThreshold { get; set; } = 0.8;
+    public double MinConfidenceThreshold { get; set; } = 0.85;
 }

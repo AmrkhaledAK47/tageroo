@@ -6,7 +6,8 @@ public sealed class AiToolsOptions
 
     /// <summary>
     /// Dev-only flag to allow falling back to a seeded tenant when no tenant context exists.
-    /// Default is false. MUST be false in production environments.
+    /// Defaults to <c>false</c> (safe for production). Enable only via appsettings.Development.json.
+    /// MUST remain false in all non-development environments.
     /// </summary>
-    public bool AllowDevTenantFallback { get; set; } = true;
+    public bool AllowDevTenantFallback { get; set; } = false;
 }

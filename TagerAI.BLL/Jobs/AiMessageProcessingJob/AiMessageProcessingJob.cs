@@ -1,4 +1,4 @@
-﻿using Hangfire;
+using Hangfire;
 using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
@@ -29,6 +29,11 @@ namespace TagerAI.BLL.Jobs.AiMessageProcessingJob
 
         [Queue("high")]
         [AutomaticRetry(Attempts = 8, DelaysInSeconds = new[] { 1, 2, 4, 8, 16, 30, 30, 30 })]
+        // Prevents two Hangfire workers from processing messages for the same conversation
+        // concurrently. Without this, parallel executions race on the same Redis history slot,
+        // producing non-deterministic history reads. Resource key is scoped per-conversation
+        // so different conversations are processed in parallel without any blocking.
+        [DisableConcurrentExecution(timeoutInSeconds: 60)]
         public async Task ProcessAsync(Guid tenantId, Guid conversationId, Guid messageId, CancellationToken ct = default)
         {
             var stopwatch = Stopwatch.StartNew();

@@ -5,6 +5,8 @@ using TagerAI.BLL.Jobs.AiMessageProcessingJob;
 using TagerAI.BLL.Orchestrators;
 using TagerAI.BLL.Services.Channels.Exceptions;
 using TagerAI.BLL.Services.Channels.Interfaces;
+using TagerAI.BLL.Services.FeatureFlags;
+using TagerAI.Common.Constants;
 using TagerAI.Common.Tenancy;
 using TagerAI.DAL.Data.Models;
 using TagerAI.DAL.UnitOfWork;
@@ -22,8 +24,10 @@ public class WebhookOrchestrator : IWebhookOrchestrator
     private readonly ICurrentTenantAccessor _currentTenantAccessor;
     private readonly IAiMessageOrchestrator _aiMessageOrchestrator;
     private readonly IBackgroundJobClient _backgroundJobClient;
+
     private readonly IInstagramGraphApiClient _instagramGraphApiClient;
     private readonly IChannelTokenProtector _channelTokenProtector;
+    private readonly IFeatureFlagOrchestrator _featureFlagOrchestrator;
     public WebhookOrchestrator(
         IUnitOfWork unitOfWork,
         ICustomerResolver customerResolver,
@@ -35,7 +39,8 @@ public class WebhookOrchestrator : IWebhookOrchestrator
         ILogger<WebhookOrchestrator> logger,
         IBackgroundJobClient backgroundJobClient,
         IInstagramGraphApiClient instagramGraphApiClient,
-        IChannelTokenProtector channelTokenProtector)
+        IChannelTokenProtector channelTokenProtector,
+        IFeatureFlagOrchestrator featureFlagOrchestrator)
     {
         _unitOfWork = unitOfWork;
         _customerResolver = customerResolver;
@@ -48,6 +53,7 @@ public class WebhookOrchestrator : IWebhookOrchestrator
         _instagramGraphApiClient = instagramGraphApiClient;
         _channelTokenProtector = channelTokenProtector;
         _logger = logger;
+        _featureFlagOrchestrator = featureFlagOrchestrator;
     }
 
     public async Task<bool> HandleIncomingMessageAsync(
@@ -109,14 +115,26 @@ public class WebhookOrchestrator : IWebhookOrchestrator
         }
         try
         {
-            _backgroundJobClient.Enqueue<IAiMessageProcessingJob>(job =>
-                job.ProcessAsync(tenantId, conversation.Id, message.Id, CancellationToken.None));
+            var aiEnabled = await _featureFlagOrchestrator.IsEnabledAsync(tenantId, FeatureKeys.AiAutoSend);
 
-            _logger.LogInformation(
-                "AI message processing job enqueued: tenant {TenantId}, conversation {ConversationId}, message {MessageId}",
-                tenantId,
-                conversation.Id,
-                message.Id);
+            if (aiEnabled)
+            {
+                _backgroundJobClient.Enqueue<IAiMessageProcessingJob>(job =>
+                    job.ProcessAsync(tenantId, conversation.Id, message.Id, CancellationToken.None));
+
+                _logger.LogInformation(
+                    "AI message processing job enqueued: tenant {TenantId}, conversation {ConversationId}, message {MessageId}",
+                    tenantId,
+                    conversation.Id,
+                    message.Id);
+            }
+            else
+            {
+                _logger.LogInformation(
+                    "ai_auto_send is disabled for tenant {TenantId}. Skipping AI message processing job for message {MessageId}",
+                    tenantId,
+                    message.Id);
+            }
         }
         catch (Exception exception)
         {

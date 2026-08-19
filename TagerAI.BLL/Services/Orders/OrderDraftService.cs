@@ -1,3 +1,5 @@
+using System.Text.Json;
+using Microsoft.Extensions.Logging;
 using Hangfire;
 using MailKit.Search;
 using Microsoft.Extensions.Logging;
@@ -79,7 +81,7 @@ public class OrderDraftService : IOrderDraftService
             return GeneralResult<OrderDraftResponseDto>.Ok(response);
         }
 
-        var savedItems = JsonSerializer.Deserialize<List<SaveOrderDraftItemDto>>(draft.Items) ?? new List<SaveOrderDraftItemDto>();
+        var savedItems = JsonSerializer.Deserialize<List<SaveOrderDraftItemDto>>(draft.Items, new JsonSerializerOptions(JsonSerializerDefaults.Web)) ?? new List<SaveOrderDraftItemDto>();
 
         var productIds = savedItems.Select(i => i.ProductId).Distinct().ToList();
         var variantIds = savedItems.Select(i => i.ProductVariantId).Distinct().ToList();
@@ -169,7 +171,7 @@ public class OrderDraftService : IOrderDraftService
 
         var draft = await _unitOfWork.OrderDrafts.GetByConversationIdAsync(conversationId, tenantId, cancellationToken);
 
-        string itemsJson = JsonSerializer.Serialize(request.Items ?? Array.Empty<SaveOrderDraftItemDto>());
+        string itemsJson = JsonSerializer.Serialize(request.Items ?? Array.Empty<SaveOrderDraftItemDto>(), new JsonSerializerOptions(JsonSerializerDefaults.Web));
 
         if (draft == null)
         {
@@ -180,15 +182,22 @@ public class OrderDraftService : IOrderDraftService
                 ConversationId = conversationId,
                 CustomerId = conversation.CustomerId,
                 Items = itemsJson,
+                Source = "manual",
+                AiMeta = null,
                 CreatedBy = userId,
-                UpdatedBy = userId
+                UpdatedBy = userId,
+                CreatedAt = DateTimeOffset.UtcNow,
+                UpdatedAt = DateTimeOffset.UtcNow
             };
             await _unitOfWork.OrderDrafts.AddAsync(draft, cancellationToken);
         }
         else
         {
             draft.Items = itemsJson;
+            draft.Source = "manual";
+            draft.AiMeta = null;
             draft.UpdatedBy = userId;
+            draft.UpdatedAt = DateTimeOffset.UtcNow;
         }
 
         await _unitOfWork.OrderDrafts.SaveChangesAsync(cancellationToken);
@@ -203,14 +212,17 @@ public class OrderDraftService : IOrderDraftService
         if (draft != null)
         {
             draft.Items = "[]";
+            draft.AiMeta = null;
+            draft.Source = "manual";
             draft.UpdatedBy = userId;
+            draft.UpdatedAt = DateTimeOffset.UtcNow;
             await _unitOfWork.OrderDrafts.SaveChangesAsync(cancellationToken);
         }
 
         return GeneralResult<bool>.Ok(true);
     }
 
-    public async Task<GeneralResult<OrderSummaryDto>> ConfirmDraftAsync(Guid tenantId, Guid conversationId, Guid userId, CancellationToken cancellationToken = default)
+    public async Task<GeneralResult<OrderSummaryDto>> ConfirmDraftAsync(Guid tenantId, Guid conversationId, Guid userId, bool confirmedByAi = false, CancellationToken cancellationToken = default)
     {
         await using var transaction = await _unitOfWork.OrderDrafts.BeginTransactionAsync(cancellationToken);
 
@@ -226,7 +238,7 @@ public class OrderDraftService : IOrderDraftService
             if (draft == null || string.IsNullOrWhiteSpace(draft.Items) || draft.Items == "[]")
                 return GeneralResult<OrderSummaryDto>.Fail(new Error("Validation", "CartEmpty", "The order cart is empty."));
 
-            var savedItems = JsonSerializer.Deserialize<List<SaveOrderDraftItemDto>>(draft.Items) ?? new List<SaveOrderDraftItemDto>();
+            var savedItems = JsonSerializer.Deserialize<List<SaveOrderDraftItemDto>>(draft.Items, new JsonSerializerOptions(JsonSerializerDefaults.Web)) ?? new List<SaveOrderDraftItemDto>();
 
             if (!savedItems.Any())
                 return GeneralResult<OrderSummaryDto>.Fail(new Error("Validation", "CartEmpty", "The order cart is empty."));
@@ -237,7 +249,7 @@ public class OrderDraftService : IOrderDraftService
 
             var products = await _unitOfWork.Products.GetByIdsAsync(productIds, cancellationToken);
             var variants = await _unitOfWork.ProductVariants.GetByIdsAsync(variantIds, cancellationToken);
-            var sizes = await _unitOfWork.ProductVariantSizeStocks.GetByIdsAsync(sizeIds, cancellationToken);
+            var sizes = await _unitOfWork.ProductVariantSizeStocks.GetByIdsForUpdateAsync(sizeIds, cancellationToken);
 
             var orderItems = new List<OrderItem>();
             decimal totalAmount = 0;
@@ -314,6 +326,26 @@ public class OrderDraftService : IOrderDraftService
                 return GeneralResult<OrderSummaryDto>.Fail(errors);
             }
 
+            string? aiPhone = null;
+            string? aiAddress = null;
+
+            if (!string.IsNullOrWhiteSpace(draft.AiMeta))
+            {
+                try
+                {
+                    using var doc = JsonDocument.Parse(draft.AiMeta);
+                    if (doc.RootElement.TryGetProperty("customerPhone", out var phoneProp) && phoneProp.ValueKind == JsonValueKind.String)
+                        aiPhone = phoneProp.GetString();
+                    
+                    if (doc.RootElement.TryGetProperty("shippingAddress", out var addressProp) && addressProp.ValueKind == JsonValueKind.String)
+                        aiAddress = addressProp.GetString();
+                }
+                catch { /* Ignore parse errors */ }
+            }
+
+            var finalPhone = aiPhone ?? conversation.Customer?.Phone;
+            var finalAddress = aiAddress ?? conversation.Customer?.Address;
+
             var order = new Order
             {
                 Id = Guid.NewGuid(),
@@ -323,11 +355,11 @@ public class OrderDraftService : IOrderDraftService
                 OrderNumber = $"ORD-{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}",
                 CurrentState = OrderStates.Confirmed,
                 TotalAmount = totalAmount,
-                Phone = conversation.Customer?.Phone,
-                ShippingAddress = conversation.Customer?.Address,
+                Phone = finalPhone,
+                ShippingAddress = finalAddress,
                 City = conversation.Customer?.City,
-                SourceType = OrderSourceTypes.Manual,
-                ConfirmedByAi = false,
+                SourceType = confirmedByAi ? OrderSourceTypes.AiExtracted : OrderSourceTypes.Manual,
+                ConfirmedByAi = confirmedByAi,
                 ConfirmationSent = false,
                 CreatedBy = userId,
                 UpdatedBy = userId,
@@ -338,8 +370,49 @@ public class OrderDraftService : IOrderDraftService
 
             await _unitOfWork.Orders.AddAsync(order);
 
-          
+            // FIX 3: Write collected contact info back to the customer profile, only if empty
+            if (confirmedByAi && conversation.Customer != null)
+            {
+                bool customerUpdated = false;
 
+                if (string.IsNullOrWhiteSpace(conversation.Customer.Phone) && !string.IsNullOrWhiteSpace(finalPhone))
+                {
+                    var existingCustomerWithPhone = await _unitOfWork.Customers.GetByPhoneAsync(tenantId, finalPhone);
+                    if (existingCustomerWithPhone != null && existingCustomerWithPhone.Id != conversation.Customer.Id)
+                    {
+                        _logger.LogWarning("ConfirmDraftAsync: Cannot update Customer {CustomerId} phone to {AiPhone} because it is already used by Customer {ExistingId}", 
+                            conversation.CustomerId, finalPhone, existingCustomerWithPhone.Id);
+                    }
+                    else
+                    {
+                        conversation.Customer.Phone = finalPhone;
+                        conversation.Customer.PhoneSource = "ai";
+                        customerUpdated = true;
+                    }
+                }
+                else if (!string.IsNullOrWhiteSpace(finalPhone) && conversation.Customer.Phone != finalPhone)
+                {
+                    _logger.LogInformation("ConfirmDraftAsync: Customer {CustomerId} already has phone {ExistingPhone}, ignored AI phone {AiPhone}", 
+                        conversation.CustomerId, conversation.Customer.Phone, finalPhone);
+                }
+
+                if (string.IsNullOrWhiteSpace(conversation.Customer.Address) && !string.IsNullOrWhiteSpace(finalAddress))
+                {
+                    conversation.Customer.Address = finalAddress;
+                    conversation.Customer.AddressSource = "ai";
+                    customerUpdated = true;
+                }
+                else if (!string.IsNullOrWhiteSpace(finalAddress) && conversation.Customer.Address != finalAddress)
+                {
+                    _logger.LogInformation("ConfirmDraftAsync: Customer {CustomerId} already has address {ExistingAddress}, ignored AI address {AiAddress}", 
+                        conversation.CustomerId, conversation.Customer.Address, finalAddress);
+                }
+
+                if (customerUpdated)
+                {
+                    await _unitOfWork.Customers.UpdateAsync(conversation.Customer);
+                }
+            }
 
             var history = new OrderStatusHistory
             {
@@ -354,9 +427,12 @@ public class OrderDraftService : IOrderDraftService
 
             await _unitOfWork.OrderStatusHistories.AddAsync(history);
 
-            // Clear draft items
+            // Clear draft items and reset AI metadata
             draft.Items = "[]";
+            draft.AiMeta = null;
+            draft.Source = "manual";
             draft.UpdatedBy = userId;
+            draft.UpdatedAt = DateTimeOffset.UtcNow;
 
             await _unitOfWork.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);

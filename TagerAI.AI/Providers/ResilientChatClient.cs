@@ -35,6 +35,15 @@ public sealed class ResilientChatClient : IChatClient
         ChatOptions? options = null,
         CancellationToken cancellationToken = default)
     {
+        Console.WriteLine("\n[US2 DEBUG] Outbound LLM Call - Message Order:");
+        int idx = 0;
+        foreach(var msg in chatMessages) {
+            var txt = msg.Text ?? "";
+            var snippet = txt.Length > 40 ? txt.Substring(0, 40).Replace("\n", " ") + "..." : txt.Replace("\n", " ");
+            Console.WriteLine($"  [{idx++}] Role={msg.Role}: {snippet}");
+        }
+        Console.WriteLine("------------------------------------------\n");
+
         return await _pipeline.ExecuteAsync(async ct =>
         {
             return await _innerClient.GetResponseAsync(chatMessages, options, ct).ConfigureAwait(false);

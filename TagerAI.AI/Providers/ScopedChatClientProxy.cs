@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
+using TagerAI.AI.Caching;
 
 namespace TagerAI.AI.Providers;
 
@@ -27,8 +28,19 @@ public class ScopedChatClientProxy<T> : IChatClient where T : notnull, IChatClie
         CancellationToken cancellationToken = default)
     {
         using var scope = _rootProvider.CreateScope();
-        var agent = scope.ServiceProvider.GetRequiredService<T>();
-        return await agent.GetResponseAsync(chatMessages, options, cancellationToken);
+        
+        if (TagerAiSessionContextProvider.SessionContext.TryGet(out var tenantId, out _, out _))
+        {
+            var tenantAccessor = scope.ServiceProvider.GetRequiredService<TagerAI.Common.Tenancy.ICurrentTenantAccessor>();
+            using var _ = tenantAccessor.UseTenant(tenantId);
+            var agent = scope.ServiceProvider.GetRequiredService<T>();
+            return await agent.GetResponseAsync(chatMessages, options, cancellationToken);
+        }
+        else
+        {
+            var agent = scope.ServiceProvider.GetRequiredService<T>();
+            return await agent.GetResponseAsync(chatMessages, options, cancellationToken);
+        }
     }
 
     public async IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
@@ -37,10 +49,25 @@ public class ScopedChatClientProxy<T> : IChatClient where T : notnull, IChatClie
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         using var scope = _rootProvider.CreateScope();
-        var agent = scope.ServiceProvider.GetRequiredService<T>();
-        await foreach (var update in agent.GetStreamingResponseAsync(chatMessages, options, cancellationToken))
+        
+        IDisposable? tenantScope = null;
+        if (TagerAiSessionContextProvider.SessionContext.TryGet(out var tenantId, out _, out _))
         {
-            yield return update;
+            var tenantAccessor = scope.ServiceProvider.GetRequiredService<TagerAI.Common.Tenancy.ICurrentTenantAccessor>();
+            tenantScope = tenantAccessor.UseTenant(tenantId);
+        }
+        
+        try
+        {
+            var agent = scope.ServiceProvider.GetRequiredService<T>();
+            await foreach (var update in agent.GetStreamingResponseAsync(chatMessages, options, cancellationToken))
+            {
+                yield return update;
+            }
+        }
+        finally
+        {
+            tenantScope?.Dispose();
         }
     }
 

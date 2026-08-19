@@ -4556,6 +4556,10 @@ namespace TagerAI.DAL.Migrations
                         .HasColumnType("vector(1536)")
                         .HasColumnName("embedding");
 
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
                     b.Property<Guid>("ProductVariantId")
                         .HasColumnType("uuid")
                         .HasColumnName("product_variant_id");

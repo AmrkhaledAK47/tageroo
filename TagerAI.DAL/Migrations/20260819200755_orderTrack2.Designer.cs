@@ -13,8 +13,8 @@ using TagerAI.DAL.Data.Context;
 namespace TagerAI.DAL.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20260819192415_OrderTrack2")]
-    partial class OrderTrack2
+    [Migration("20260819200755_orderTrack2")]
+    partial class orderTrack2
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -4558,6 +4558,10 @@ namespace TagerAI.DAL.Migrations
                         .IsRequired()
                         .HasColumnType("vector(1536)")
                         .HasColumnName("embedding");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
 
                     b.Property<Guid>("ProductVariantId")
                         .HasColumnType("uuid")

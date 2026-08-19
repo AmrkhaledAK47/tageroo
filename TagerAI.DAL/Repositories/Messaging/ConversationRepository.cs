@@ -220,5 +220,17 @@ public class ConversationRepository : IConversationRepository
 
     //-----------------------------------------------------------------------------------------
 
+    public async Task<Conversation?> GetForSignalRPushAsync(Guid tenantId, Guid conversationId, CancellationToken cancellationToken = default)
+    {
+        return await _context.Conversations
+            .AsNoTracking()
+            .Include(c => c.Customer)
+            .Include(c => c.Channel)
+            .Include(c => c.TagRelations)
+                .ThenInclude(r => r.Tag)
+            .FirstOrDefaultAsync(
+                c => c.TenantId == tenantId && c.Id == conversationId,
+                cancellationToken);
+    }
 
 }

@@ -22,6 +22,9 @@ public static class AgentDevToolsExtensions
         {
             builder.Services.AddSingleton<ITagerAiAgentToolProvider, ReplayAgentToolProvider>();
             
+            // Register DevContext Bootstrapper
+            builder.Services.AddScoped<TagerAI.AI.DevTools.IDevContextBootstrapper, TagerAI.AI.DevTools.DevContextBootstrapper>();
+
             // Register MockInboxAgent
             builder.Services.AddScoped<MockInboxAgent>();
             builder.Services.AddKeyedSingleton<AIAgent>(AgentServiceKeys.Source(AgentNames.MockInbox), (sp, _) =>

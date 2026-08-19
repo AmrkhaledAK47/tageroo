@@ -19,5 +19,9 @@ public interface IAiMessageOrchestrator
         Guid messageId,
         CancellationToken ct = default);
 
-    Task<IntentClassificationResult> ClassifyMessageAsync(string customerMessage, CancellationToken ct = default);
+    Task<IntentClassificationResult> ClassifyMessageAsync(
+        Guid tenantId,
+        Guid conversationId,
+        string customerMessage,
+        CancellationToken ct = default);
 }

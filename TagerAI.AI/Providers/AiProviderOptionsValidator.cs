@@ -14,7 +14,8 @@ public sealed class AiProviderOptionsValidator : IValidateOptions<AiProviderOpti
         "order-agent",
         "customer-reply-agent",
         "merchant-tasks-agent",
-        "memory-agent"
+        "memory-agent",
+        "embedding"
     ];
 
     public ValidateOptionsResult Validate(string? name, AiProviderOptions options)

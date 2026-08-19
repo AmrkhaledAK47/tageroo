@@ -14,5 +14,6 @@ public interface IOrderDraftService
 
     Task<GeneralResult<bool>> ClearDraftAsync(Guid tenantId, Guid conversationId, Guid userId, CancellationToken cancellationToken = default);
 
-    Task<GeneralResult<OrderSummaryDto>> ConfirmDraftAsync(Guid tenantId, Guid conversationId, Guid userId, CancellationToken cancellationToken = default);
+    Task<GeneralResult<OrderSummaryDto>> ConfirmDraftAsync(Guid tenantId, Guid conversationId, Guid userId, bool confirmedByAi = false, CancellationToken cancellationToken = default);
 }
+

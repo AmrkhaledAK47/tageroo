@@ -15,6 +15,7 @@ public class ProductEmbeddingConfiguration : IEntityTypeConfiguration<ProductEmb
         builder.Property(e => e.TenantId).HasColumnName("tenant_id");
         builder.Property(e => e.ProductVariantId).HasColumnName("product_variant_id");
         builder.Property(e => e.Embedding).HasColumnName("embedding").HasColumnType("vector(1536)").IsRequired();
+        builder.Property(e => e.IsActive).HasColumnName("is_active").IsRequired();
 
         // Uses ConfigureTimestamps (not ConfigureAudit) — this is derived data with no
         // created_by / updated_by audit trail, matching the pattern of ProductVariantSizeStock.

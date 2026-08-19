@@ -24,6 +24,8 @@ public interface IUnitOfWork
 
     IConversationRepository Conversations { get; }
 
+    IConversationTagRepository ConversationTags { get; }
+
     IMessageRepository Messages { get; }
 
     IGenericRepository<TenantMembership> TenantMemberships {  get; }
@@ -49,6 +51,8 @@ public interface IUnitOfWork
 
     IProductVariantSizeStockRepository ProductVariantSizeStocks { get; }
     ICustomerTagRelationRepository CustomerTagRelations { get; }
+
+    IProductEmbeddingRepository ProductEmbeddings { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 

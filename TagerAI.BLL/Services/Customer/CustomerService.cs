@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text;
 using TagerAI.Common.DTOs.Customer;
@@ -77,7 +77,7 @@ namespace TagerAI.BLL.Services.Customers
                 Address = customer.Address,
                 City = customer.City,
                 Notes = customer.Notes,
-                TotalOrders = customer.TotalOrders,
+                TotalOrders = customer.Orders.Count(o => o.CurrentState != "cancelled"),
                 LifetimeValue = lifetimeValue,
                 LastActiveAt = customer.LastActiveAt,
                 CreatedAt = customer.CreatedAt,
@@ -198,7 +198,17 @@ namespace TagerAI.BLL.Services.Customers
 
             if (dto.Phone is not null)
             {
-                customer.Phone = dto.Phone.Trim() == "" ? null : dto.Phone.Trim();
+                var newPhone = dto.Phone.Trim() == "" ? null : dto.Phone.Trim();
+                if (newPhone != null && newPhone != customer.Phone)
+                {
+                    var existingCustomerWithPhone = await _customerRepository.GetByPhoneAsync(tenantId, newPhone);
+                    if (existingCustomerWithPhone != null && existingCustomerWithPhone.Id != customerId)
+                    {
+                        return GeneralResult<CustomerProfileDto>.Fail(
+                            Errors.Conflict("This phone number is already registered to another customer.", "DuplicatePhone"));
+                    }
+                }
+                customer.Phone = newPhone;
                 customer.PhoneSource = CustomerFieldSources.Manual;
             }
 

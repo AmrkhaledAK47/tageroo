@@ -37,6 +37,12 @@ public interface IProductVariantSizeStockRepository
     Task<Dictionary<Guid, ProductVariantSizeStock>> GetByIdsAsync(List<Guid> ids, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Returns a dictionary of size-stocks keyed by Id for a given set of Ids,
+    /// locking matching rows for write update (FOR UPDATE) within the current transaction.
+    /// </summary>
+    Task<Dictionary<Guid, ProductVariantSizeStock>> GetByIdsForUpdateAsync(List<Guid> ids, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Marks a size-stock row for hard-removal in the current unit of work.
     /// Size-stocks have no soft-delete column; this is a hard delete.
     /// </summary>

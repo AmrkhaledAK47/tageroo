@@ -28,6 +28,12 @@ public class ProductEmbedding : ITenantScoped, IHasTimestamps
     /// </summary>
     public Vector Embedding { get; set; } = null!;
 
+    /// <summary>
+    /// Denormalized flag to indicate if both the Product and Variant are active.
+    /// Enables high-performance filtering during vector similarity search without JOINs.
+    /// </summary>
+    public bool IsActive { get; set; }
+
     // IHasTimestamps — only UpdatedAt is meaningful here (no CreatedBy / audit trail).
     // CreatedAt is present because IHasTimestamps requires it and SaveChangesAsync stamps it.
     public DateTimeOffset CreatedAt { get; set; }

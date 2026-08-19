@@ -61,4 +61,43 @@ public sealed class AzureOpenAiProviderFactory
                 configure: telemetry => telemetry.EnableSensitiveData = false)
             .Build();
     }
+
+    /// <summary>
+    /// Creates an embedding generator for the configured "embedding" deployment.
+    /// </summary>
+    /// <exception cref="AzureOpenAiDeploymentNotConfiguredException">
+    /// Thrown when "embedding" has no configured deployment.
+    /// </exception>
+    public IEmbeddingGenerator<string, Embedding<float>> CreateEmbeddingGenerator()
+    {
+        string agentKey = "embedding";
+        if (string.IsNullOrWhiteSpace(agentKey) ||
+            _options.DeploymentNames is null ||
+            !_options.DeploymentNames.TryGetValue(agentKey, out var deploymentName) ||
+            string.IsNullOrWhiteSpace(deploymentName))
+        {
+            throw new AzureOpenAiDeploymentNotConfiguredException(agentKey);
+        }
+
+        var clientOptions = new AzureOpenAIClientOptions
+        {
+            NetworkTimeout = TimeSpan.FromSeconds(_options.NetworkTimeoutSeconds)
+        };
+
+        var azureClient = new AzureOpenAIClient(
+            new Uri(_options.Endpoint),
+            new AzureKeyCredential(_options.ApiKey),
+            clientOptions);
+
+        var innerGenerator = azureClient
+            .GetEmbeddingClient(deploymentName)
+            .AsIEmbeddingGenerator();
+
+        return new ResilientEmbeddingGenerator<string, Embedding<float>>(innerGenerator, _pipeline)
+            .AsBuilder()
+            .UseOpenTelemetry(
+                sourceName: AiTelemetry.ChatSourceName, // Assuming shared telemetry source name or we can use another
+                configure: telemetry => telemetry.EnableSensitiveData = false)
+            .Build();
+    }
 }

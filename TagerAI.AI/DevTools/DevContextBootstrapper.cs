@@ -20,21 +20,25 @@ public class DevContextBootstrapper : IDevContextBootstrapper
         var existingConv = await _unitOfWork.Conversations.GetByIdAsync(tenantId, conversationId, ct).ConfigureAwait(false);
         if (existingConv != null) return;
 
-        var channelId = Guid.NewGuid();
+        var channelId = TagerAI.Common.Config.DevUiTestingConstants.ChannelId;
+        var existingChannel = await _unitOfWork.Channels.GetByIdAsync(tenantId, channelId).ConfigureAwait(false);
 
-        await _unitOfWork.Channels.CreateAsync(new Channel
+        if (existingChannel == null)
         {
-            Id = channelId,
-            TenantId = tenantId,
-            Type = "instagram",
-            ExternalAccountId = $"dev_instagram_{channelId}",
-            DisplayName = "Dev Instagram",
-            AccessToken = "dummy_token",
-            Status = "connected",
-            CreatedBy = Guid.Parse("7ba813ca-f2b2-48e5-b51e-c0d9349529c6"),
-            CreatedAt = DateTimeOffset.UtcNow,
-            UpdatedAt = DateTimeOffset.UtcNow
-        });
+            await _unitOfWork.Channels.CreateAsync(new Channel
+            {
+                Id = channelId,
+                TenantId = tenantId,
+                Type = "instagram",
+                ExternalAccountId = $"dev_instagram_{channelId}",
+                DisplayName = "Dev Instagram",
+                AccessToken = "dummy_token",
+                Status = "connected",
+                CreatedBy = Guid.Parse("7ba813ca-f2b2-48e5-b51e-c0d9349529c6"),
+                CreatedAt = DateTimeOffset.UtcNow,
+                UpdatedAt = DateTimeOffset.UtcNow
+            });
+        }
 
         await _unitOfWork.Customers.CreateAsync(new Customer
         {

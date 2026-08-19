@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using TagerAI.DAL.Data.Context;
 using TagerAI.DAL.Data.Models;
+using TagerAI.DAL.Data.Models.Catalog.Enums;
 
 namespace TagerAI.DAL.Repositories.Catalog;
 
@@ -85,6 +86,16 @@ public class ProductVariantRepository : IProductVariantRepository
             .Include(v => v.Product)
                 .ThenInclude(p => p.Category)
             .Include(v => v.SizeStocks)
+            .AsNoTracking()
+            .ToListAsync(ct);
+    }
+
+    public async Task<List<ProductVariant>> GetAllVariantsWithProductGraphAsync(Guid tenantId, CancellationToken ct = default)
+    {
+        return await _context.ProductVariants
+            .Where(v => v.TenantId == tenantId)
+            .Include(v => v.Product)
+                .ThenInclude(p => p.Category)
             .AsNoTracking()
             .ToListAsync(ct);
     }

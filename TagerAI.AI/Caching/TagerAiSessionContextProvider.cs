@@ -145,8 +145,13 @@ public sealed class TagerAiSessionContextProvider : AIContextProvider
 
         if (snapshot is null)
         {
+            _logger.LogInformation("TagerAiSessionContextProvider: Cache miss for Conversation {ConversationId}. Building context for the first time...", conversationId);
             snapshot = await BuildFreshSnapshotAsync(tenantId, conversationId, cancellationToken)
                 .ConfigureAwait(false);
+        }
+        else
+        {
+            _logger.LogDebug("TagerAiSessionContextProvider: Cache hit for Conversation {ConversationId}. Loaded existing context from cache.", conversationId);
         }
 
         var contextMessages = new List<ChatMessage>();
@@ -155,6 +160,7 @@ public sealed class TagerAiSessionContextProvider : AIContextProvider
         var contextStr = snapshot.CustomerContext?.ToContextString();
         if (!string.IsNullOrWhiteSpace(contextStr))
         {
+            _logger.LogInformation("TagerAiSessionContextProvider: Appending Customer Context String: {ContextStr}", contextStr);
             contextMessages.Add(new ChatMessage(ChatRole.System, contextStr));
         }
 
@@ -236,6 +242,34 @@ public sealed class TagerAiSessionContextProvider : AIContextProvider
             assistantReply != null ? "Assistant" : "No Assistant", conversationId);
     }
 
+    /// <summary>
+    /// Explicitly updates the CustomerContextSummary in the cache. Used when the AI or a background
+    /// process extracts/updates customer profile data mid-conversation (e.g. Phone, Address).
+    /// </summary>
+    public async Task UpdateCustomerContextAsync(
+        Guid tenantId,
+        Guid conversationId,
+        CustomerContextSummary newContext,
+        CancellationToken cancellationToken = default)
+    {
+        var snapshot = await _sessionCache.GetAsync(tenantId, conversationId, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (snapshot is null)
+        {
+            return;
+        }
+
+        var updated = snapshot with
+        {
+            CustomerContext = newContext,
+            UpdatedAt = DateTimeOffset.UtcNow
+        };
+
+        await _sessionCache.SetAsync(updated, cancellationToken).ConfigureAwait(false);
+        _logger.LogInformation("TagerAiSessionContextProvider: Updated cached CustomerContext for Conversation {ConversationId}", conversationId);
+    }
+
     // ── Helpers ──────────────────────────────────────────────────────────────
 
     /// <summary>
@@ -277,9 +311,9 @@ public sealed class TagerAiSessionContextProvider : AIContextProvider
 
         await _sessionCache.SetAsync(snapshot, cancellationToken).ConfigureAwait(false);
 
-        _logger.LogDebug(
-            "TagerAiSessionContextProvider: cold-start snapshot built for conversation {ConversationId} " +
-            "({MessageCount} messages).",
+        _logger.LogInformation(
+            "TagerAiSessionContextProvider: Context built for the first time for conversation {ConversationId} " +
+            "({MessageCount} historical messages loaded).",
             conversationId,
             sessionMessages.Count);
 
@@ -292,6 +326,10 @@ public sealed class TagerAiSessionContextProvider : AIContextProvider
         CancellationToken cancellationToken)
     {
         using var scope = _serviceProvider.CreateScope();
+        
+        var tenantAccessor = scope.ServiceProvider.GetRequiredService<TagerAI.Common.Tenancy.ICurrentTenantAccessor>();
+        using var _ = tenantAccessor.UseTenant(tenantId);
+        
         var orderDraftRepository = scope.ServiceProvider.GetRequiredService<IOrderDraftRepository>();
 
         try
@@ -300,12 +338,20 @@ public sealed class TagerAiSessionContextProvider : AIContextProvider
                 .GetConversationWithCustomerAsync(conversationId, tenantId, cancellationToken)
                 .ConfigureAwait(false);
 
-            if (conversation?.Customer is null)
+            if (conversation is null)
             {
-                return new CustomerContextSummary(null, 0, "new", null);
+                _logger.LogWarning("TagerAiSessionContextProvider: GetConversationWithCustomerAsync returned NULL for Conversation {ConversationId}, Tenant {TenantId}", conversationId, tenantId);
+                return new CustomerContextSummary(null, 0, "new", null, null, null);
+            }
+            if (conversation.Customer is null)
+            {
+                _logger.LogWarning("TagerAiSessionContextProvider: Conversation {ConversationId} was found, but Customer is NULL!", conversationId);
+                return new CustomerContextSummary(null, 0, "new", null, null, null);
             }
 
             var customer = conversation.Customer;
+            _logger.LogInformation("TagerAiSessionContextProvider: Loaded Customer {CustomerId} with Phone='{Phone}', Address='{Address}' for Conversation {ConversationId}", customer.Id, customer.Phone, customer.Address, conversationId);
+            
             var tier = customer.TotalOrders >= 5 ? "VIP" : customer.TotalOrders >= 1 ? "returning" : "new";
 
             string? recentOrderSummary = null;
@@ -322,7 +368,9 @@ public sealed class TagerAiSessionContextProvider : AIContextProvider
                 CustomerName: customer.Name,
                 TotalOrders: customer.TotalOrders,
                 CustomerTier: tier,
-                RecentOrdersSummary: recentOrderSummary);
+                RecentOrdersSummary: recentOrderSummary,
+                Phone: customer.Phone,
+                ShippingAddress: customer.Address);
         }
         catch (Exception ex)
         {
@@ -330,7 +378,8 @@ public sealed class TagerAiSessionContextProvider : AIContextProvider
                 "TagerAiSessionContextProvider: failed to build customer context for conversation {ConversationId}. " +
                 "Proceeding with empty context.",
                 conversationId);
-            return new CustomerContextSummary(null, 0, "unknown", null);
+            return new CustomerContextSummary(null, 0, "unknown", null, null, null);
         }
     }
 }
+

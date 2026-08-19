@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Microsoft.Extensions.Logging;
 using Hangfire;
 using TagerAI.BLL.DTOs.Orders;
 using TagerAI.BLL.Jobs;
@@ -14,11 +15,13 @@ public class OrderDraftService : IOrderDraftService
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IBackgroundJobClient _backgroundJobClient;
+    private readonly ILogger<OrderDraftService> _logger;
 
-    public OrderDraftService(IUnitOfWork unitOfWork, IBackgroundJobClient backgroundJobClient)
+    public OrderDraftService(IUnitOfWork unitOfWork, IBackgroundJobClient backgroundJobClient, ILogger<OrderDraftService> logger)
     {
         _unitOfWork = unitOfWork;
         _backgroundJobClient = backgroundJobClient;
+        _logger = logger;
     }
 
     public async Task<GeneralResult<OrderDraftResponseDto>> GetDraftAsync(Guid tenantId, Guid conversationId, CancellationToken cancellationToken = default)
@@ -189,7 +192,7 @@ public class OrderDraftService : IOrderDraftService
         return GeneralResult<bool>.Ok(true);
     }
 
-    public async Task<GeneralResult<OrderSummaryDto>> ConfirmDraftAsync(Guid tenantId, Guid conversationId, Guid userId, CancellationToken cancellationToken = default)
+    public async Task<GeneralResult<OrderSummaryDto>> ConfirmDraftAsync(Guid tenantId, Guid conversationId, Guid userId, bool confirmedByAi = false, CancellationToken cancellationToken = default)
     {
         await using var transaction = await _unitOfWork.OrderDrafts.BeginTransactionAsync(cancellationToken);
 
@@ -304,6 +307,26 @@ public class OrderDraftService : IOrderDraftService
                 return GeneralResult<OrderSummaryDto>.Fail(errors);
             }
 
+            string? aiPhone = null;
+            string? aiAddress = null;
+
+            if (!string.IsNullOrWhiteSpace(draft.AiMeta))
+            {
+                try
+                {
+                    using var doc = JsonDocument.Parse(draft.AiMeta);
+                    if (doc.RootElement.TryGetProperty("customerPhone", out var phoneProp) && phoneProp.ValueKind == JsonValueKind.String)
+                        aiPhone = phoneProp.GetString();
+                    
+                    if (doc.RootElement.TryGetProperty("shippingAddress", out var addressProp) && addressProp.ValueKind == JsonValueKind.String)
+                        aiAddress = addressProp.GetString();
+                }
+                catch { /* Ignore parse errors */ }
+            }
+
+            var finalPhone = aiPhone ?? conversation.Customer?.Phone;
+            var finalAddress = aiAddress ?? conversation.Customer?.Address;
+
             var order = new Order
             {
                 Id = Guid.NewGuid(),
@@ -313,11 +336,11 @@ public class OrderDraftService : IOrderDraftService
                 OrderNumber = $"ORD-{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}",
                 CurrentState = OrderStates.Confirmed,
                 TotalAmount = totalAmount,
-                Phone = conversation.Customer?.Phone,
-                ShippingAddress = conversation.Customer?.Address,
+                Phone = finalPhone,
+                ShippingAddress = finalAddress,
                 City = conversation.Customer?.City,
-                SourceType = OrderSourceTypes.Manual,
-                ConfirmedByAi = false,
+                SourceType = confirmedByAi ? OrderSourceTypes.AiExtracted : OrderSourceTypes.Manual,
+                ConfirmedByAi = confirmedByAi,
                 ConfirmationSent = false,
                 CreatedBy = userId,
                 UpdatedBy = userId,
@@ -327,6 +350,50 @@ public class OrderDraftService : IOrderDraftService
             };
 
             await _unitOfWork.Orders.AddAsync(order);
+
+            // FIX 3: Write collected contact info back to the customer profile, only if empty
+            if (confirmedByAi && conversation.Customer != null)
+            {
+                bool customerUpdated = false;
+
+                if (string.IsNullOrWhiteSpace(conversation.Customer.Phone) && !string.IsNullOrWhiteSpace(finalPhone))
+                {
+                    var existingCustomerWithPhone = await _unitOfWork.Customers.GetByPhoneAsync(tenantId, finalPhone);
+                    if (existingCustomerWithPhone != null && existingCustomerWithPhone.Id != conversation.Customer.Id)
+                    {
+                        _logger.LogWarning("ConfirmDraftAsync: Cannot update Customer {CustomerId} phone to {AiPhone} because it is already used by Customer {ExistingId}", 
+                            conversation.CustomerId, finalPhone, existingCustomerWithPhone.Id);
+                    }
+                    else
+                    {
+                        conversation.Customer.Phone = finalPhone;
+                        conversation.Customer.PhoneSource = "ai";
+                        customerUpdated = true;
+                    }
+                }
+                else if (!string.IsNullOrWhiteSpace(finalPhone) && conversation.Customer.Phone != finalPhone)
+                {
+                    _logger.LogInformation("ConfirmDraftAsync: Customer {CustomerId} already has phone {ExistingPhone}, ignored AI phone {AiPhone}", 
+                        conversation.CustomerId, conversation.Customer.Phone, finalPhone);
+                }
+
+                if (string.IsNullOrWhiteSpace(conversation.Customer.Address) && !string.IsNullOrWhiteSpace(finalAddress))
+                {
+                    conversation.Customer.Address = finalAddress;
+                    conversation.Customer.AddressSource = "ai";
+                    customerUpdated = true;
+                }
+                else if (!string.IsNullOrWhiteSpace(finalAddress) && conversation.Customer.Address != finalAddress)
+                {
+                    _logger.LogInformation("ConfirmDraftAsync: Customer {CustomerId} already has address {ExistingAddress}, ignored AI address {AiAddress}", 
+                        conversation.CustomerId, conversation.Customer.Address, finalAddress);
+                }
+
+                if (customerUpdated)
+                {
+                    await _unitOfWork.Customers.UpdateAsync(conversation.Customer);
+                }
+            }
 
             var history = new OrderStatusHistory
             {

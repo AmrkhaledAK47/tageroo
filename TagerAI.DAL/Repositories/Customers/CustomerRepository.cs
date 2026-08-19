@@ -61,6 +61,7 @@ public class CustomerRepository : ICustomerRepository
             .Include(c => c.Channels)
             .Include(c => c.Orders.Where(o => o.TenantId == tenantId))
                 .ThenInclude(o => o.OrderItems)
+            .AsSplitQuery()
             .FirstOrDefaultAsync(c =>
                 c.TenantId == tenantId &&
                 c.Id == customerId &&

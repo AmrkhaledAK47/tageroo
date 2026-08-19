@@ -52,4 +52,10 @@ public interface IProductVariantRepository
     /// Loads the full product graph (parent Product, Category, and SizeStocks) for multiple ProductVariant IDs in a single query.
     /// </summary>
     Task<List<ProductVariant>> GetVariantsWithProductGraphAsync(Guid tenantId, List<Guid> variantIds, CancellationToken ct = default);
+
+    /// <summary>
+    /// Gets all variants (including inactive/draft) for products within the tenant.
+    /// Excludes soft-deleted variants automatically via EF Core query filters.
+    /// </summary>
+    Task<List<ProductVariant>> GetAllVariantsWithProductGraphAsync(Guid tenantId, CancellationToken ct = default);
 }

@@ -63,9 +63,32 @@ public class OrderAgent : IOrderAgent, IChatClient
                 draft = await uow.OrderDrafts.GetByConversationIdAsync(sessionConvId, sessionTenantId, ct).ConfigureAwait(false);
             }
 
-            if (draft != null && !string.IsNullOrWhiteSpace(draft.Items) && draft.Items != "[]")
+            if (draft != null)
             {
-                systemPrompt += $"\n\nCURRENT SHOPPING CART STATE (Single Source of Truth):\n{draft.Items}\n\nYou must use this state as the base of all operations. If the customer asks to add, remove, or modify items, apply the change to this list and output the entire updated list in the JSON 'items' array. If they ask to update quantity, size, color of an existing item, or remove it, update the existing item in the list directly without calling search_active_products. ONLY call search_active_products if the customer requests a different product or a completely new variant/size not already listed in the cart.";
+                string? existingPhone = null;
+                string? existingAddress = null;
+                if (!string.IsNullOrWhiteSpace(draft.AiMeta))
+                {
+                    try
+                    {
+                        using var doc = JsonDocument.Parse(draft.AiMeta);
+                        if (doc.RootElement.TryGetProperty("customerPhone", out var pProp) && pProp.ValueKind == JsonValueKind.String) existingPhone = pProp.GetString();
+                        if (doc.RootElement.TryGetProperty("shippingAddress", out var aProp) && aProp.ValueKind == JsonValueKind.String) existingAddress = aProp.GetString();
+                    }
+                    catch { }
+                }
+
+                if (!string.IsNullOrWhiteSpace(draft.Items) && draft.Items != "[]")
+                {
+                    systemPrompt += $"\n\nCURRENT SHOPPING CART STATE (Single Source of Truth):\nItems:\n{draft.Items}\n\n";
+                    if (!string.IsNullOrWhiteSpace(existingPhone) || !string.IsNullOrWhiteSpace(existingAddress))
+                    {
+                        systemPrompt += $"Gathered Delivery Info:\nPhone: {existingPhone ?? "null"}\nAddress: {existingAddress ?? "null"}\n\n";
+                        systemPrompt += "Preserve the Gathered Delivery Info in your JSON output (`customerPhone` and `shippingAddress`). ";
+                    }
+
+                    systemPrompt += "You must use this state as the base of all operations. If the customer asks to add, remove, or modify items, apply the change to this list and output the entire updated list in the JSON 'items' array. If they ask to update quantity, size, color of an existing item, or remove it, update the existing item in the list directly without calling search_active_products. ONLY call search_active_products if the customer requests a different product or a completely new variant/size not already listed in the cart.";
+                }
             }
 
             var messages = new List<ChatMessage>
@@ -198,16 +221,16 @@ public class OrderAgent : IOrderAgent, IChatClient
                 catch (JsonException ex)
                 {
                     _logger.LogError(ex, "Failed to parse final order extraction result.");
-                    return new OrderExtractionResult();
+                    throw;
                 }
             }
 
-            return new OrderExtractionResult();
+            throw new InvalidOperationException("Failed to extract order: LLM did not return a text response.");
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error occurred during order extraction.");
-            return new OrderExtractionResult();
+            throw;
         }
     }
 

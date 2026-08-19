@@ -98,6 +98,7 @@ public class PgVectorEmbeddingService : IEmbeddingService
             TenantId         = tenantId,
             ProductVariantId = productVariantId,
             Embedding        = new Vector(embeddingValue),
+            IsActive         = variant.Status == "active" && variant.Product.Status == "active",
             CreatedAt        = DateTimeOffset.UtcNow,
             UpdatedAt        = DateTimeOffset.UtcNow
         };
@@ -119,30 +120,27 @@ public class PgVectorEmbeddingService : IEmbeddingService
     {
         _logger.LogInformation("PgVectorEmbeddingService: Starting backfill for Tenant {TenantId}.", tenantId);
 
-        var activeProducts = await _unitOfWork.Products
-            .GetActiveCatalogForTenantAsync(tenantId)
+        var activeVariants = await _unitOfWork.ProductVariants
+            .GetAllVariantsWithProductGraphAsync(tenantId, ct)
             .ConfigureAwait(false);
 
         var successCount = 0;
         var failCount    = 0;
 
-        foreach (var product in activeProducts)
+        foreach (var variant in activeVariants)
         {
-            foreach (var variant in product.Variants)
+            try
             {
-                try
-                {
-                    // skipIfExists = false: always regenerate
-                    await SyncEmbeddingAsync(tenantId, variant.Id, skipIfExists: false, ct).ConfigureAwait(false);
-                    successCount++;
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogError(ex,
-                        "PgVectorEmbeddingService: Failed to sync embedding for Variant {ProductVariantId} during backfill.",
-                        variant.Id);
-                    failCount++;
-                }
+                // skipIfExists = false: always regenerate
+                await SyncEmbeddingAsync(tenantId, variant.Id, skipIfExists: false, ct).ConfigureAwait(false);
+                successCount++;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex,
+                    "PgVectorEmbeddingService: Failed to sync embedding for Variant {ProductVariantId} during backfill.",
+                    variant.Id);
+                failCount++;
             }
         }
 
@@ -165,41 +163,38 @@ public class PgVectorEmbeddingService : IEmbeddingService
 
         try
         {
-            var activeProducts = await _unitOfWork.Products
-                .GetActiveCatalogForTenantAsync(tenantId)
+            var activeVariants = await _unitOfWork.ProductVariants
+                .GetAllVariantsWithProductGraphAsync(tenantId, ct)
                 .ConfigureAwait(false);
 
-            foreach (var product in activeProducts)
+            foreach (var variant in activeVariants)
             {
-                foreach (var variant in product.Variants)
+                stats.Processed++;
+                try
                 {
-                    stats.Processed++;
-                    try
-                    {
-                        // Check upfront so we can track the Skipped counter accurately;
-                        // SyncEmbeddingAsync with skipIfExists=true would also skip, but
-                        // wouldn't increment the stats counter here.
-                        var existing = await _unitOfWork.ProductEmbeddings
-                            .GetByProductVariantIdAsync(tenantId, variant.Id, ct)
-                            .ConfigureAwait(false);
+                    // Check upfront so we can track the Skipped counter accurately;
+                    // SyncEmbeddingAsync with skipIfExists=true would also skip, but
+                    // wouldn't increment the stats counter here.
+                    var existing = await _unitOfWork.ProductEmbeddings
+                        .GetByProductVariantIdAsync(tenantId, variant.Id, ct)
+                        .ConfigureAwait(false);
 
-                        if (existing is not null)
-                        {
-                            _logger.LogInformation("[US2] Embedding already exists for Variant {ProductVariantId}; skipping.", variant.Id);
-                            stats.Skipped++;
-                            continue;
-                        }
-
-                        // skipIfExists = false here because we already checked above;
-                        // avoids a redundant second DB read inside SyncEmbeddingAsync.
-                        await SyncEmbeddingAsync(tenantId, variant.Id, skipIfExists: false, ct).ConfigureAwait(false);
-                        stats.Generated++;
-                    }
-                    catch (Exception ex)
+                    if (existing is not null)
                     {
-                        _logger.LogError(ex, "[US2] Failed processing Variant {ProductVariantId}", variant.Id);
-                        stats.Failed++;
+                        _logger.LogInformation("[US2] Embedding already exists for Variant {ProductVariantId}; skipping.", variant.Id);
+                        stats.Skipped++;
+                        continue;
                     }
+
+                    // skipIfExists = false here because we already checked above;
+                    // avoids a redundant second DB read inside SyncEmbeddingAsync.
+                    await SyncEmbeddingAsync(tenantId, variant.Id, skipIfExists: false, ct).ConfigureAwait(false);
+                    stats.Generated++;
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "[US2] Failed processing Variant {ProductVariantId}", variant.Id);
+                    stats.Failed++;
                 }
             }
 

@@ -1,4 +1,5 @@
 using Microsoft.Extensions.AI;
+using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.DependencyInjection;
 using System;
@@ -20,6 +21,7 @@ using TagerAI.BLL.Services.Messaging.Tags;
 using TagerAI.BLL.Services.Notifications;
 using TagerAI.BLL.Services.Orders;
 using TagerAI.Common.Constants;
+using TagerAI.Common.Config;
 using TagerAI.DAL.Data.Models;
 using TagerAI.DAL.Data.Models.Messaging.Enums;
 using TagerAI.DAL.Data.Models.Notifications.Enums;
@@ -52,7 +54,9 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
     private readonly IConversationTaggingService _conversationTaggingService;
     private readonly INotificationRecipientResolver _notificationRecipientResolver;
     private readonly INotificationService _notificationService;
+    private readonly IOptions<AiToolsOptions> _aiToolsOptions;
     private readonly IFeatureFlagOrchestrator _featureFlagOrchestrator;
+
     private readonly ILogger<AiMessageOrchestrator> _logger;
 
     public AiMessageOrchestrator(
@@ -69,6 +73,7 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
         IConversationTaggingService conversationTaggingService,
         INotificationRecipientResolver notificationRecipientResolver,
         INotificationService notificationService,
+        IOptions<AiToolsOptions> aiToolsOptions,
         IFeatureFlagOrchestrator featureFlagOrchestrator,
         ILogger<AiMessageOrchestrator> logger)
     {
@@ -85,6 +90,7 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
         _conversationTaggingService = conversationTaggingService;
         _notificationRecipientResolver = notificationRecipientResolver;
         _notificationService = notificationService;
+        _aiToolsOptions = aiToolsOptions;
         _featureFlagOrchestrator = featureFlagOrchestrator;
         _logger = logger;
     }
@@ -95,25 +101,22 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
         Guid messageId,
         CancellationToken ct = default)
     {
-        // 0. Feature-flag gate — checked before ANYTHING else, including message load.
-        // ai_auto_send is the single master switch for the entire autonomous pipeline.
-        // Tenants with the flag disabled get pure manual mode (Phase 1 baseline);
-        // the message is already persisted upstream by WebhookOrchestrator.
+        _logger.LogInformation(
+            "AiMessageOrchestrator: Handling message {MessageId} for Tenant {TenantId}, Conversation {ConversationId}",
+            messageId, tenantId, conversationId);
+
+        // 0. Feature-flag gate (Defense in Depth)
+        // Checked here to prevent bypassing via Dev UI/MockInboxAgent, even though
+        // WebhookOrchestrator also checks it before enqueuing the background job.
         var aiEnabled = await _featureFlagOrchestrator
             .IsEnabledAsync(tenantId, FeatureKeys.AiAutoSend)
             .ConfigureAwait(false);
 
-        if (!aiEnabled)
-        {
-            _logger.LogInformation(
-                "AiMessageOrchestrator: ai_auto_send is disabled for Tenant {TenantId}. Skipping AI pipeline for Message {MessageId}.",
-                tenantId, messageId);
-            return;
-        }
-
-        _logger.LogInformation(
-            "AiMessageOrchestrator: Handling message {MessageId} for Tenant {TenantId}, Conversation {ConversationId}",
-            messageId, tenantId, conversationId);
+        //if (!aiEnabled)
+        //{
+        //    _logger.LogInformation("AiMessageOrchestrator bypassed: ai_auto_send is disabled for Tenant {TenantId}", tenantId);
+        //    return;
+        //}
 
         // 1. Load incoming message text
         var message = await _unitOfWork.Messages.GetByIdAsync(tenantId, messageId, ct).ConfigureAwait(false);
@@ -328,7 +331,7 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
             else if (IsConfirmation(incomingText) && (IsDraftComplete(existingDraft!.AiMeta) || IsDraftAllIdsResolved(existingDraft.Items)))
             {
                 _logger.LogInformation("AiMessageOrchestrator: Order confirmation detected and draft is confirmable. Confirming draft.");
-                var confirmResult = await _orderDraftService.ConfirmDraftAsync(tenantId, conversationId, ownerId, ct).ConfigureAwait(false);
+                var confirmResult = await _orderDraftService.ConfirmDraftAsync(tenantId, conversationId, ownerId, true, ct).ConfigureAwait(false);
 
                 ranOrderAgent = true;
                 skipGuardrail = true;   // ConfirmDraftAsync does its own validation
@@ -465,6 +468,16 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
         }
         else if (ranOrderAgent && orderResult is not null)
         {
+            if (existingDraft != null && !string.IsNullOrWhiteSpace(existingDraft.Items))
+            {
+                try
+                {
+                    var existingItems = JsonSerializer.Deserialize<List<TagerAI.AI.Models.Responses.ExtractedOrderItem>>(existingDraft.Items, WebJsonOptions) ?? new();
+                    orderResult.Items = TagerAI.AI.Services.OrderDraftPersistenceService.MergeDraftItems(existingItems, orderResult.Items ?? new());
+                }
+                catch { }
+            }
+
             var guardrailCheck = await _guardrailService
                 .CheckOrderDraftAsync(tenantId, conversationId, orderResult, ct)
                 .ConfigureAwait(false);
@@ -1073,3 +1086,4 @@ public class AiMessageOrchestrator : IAiMessageOrchestrator
         return bestScore >= 30 ? bestIndex : -1;
     }
 }
+

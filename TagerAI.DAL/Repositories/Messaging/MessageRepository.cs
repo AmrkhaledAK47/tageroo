@@ -37,6 +37,7 @@ public class MessageRepository : IMessageRepository
             .OrderBy(message => message.CreatedAt)
             .Skip(skip)
             .Take(pageSize)
+            .AsSplitQuery()
             .ToListAsync();
     }
 
@@ -83,6 +84,7 @@ public class MessageRepository : IMessageRepository
         return _context.Messages
             .Include(message => message.ProductAttachments)
             .Include(message => message.Dispatches)
+            .AsSplitQuery()
             .FirstOrDefaultAsync(message => message.TenantId == tenantId && message.Id == messageId, cancellationToken);
     }
 

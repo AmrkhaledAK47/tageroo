@@ -37,6 +37,7 @@ public class ProductEmbeddingRepository : IProductEmbeddingRepository
         else
         {
             existing.Embedding = embedding.Embedding;
+            existing.IsActive = embedding.IsActive;
             existing.UpdatedAt = DateTimeOffset.UtcNow;
             _context.Set<ProductEmbedding>().Update(existing);
         }
@@ -45,9 +46,7 @@ public class ProductEmbeddingRepository : IProductEmbeddingRepository
     public async Task<List<VariantSimilarityResult>> GetSimilarVariantsAsync(Guid tenantId, Pgvector.Vector queryVector, int limit, CancellationToken ct = default)
     {
         return await _context.Set<ProductEmbedding>()
-            .Where(e => e.TenantId == tenantId 
-                && e.ProductVariant.Status == "active"
-                && e.ProductVariant.Product.Status == "active")
+            .Where(e => e.TenantId == tenantId && e.IsActive)
             .OrderBy(e => e.Embedding.CosineDistance(queryVector))
             .Select(e => new VariantSimilarityResult
             {

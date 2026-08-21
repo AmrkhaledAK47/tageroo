@@ -26,6 +26,8 @@ namespace TagerAI.API.Controllers.Dashboard
             if (tenantId == null)
                 return Unauthorized(GeneralResult<bool>.Fail(
                     Errors.Unauthorized("No tenant context", "NoTenantContext")));
+            if (!User.IsViewerOrAbove())
+                return Forbid();
 
             var result = await _dashboardService.GetSummaryAsync(tenantId.Value);
             return Ok(result);
@@ -38,6 +40,8 @@ namespace TagerAI.API.Controllers.Dashboard
             var tenantId = User.GetTenantId();
             if (tenantId == null)
                 return Unauthorized();
+            if (!User.IsViewerOrAbove())
+                return Forbid();
 
             var result = await _dashboardService.GetAlertsAsync(tenantId.Value);
             return Ok(result);
@@ -50,6 +54,8 @@ namespace TagerAI.API.Controllers.Dashboard
             var tenantId = User.GetTenantId();
             if (tenantId == null)
                 return Unauthorized();
+            if (!User.IsViewerOrAbove())
+                return Forbid();
 
             var result = await _dashboardService.GetChartsAsync(tenantId.Value);
             return Ok(result);

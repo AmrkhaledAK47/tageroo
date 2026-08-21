@@ -44,6 +44,7 @@ public class ConversationsController : ControllerBase
     {
         var tenantId = User.GetTenantId();
         if (!tenantId.HasValue) return Unauthorized();
+        if (!User.IsAgentOrAbove()) return Forbid();
         var result = await _inboxService.GetConversationsAsync(
             tenantId.Value,
             channelId,
@@ -58,6 +59,7 @@ public class ConversationsController : ControllerBase
     {
         var tenantId = User.GetTenantId();
         if (!tenantId.HasValue) return Unauthorized();
+        if (!User.IsAgentOrAbove()) return Forbid();
         var result = await _inboxService.GetUnreadCountAsync(tenantId.Value, channelId, cancellationToken);
         return result.Success ? Ok(result) : NotFound(result);
     }
@@ -67,6 +69,7 @@ public class ConversationsController : ControllerBase
     {
         var tenantId = User.GetTenantId();
         if (!tenantId.HasValue) return Unauthorized();
+        if (!User.IsAgentOrAbove()) return Forbid();
         var result = await _inboxService.GetConversationAsync(tenantId.Value, conversationId, cancellationToken);
         return result.Success ? Ok(result) : NotFound(result);
     }
@@ -76,6 +79,7 @@ public class ConversationsController : ControllerBase
     {
         var tenantId = User.GetTenantId();
         if (!tenantId.HasValue) return Unauthorized();
+        if (!User.IsAgentOrAbove()) return Forbid();
         var result = await _inboxService.GetMessagesAsync(tenantId.Value, conversationId, before, pageSize, cancellationToken);
         if (result.Success) return Ok(result);
         return result.Errors.Any(error => error.Type == Errors.NotFoundType) ? NotFound(result) : BadRequest(result);
@@ -86,6 +90,7 @@ public class ConversationsController : ControllerBase
     {
         var tenantId = User.GetTenantId();
         if (!tenantId.HasValue) return Unauthorized();
+        if (!User.IsAgentOrAbove()) return Forbid();
         var result = await _inboxService.MarkReadAsync(tenantId.Value, conversationId, cancellationToken);
         return result.Success ? Ok(result) : NotFound(result);
     }
@@ -157,6 +162,7 @@ public class ConversationsController : ControllerBase
     {
         var tenantId = User.GetTenantId();
         if (!tenantId.HasValue) return Unauthorized();
+        if (!User.IsAgentOrAbove()) return Forbid();
         var result = await _orderDraftService.GetDraftAsync(tenantId.Value, conversationId, cancellationToken);
         return result.Success ? Ok(result) : BadRequest(result);
     }
@@ -170,6 +176,7 @@ public class ConversationsController : ControllerBase
         var tenantId = User.GetTenantId();
         var userId = User.GetUserId();
         if (!tenantId.HasValue || userId == Guid.Empty) return Unauthorized();
+        if (!User.IsAgentOrAbove()) return Forbid();
         var result = await _orderDraftService.SaveDraftAsync(tenantId.Value, conversationId, userId, request, cancellationToken);
         return result.Success ? Ok(result) : BadRequest(result);
     }
@@ -180,6 +187,7 @@ public class ConversationsController : ControllerBase
         var tenantId = User.GetTenantId();
         var userId = User.GetUserId();
         if (!tenantId.HasValue || userId == Guid.Empty) return Unauthorized();
+        if (!User.IsAgentOrAbove()) return Forbid();
         var result = await _orderDraftService.ConfirmDraftAsync(tenantId.Value, conversationId, userId, false,cancellationToken);
         return result.Success ? Ok(result) : BadRequest(result);
     }
@@ -190,6 +198,7 @@ public class ConversationsController : ControllerBase
         var tenantId = User.GetTenantId();
         var userId = User.GetUserId();
         if (!tenantId.HasValue || userId == Guid.Empty) return Unauthorized();
+        if (!User.IsAgentOrAbove()) return Forbid();
         var result = await _orderDraftService.ClearDraftAsync(tenantId.Value, conversationId, userId, cancellationToken);
         return result.Success ? Ok(result) : BadRequest(result);
     }
@@ -205,6 +214,7 @@ public class ConversationsController : ControllerBase
         var TenantId = User.GetTenantId();
 
         if (TenantId is null) return BadRequest(new { Message = "Tenant not found!" });
+        if (!User.IsAgentOrAbove()) return Forbid();
 
         List<Guid>? tagIds = string.IsNullOrWhiteSpace(tags)
             ? null

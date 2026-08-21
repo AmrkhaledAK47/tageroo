@@ -1,5 +1,7 @@
-﻿using Microsoft.AspNetCore.Identity;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using TagerAI.Common.Constants;
 using TagerAI.Common.DTOs.Role;
 
 
@@ -8,6 +10,7 @@ namespace TagerAI.API.Controllers.Roles
 
     [Route("api/[controller]")]
     [ApiController]
+    [Authorize(Roles = PlatformRoles.Admin)]
     public class RolesController : ControllerBase
     {
 

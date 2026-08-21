@@ -2,12 +2,14 @@ using Microsoft.AspNetCore.Identity;
 using System.Text;
 using TagerAI.BLL.DTOs.Account.Auth;
 using TagerAI.BLL.Services.Email;
+using TagerAI.BLL.Services.FeatureFlags;
 using TagerAI.Common.Constants;
 using TagerAI.Common.GeneralResult;
+using TagerAI.Common.Tenancy;
 using TagerAI.DAL.Data.Models;
 using TagerAI.DAL.Repositories.MembershipRepository;
 using TagerAI.DAL.UnitOfWork;
-using System.Text;
+using TagerAI.DAL.Data.Models.Tenancy.Enums;
 using Microsoft.AspNetCore.WebUtilities;
 
 namespace TagerAI.BLL.Services;
@@ -19,19 +21,25 @@ public class AuthService : IAuthService
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMembershipRepository _membershipRepository;
     private readonly IEmailService _emailService;
+    private readonly ICurrentTenantAccessor _currentTenantAccessor;
+    IFeatureFlagOrchestrator _featureFlagOrchestrator;
 
     public AuthService(
         UserManager<ApplicationUser> userManager,
         ITokenService tokenService,
         IUnitOfWork unitOfWork,
         IMembershipRepository membershipRepository,
-        IEmailService emailService)
+        IEmailService emailService,
+        ICurrentTenantAccessor currentTenantAccessor,
+        IFeatureFlagOrchestrator featureFlagOrchestrator)
     {
         _userManager = userManager;
         _tokenService = tokenService;
         _unitOfWork = unitOfWork;
         _membershipRepository = membershipRepository;
         _emailService = emailService;
+        _currentTenantAccessor = currentTenantAccessor;
+        _featureFlagOrchestrator = featureFlagOrchestrator;
     }
 
     public async Task<GeneralResult<AuthResponseDto>> RegisterAsync(RegisterRequestDto dto)
@@ -62,102 +70,87 @@ public class AuthService : IAuthService
             return GeneralResult<AuthResponseDto>.Fail(errors);
         }
 
-       
+
         try
         {
             var roleResult = await _userManager.AddToRoleAsync(user, PlatformRoles.Merchant);
-        if (!roleResult.Succeeded)
-        {
-            var errors = roleResult.Errors
-                .Select(e => Errors.Failure(e.Description, ErrorCodes.Auth.Register.Identity.AssignOwnerRole));
-            return GeneralResult<AuthResponseDto>.Fail(errors);
-        }
+            if (!roleResult.Succeeded)
+            {
+                var errors = roleResult.Errors
+                    .Select(e => Errors.Failure(e.Description, ErrorCodes.Auth.Register.Identity.AssignOwnerRole));
+                return GeneralResult<AuthResponseDto>.Fail(errors);
+            }
 
-        // Create Tenant for this merchant
-        // Generate a unique slug — store name is not unique so append short unique suffix
-        var baseSlug = dto.StoreName.ToLowerInvariant()
-            .Replace(" ", "-")
-            .Replace("'", "")
-            .Replace("\"", "");
+            // Create Tenant for this merchant
+            // Generate a unique slug — store name is not unique so append short unique suffix
+            var baseSlug = dto.StoreName.ToLowerInvariant()
+                .Replace(" ", "-")
+                .Replace("'", "")
+                .Replace("\"", "");
 
-        var uniqueSuffix = Guid.NewGuid().ToString("N")[..6];
-        var slug = $"{baseSlug}-{uniqueSuffix}";
+            //var uniqueSuffix = Guid.NewGuid().ToString("N")[..6];
+            //var slug = $"{baseSlug}-{uniqueSuffix}";
 
-        var tenant = new Tenant
-        {
-            Id = Guid.NewGuid(),
-            StoreName = dto.StoreName,
-            Slug = slug,
-            Status = "active",
-            CreatedAt = now,
-            UpdatedAt = now
-        };
+            var slug = dto.Slug;
+            var tenant = new Tenant
+            {
+                Id = Guid.NewGuid(),
+                StoreName = dto.StoreName,
+                Slug = slug,
+                Status = TenantStatuses.Active,
+                CreatedAt = now,
+                UpdatedAt = now
+            };
 
-        await _unitOfWork.Tenants.AddAsync(tenant);
+            await _unitOfWork.Tenants.AddAsync(tenant);
 
-        // ADDED: Create TenantMembership linking user to tenant as owner
-        var membership = new TenantMembership
-        {
-            Id = Guid.NewGuid(),
-            TenantId = tenant.Id,
-            UserId = user.Id,
-            Role = TenantRoles.Owner,
-            Status = "active",
-            CreatedAt = now,
-            UpdatedAt = now
-        };
-
-        await _unitOfWork.TenantMemberships.AddAsync(membership);
-
-        // ADDED: Seed default feature flags for this tenant
-        var defaultFeatures = new[]
-        {
-            "ai_reply_suggestions",
-            "ai_order_extraction",
-            "kanban_board",
-            "csv_export"
-        };
-
-        foreach (var featureKey in defaultFeatures)
-        {
-            await _unitOfWork.TenantFeatures.AddAsync(new TenantFeature
+            // ADDED: Create TenantMembership linking user to tenant as owner
+            var membership = new TenantMembership
             {
                 Id = Guid.NewGuid(),
                 TenantId = tenant.Id,
-                FeatureKey = featureKey,
-                IsEnabled = false,
+                UserId = user.Id,
+                Role = TenantRoles.Owner,
+                Status = MembershipStatuses.Active,
+                CreatedAt = now,
                 UpdatedAt = now
-            });
-        }
+            };
 
-        await _unitOfWork.SaveChangesAsync();
+            await _unitOfWork.TenantMemberships.AddAsync(membership);
 
-        //  Generate email confirmation token and send verification email
-        var emailConfirmationToken = await _userManager.GenerateEmailConfirmationTokenAsync(user);
-
-        // Encode to Base64Url so the token is safe to use in URLs and query strings
-        var encodedToken = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(emailConfirmationToken));
-
-        await _emailService.SendEmailConfirmationAsync(user.Email!, user.Name, encodedToken);
-
-        //  No tokens returned until email is confirmed
-        // Return success message only — user must verify email before logging in
-        return GeneralResult<AuthResponseDto>.Ok(new AuthResponseDto
-        {
-            AccessToken = string.Empty,
-            RefreshToken = string.Empty,
-            ExpiresAt = now,
-            User = new UserSummaryDto
+            using (_currentTenantAccessor.UseTenant(tenant.Id, user.Id, TenantRoles.Owner))
             {
-                Id = user.Id,
-                Name = user.Name,
-                Email = user.Email ?? string.Empty,
-                PlatformRole = PlatformRoles.Merchant,
-                TenantId = tenant.Id,
-                TenantRoles = new[] { TenantRoles.Owner }
+                await _unitOfWork.SaveChangesAsync();
             }
 
-        });
+            // Post-commit: Best-effort seeding of default feature flags
+            await _featureFlagOrchestrator.SeedDefaultsAsync(tenant.Id);
+
+            var emailConfirmationToken = await _userManager.GenerateEmailConfirmationTokenAsync(user);
+            var encodedToken = WebEncoders.Base64UrlEncode(
+                Encoding.UTF8.GetBytes(emailConfirmationToken));
+
+
+            await _emailService.SendEmailConfirmationAsync(user.Email!, user.Name, encodedToken, user.Id.ToString());
+
+            //  No tokens returned until email is confirmed
+            // Return success message only — user must verify email before logging in
+            return GeneralResult<AuthResponseDto>.Ok(new AuthResponseDto
+            {
+                AccessToken = string.Empty,
+                RefreshToken = string.Empty,
+                ExpiresAt = now,
+                User = new UserSummaryDto
+                {
+                    Id = user.Id,
+                    Name = user.Name,
+                    Email = user.Email ?? string.Empty,
+                    PlatformRole = PlatformRoles.Merchant,
+                    TenantId = tenant.Id,
+                    TenantRoles = new[] { TenantRoles.Owner }
+                }
+
+            });
 
         }
         catch
@@ -226,9 +219,8 @@ public class AuthService : IAuthService
         var platformRoles = await _userManager.GetRolesAsync(user);
         var platformRole = platformRoles.FirstOrDefault() ?? string.Empty;
 
-        var membership = dto.TenantId.HasValue
-            ? await _membershipRepository.GetActiveMembershipAsync(user.Id, dto.TenantId)
-            : await _membershipRepository.GetActiveMembershipAsync(user.Id);
+        var membership =
+     await _membershipRepository.GetActiveMembershipAsync(user.Id);
 
         var userSummary = new UserSummaryDto
         {
@@ -384,14 +376,14 @@ public class AuthService : IAuthService
 
         return GeneralResult<bool>.Ok(true);
     }
-    public async Task<GeneralResult<bool>> ConfirmEmailAsync(string email, string token)
+    public async Task<GeneralResult<bool>> ConfirmEmailAsync(string userId, string token)
     {
-        var user = await _userManager.FindByEmailAsync(email);
+        // CHANGED: find by ID not email
+        var user = await _userManager.FindByIdAsync(userId);
         if (user == null || user.DeletedAt.HasValue)
             return GeneralResult<bool>.Fail(
                 Errors.NotFound(ErrorCodes.Auth.ConfirmEmail.Email.UserNotFound, "UserNotFound"));
 
-        // Decode the URL-safe token back to the original Identity token
         string decodedToken;
         try
         {

@@ -1,5 +1,5 @@
 using FluentValidation.TestHelper;
-using TagerAI.BLL.DTOs.Account;
+using TagerAI.BLL.DTOs.Account.Auth;
 using TagerAI.BLL.Validators.Account;
 using Xunit;
 
@@ -12,13 +12,14 @@ public class RegisterDTOValidatorTests
     [Fact]
     public void Validate_ShouldPass_ForValidInput()
     {
-        var dto = new RegisterDTO
+        var dto = new RegisterRequestDto
         {
+            Name = "Owner User",
             Email = "owner@tenant.com",
             Password = "StrongPass1",
-            ConfirmPassword = "StrongPass1",
-            DisplayName = "Owner User",
-            TenantName = "Tenant One"
+            PhoneNumber = "+201001001000",
+            StoreName = "Tenant One",
+            Slug = "tenant-one"
         };
 
         var result = _validator.TestValidate(dto);
@@ -29,21 +30,24 @@ public class RegisterDTOValidatorTests
     [Fact]
     public void Validate_ShouldFail_ForInvalidInput()
     {
-        var dto = new RegisterDTO
+        var dto = new RegisterRequestDto
         {
+            Name = "A", // too short
             Email = "bad-email",
             Password = "weak",
-            ConfirmPassword = "different",
-            DisplayName = string.Empty,
-            TenantName = string.Empty
+            PhoneNumber = string.Empty,
+            StoreName = string.Empty,
+            Slug = "Invalid Slug"
         };
 
         var result = _validator.TestValidate(dto);
 
+        result.ShouldHaveValidationErrorFor(x => x.Name);
         result.ShouldHaveValidationErrorFor(x => x.Email);
         result.ShouldHaveValidationErrorFor(x => x.Password);
-        result.ShouldHaveValidationErrorFor(x => x.ConfirmPassword);
-        result.ShouldHaveValidationErrorFor(x => x.DisplayName);
-        result.ShouldHaveValidationErrorFor(x => x.TenantName);
+        result.ShouldHaveValidationErrorFor(x => x.Name);
+        result.ShouldHaveValidationErrorFor(x => x.PhoneNumber);
+        result.ShouldHaveValidationErrorFor(x => x.StoreName);
+        result.ShouldHaveValidationErrorFor(x => x.Slug);
     }
 }

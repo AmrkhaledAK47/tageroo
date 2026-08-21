@@ -13,10 +13,26 @@
     "https": {
       "commandName": "Project",
       "dotnetRunMessages": true,
-      "launchBrowser": false,
+      "launchBrowser": true,
+      "launchUrl": "Scalar",
       "applicationUrl": "https://localhost:7037;http://localhost:5068",
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development"
+      }
+    },
+    "devui": {
+      "commandName": "Project",
+      "dotnetRunMessages": true,
+      "launchBrowser": true,
+      "launchUrl": "devui",
+      "applicationUrl": "http://localhost:5098",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "DevTools__Enabled": "true",
+        "DevTools__EnableAiTraceSmoke": "false",
+        "DevTools__DisableBackgroundServices": "true",
+        "Database__ApplyMigrationsOnStartup": "false",
+        "SeedData__Enabled": "false"
       }
     }
   }

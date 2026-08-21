@@ -39,6 +39,7 @@ coverage.*
 
 # ASP.NET Core secrets and local settings
 appsettings.Development.json
+!TagerAI.API/appsettings.Development.json
 secrets.json
 
 # OS files

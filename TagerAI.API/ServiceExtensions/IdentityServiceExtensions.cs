@@ -9,7 +9,7 @@ public static class IdentityServiceExtensions
     public static IServiceCollection AddApiIdentity(this IServiceCollection services)
     {
         services
-            .AddIdentity<ApplicationUser, IdentityRole<Guid>>(options =>
+            .AddIdentityCore<ApplicationUser>(options =>  // AddIdentityCore instead of AddIdentity
             {
                 options.Password.RequiredLength = 8;
                 options.Password.RequireDigit = true;
@@ -17,15 +17,17 @@ public static class IdentityServiceExtensions
                 options.Password.RequireNonAlphanumeric = false;
 
                 options.User.RequireUniqueEmail = true;
+
                 options.SignIn.RequireConfirmedEmail = true;
 
                 options.Lockout.MaxFailedAccessAttempts = 5;
                 options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(30);
-                //new accounts are subject to lockout rules from the start
                 options.Lockout.AllowedForNewUsers = true;
             })
-            .AddEntityFrameworkStores<AppDbContext>()
-            .AddDefaultTokenProviders();
+        .AddRoles<IdentityRole<Guid>>()          //  needed since AddIdentityCore doesn't add roles
+        .AddEntityFrameworkStores<AppDbContext>()
+        .AddDefaultTokenProviders()
+        .AddSignInManager();
 
         return services;
     }

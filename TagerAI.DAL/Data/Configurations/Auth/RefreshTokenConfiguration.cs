@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using TagerAI.DAL.Data.Models;
+using TagerAI.DAL.Data.SeedData;
 
 namespace TagerAI.DAL.Data.Configurations.Auth;
 
@@ -23,7 +24,8 @@ public class RefreshTokenConfiguration : IEntityTypeConfiguration<RefreshToken>
         builder.HasOne(token => token.User).WithMany(user => user.RefreshTokens).HasForeignKey(token => token.UserId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne<ApplicationUser>().WithMany().HasForeignKey(token => token.CreatedBy).OnDelete(DeleteBehavior.SetNull);
         builder.HasOne<ApplicationUser>().WithMany().HasForeignKey(token => token.UpdatedBy).OnDelete(DeleteBehavior.SetNull);
-        builder.HasQueryFilter(token => token.User.DeletedAt == null);
+        builder.HasQueryFilter("SoftDelete", token => token.User.DeletedAt == null);
         builder.Ignore(token => token.IsRevoked);
+        builder.HasData(RefreshTokenSeed.Data);
     }
 }

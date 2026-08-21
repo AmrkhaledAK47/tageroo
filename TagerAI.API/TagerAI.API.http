@@ -1,6 +1,14 @@
-@TagerAI.API_HostAddress = http://localhost:5068
+@TagerAI.API_HostAddress = https://localhost:7037
 
-GET {{TagerAI.API_HostAddress}}/weatherforecast/
+POST {{TagerAI.API_HostAddress}}/api/mock/webhook/instagram
+Content-Type: application/json
 Accept: application/json
 
-###
+{
+  "externalAccountId": "17841470838562353",
+  "senderExternalId": "9464232745506645",
+  "senderUsername": "test_customer",
+  "content": "عايز أعرف الأسعار",
+  "threadId": null,
+  "channelMessageId": "mock_9d51c9b5-1bc2-4d3c-9ad6-dd92d5db5a21"
+}

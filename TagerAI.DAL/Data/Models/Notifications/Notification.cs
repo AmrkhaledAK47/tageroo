@@ -20,6 +20,7 @@ public class Notification : ITenantScoped
 
     public bool IsRead { get; set; }
 
+
     public DateTimeOffset CreatedAt { get; set; }
 
     public Tenant Tenant { get; set; } = null!;

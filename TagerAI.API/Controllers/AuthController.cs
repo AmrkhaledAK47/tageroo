@@ -72,20 +72,7 @@ public class AuthController : ControllerBase
         return Ok(result);
     }
 
-    [HttpPost("reset-password")]
-    [ProducesResponseType(typeof(GeneralResult<bool>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(GeneralResult<bool>), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(GeneralResult<bool>), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordDTO dto)
-    {
-        var result = await _authService.ResetPasswordAsync(dto);
-        if (!result.Success)
-            return result.Errors.Any(e => e.Type == Errors.NotFoundType)
-                ? NotFound(result)
-                : BadRequest(result);
 
-        return Ok(result);
-    }
 
     [HttpPost("logout")]
     [DisableRateLimiting]
@@ -96,18 +83,6 @@ public class AuthController : ControllerBase
         return Ok(result);
     }
 
-    [HttpGet("confirm-email")]
-    [AllowAnonymous]
-    [DisableRateLimiting]
-    [ProducesResponseType(typeof(GeneralResult<bool>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(GeneralResult<bool>), StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> ConfirmEmail([FromQuery] string token, [FromQuery] string email)
-    {
-        var result = await _authService.ConfirmEmailAsync(email, token);
-        if (!result.Success)
-            return BadRequest(result);
 
-        return Ok(result);
-    }
 
 }

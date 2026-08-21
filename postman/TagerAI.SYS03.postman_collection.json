@@ -1,0 +1,343 @@
+{
+  "info": {
+    "name": "TagerAI SYS-03 Instagram Inbox",
+    "description": "End-to-end authentication, tenant, Instagram OAuth, webhook, inbox, and outbound-message flow.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      { "key": "token", "value": "{{accessToken}}", "type": "string" }
+    ]
+  },
+  "item": [
+    {
+      "name": "00 - Health",
+      "request": {
+        "auth": { "type": "noauth" },
+        "method": "GET",
+        "url": { "raw": "{{hostUrl}}/health", "host": ["{{hostUrl}}"], "path": ["health"] }
+      }
+    },
+    {
+      "name": "01 - Register merchant and tenant",
+      "request": {
+        "auth": { "type": "noauth" },
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Postman Merchant\",\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"phoneNumber\": \"+201001234567\",\n  \"storeName\": \"Postman Store\",\n  \"slug\": \"{{storeSlug}}\"\n}"
+        },
+        "url": { "raw": "{{apiBaseUrl}}/auth/register", "host": ["{{apiBaseUrl}}"], "path": ["auth", "register"] }
+      },
+      "event": [{
+        "listen": "test",
+        "script": { "exec": [
+          "const json = pm.response.json();",
+          "if (json.success && json.data?.user?.tenantId) pm.environment.set('tenantId', json.data.user.tenantId);"
+        ] }
+      }]
+    },
+    {
+      "name": "02 - Confirm email",
+      "request": {
+        "auth": { "type": "noauth" },
+        "method": "GET",
+        "url": {
+          "raw": "{{apiBaseUrl}}/auth/confirm-email?userId={{userId}}&token={{confirmationToken}}",
+          "host": ["{{apiBaseUrl}}"],
+          "path": ["auth", "confirm-email"],
+          "query": [
+            { "key": "userId", "value": "{{userId}}" },
+            { "key": "token", "value": "{{confirmationToken}}" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "03 - Login",
+      "request": {
+        "auth": { "type": "noauth" },
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}" },
+        "url": { "raw": "{{apiBaseUrl}}/auth/login", "host": ["{{apiBaseUrl}}"], "path": ["auth", "login"] }
+      },
+      "event": [{
+        "listen": "test",
+        "script": { "exec": [
+          "const json = pm.response.json();",
+          "if (json.success) {",
+          "  pm.environment.set('accessToken', json.data.accessToken);",
+          "  pm.environment.set('refreshToken', json.data.refreshToken);",
+          "  if (json.data.user?.tenantId) pm.environment.set('tenantId', json.data.user.tenantId);",
+          "}"
+        ] }
+      }]
+    },
+    {
+      "name": "04 - List my tenants",
+      "request": {
+        "method": "GET",
+        "url": { "raw": "{{apiBaseUrl}}/tenants/my", "host": ["{{apiBaseUrl}}"], "path": ["tenants", "my"] }
+      },
+      "event": [{
+        "listen": "test",
+        "script": { "exec": [
+          "const json = pm.response.json();",
+          "if (json.success && json.data?.length) pm.environment.set('tenantId', json.data[0].id);"
+        ] }
+      }]
+    },
+    {
+      "name": "05 - Switch tenant and obtain tenant JWT",
+      "request": {
+        "method": "POST",
+        "url": { "raw": "{{apiBaseUrl}}/tenants/switch/{{tenantId}}", "host": ["{{apiBaseUrl}}"], "path": ["tenants", "switch", "{{tenantId}}"] }
+      },
+      "event": [{
+        "listen": "test",
+        "script": { "exec": [
+          "const json = pm.response.json();",
+          "if (json.success) {",
+          "  pm.environment.set('accessToken', json.data.accessToken);",
+          "  pm.environment.set('refreshToken', json.data.refreshToken);",
+          "}"
+        ] }
+      }]
+    },
+    {
+      "name": "06 - Start Instagram OAuth",
+      "request": {
+        "method": "POST",
+        "url": { "raw": "{{apiBaseUrl}}/channels/instagram/connect", "host": ["{{apiBaseUrl}}"], "path": ["channels", "instagram", "connect"] }
+      },
+      "event": [{
+        "listen": "test",
+        "script": { "exec": [
+          "const json = pm.response.json();",
+          "if (json.success) pm.environment.set('instagramAuthorizationUrl', json.data.authorizationUrl);"
+        ] }
+      }]
+    },
+    {
+      "name": "07 - List connected channels",
+      "request": {
+        "method": "GET",
+        "url": { "raw": "{{apiBaseUrl}}/channels", "host": ["{{apiBaseUrl}}"], "path": ["channels"] }
+      },
+      "event": [{
+        "listen": "test",
+        "script": { "exec": [
+          "const json = pm.response.json();",
+          "if (json.success && json.data?.length) {",
+          "  pm.environment.set('channelId', json.data[0].id);",
+          "  pm.environment.set('externalAccountId', json.data[0].externalAccountId);",
+          "}"
+        ] }
+      }]
+    },
+    {
+      "name": "08 - Verify public webhook callback",
+      "request": {
+        "auth": { "type": "noauth" },
+        "method": "GET",
+        "url": {
+          "raw": "{{publicApiBaseUrl}}/webhooks/instagram?hub.mode=subscribe&hub.verify_token={{webhookVerifyToken}}&hub.challenge=postman-challenge-123",
+          "host": ["{{publicApiBaseUrl}}"],
+          "path": ["webhooks", "instagram"],
+          "query": [
+            { "key": "hub.mode", "value": "subscribe" },
+            { "key": "hub.verify_token", "value": "{{webhookVerifyToken}}" },
+            { "key": "hub.challenge", "value": "postman-challenge-123" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "09 - Mock incoming Instagram DM (Development)",
+      "request": {
+        "auth": { "type": "noauth" },
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"externalAccountId\": \"{{externalAccountId}}\",\n  \"senderExternalId\": \"postman-customer-001\",\n  \"channelMessageId\": \"{{mockChannelMessageId}}\",\n  \"senderUsername\": \"postman_customer\",\n  \"content\": \"Hello from the Postman mock webhook\",\n  \"threadId\": \"postman-thread-001\"\n}"
+        },
+        "url": { "raw": "{{apiBaseUrl}}/mock/webhook/instagram", "host": ["{{apiBaseUrl}}"], "path": ["mock", "webhook", "instagram"] }
+      },
+      "event": [{
+        "listen": "prerequest",
+        "script": { "exec": [
+          "if (!pm.environment.get('mockChannelMessageId')) {",
+          "  pm.environment.set('mockChannelMessageId', `mock_${pm.variables.replaceIn('{{$guid}}')}`);",
+          "}"
+        ] }
+      }]
+    },
+    {
+      "name": "10 - Real signed inbound webhook",
+      "request": {
+        "auth": { "type": "noauth" },
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "X-Hub-Signature-256", "value": "{{webhookSignature}}", "type": "text" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"object\":\"instagram\",\"entry\":[{\"id\":\"{{externalAccountId}}\",\"time\":{{webhookTimestamp}},\"messaging\":[{\"sender\":{\"id\":\"postman-customer-002\"},\"recipient\":{\"id\":\"{{externalAccountId}}\"},\"timestamp\":{{webhookTimestamp}},\"message\":{\"mid\":\"{{signedChannelMessageId}}\",\"text\":\"Hello through the durable signed webhook\"}}]}]}"
+        },
+        "url": { "raw": "{{publicApiBaseUrl}}/webhooks/instagram", "host": ["{{publicApiBaseUrl}}"], "path": ["webhooks", "instagram"] }
+      },
+      "event": [{
+        "listen": "prerequest",
+        "script": { "exec": [
+          "const CryptoJS = pm.require('npm:crypto-js@4.2.0');",
+          "if (!pm.environment.get('signedChannelMessageId')) {",
+          "  pm.environment.set('signedChannelMessageId', `signed_${pm.variables.replaceIn('{{$guid}}')}`);",
+          "  pm.environment.set('webhookTimestamp', Date.now().toString());",
+          "}",
+          "const rawBody = pm.variables.replaceIn(pm.request.body.raw);",
+          "pm.request.body.update(rawBody);",
+          "const hash = CryptoJS.HmacSHA256(rawBody, pm.environment.get('instagramAppSecret')).toString(CryptoJS.enc.Hex);",
+          "pm.environment.set('webhookSignature', `sha256=${hash}`);"
+        ] }
+      }]
+    },
+    {
+      "name": "11 - List conversations",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{apiBaseUrl}}/conversations?pageNumber=1&pageSize=25",
+          "host": ["{{apiBaseUrl}}"], "path": ["conversations"],
+          "query": [
+            { "key": "channelId", "value": "{{channelId}}", "disabled": true, "description": "Enable to filter the unified Inbox to one tenant-owned channel." },
+            { "key": "pageNumber", "value": "1" },
+            { "key": "pageSize", "value": "25" }
+          ]
+        }
+      },
+      "event": [{
+        "listen": "test",
+        "script": { "exec": [
+          "const json = pm.response.json();",
+          "if (json.success && json.data?.items?.length) pm.environment.set('conversationId', json.data.items[0].id);"
+        ] }
+      }]
+    },
+    {
+      "name": "12 - Total unread count",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{apiBaseUrl}}/conversations/unread-count",
+          "host": ["{{apiBaseUrl}}"],
+          "path": ["conversations", "unread-count"],
+          "query": [
+            { "key": "channelId", "value": "{{channelId}}", "disabled": true, "description": "Enable to return this channel's unread count alongside the tenant-wide total." }
+          ]
+        }
+      }
+    },
+    {
+      "name": "13 - Conversation details",
+      "request": {
+        "method": "GET",
+        "url": { "raw": "{{apiBaseUrl}}/conversations/{{conversationId}}", "host": ["{{apiBaseUrl}}"], "path": ["conversations", "{{conversationId}}"] }
+      }
+    },
+    {
+      "name": "14 - Conversation message history",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{apiBaseUrl}}/conversations/{{conversationId}}/messages?pageSize=50",
+          "host": ["{{apiBaseUrl}}"], "path": ["conversations", "{{conversationId}}", "messages"],
+          "query": [{ "key": "pageSize", "value": "50" }]
+        }
+      },
+      "event": [{
+        "listen": "test",
+        "script": { "exec": [
+          "const json = pm.response.json();",
+          "if (json.success && json.data?.items?.length) pm.environment.set('messageId', json.data.items[0].id);",
+          "if (json.success && json.data?.nextCursor) pm.environment.set('beforeCursor', json.data.nextCursor);"
+        ] }
+      }]
+    },
+    {
+      "name": "15 - Load older message page",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{apiBaseUrl}}/conversations/{{conversationId}}/messages?before={{beforeCursor}}&pageSize=50",
+          "host": ["{{apiBaseUrl}}"], "path": ["conversations", "{{conversationId}}", "messages"],
+          "query": [{ "key": "before", "value": "{{beforeCursor}}" }, { "key": "pageSize", "value": "50" }]
+        }
+      }
+    },
+    {
+      "name": "16 - Mark conversation read",
+      "request": {
+        "method": "PUT",
+        "url": { "raw": "{{apiBaseUrl}}/conversations/{{conversationId}}/read", "host": ["{{apiBaseUrl}}"], "path": ["conversations", "{{conversationId}}", "read"] }
+      }
+    },
+    {
+      "name": "17 - Send outbound reply",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"clientMessageId\": \"{{clientMessageId}}\",\n  \"content\": \"Hello from the TagerAI Postman flow\"\n}" },
+        "url": { "raw": "{{apiBaseUrl}}/conversations/{{conversationId}}/messages", "host": ["{{apiBaseUrl}}"], "path": ["conversations", "{{conversationId}}", "messages"] }
+      },
+      "event": [
+        { "listen": "prerequest", "script": { "exec": ["pm.environment.set('clientMessageId', pm.variables.replaceIn('{{$guid}}'));"] } },
+        { "listen": "test", "script": { "exec": [
+          "const json = pm.response.json();",
+          "if (json.success && json.data?.messageId) pm.environment.set('messageId', json.data.messageId);"
+        ] } }
+      ]
+    },
+    {
+      "name": "18 - Retry failed outbound message",
+      "request": {
+        "method": "POST",
+        "url": { "raw": "{{apiBaseUrl}}/messages/{{messageId}}/retry", "host": ["{{apiBaseUrl}}"], "path": ["messages", "{{messageId}}", "retry"] }
+      }
+    },
+    {
+      "name": "19 - Refresh token",
+      "request": {
+        "auth": { "type": "noauth" },
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}" },
+        "url": { "raw": "{{apiBaseUrl}}/auth/refresh-token", "host": ["{{apiBaseUrl}}"], "path": ["auth", "refresh-token"] }
+      },
+      "event": [{
+        "listen": "test",
+        "script": { "exec": [
+          "const json = pm.response.json();",
+          "if (json.success) {",
+          "  pm.environment.set('accessToken', json.data.accessToken);",
+          "  pm.environment.set('refreshToken', json.data.refreshToken);",
+          "}"
+        ] }
+      }]
+    },
+    {
+      "name": "20 - Logout",
+      "request": {
+        "auth": { "type": "noauth" },
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}" },
+        "url": { "raw": "{{apiBaseUrl}}/auth/logout", "host": ["{{apiBaseUrl}}"], "path": ["auth", "logout"] }
+      }
+    }
+  ]
+}

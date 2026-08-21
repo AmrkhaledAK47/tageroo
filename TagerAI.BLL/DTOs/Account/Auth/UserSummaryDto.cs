@@ -7,5 +7,5 @@ public class UserSummaryDto
     public required string Email { get; set; }
     public required string PlatformRole { get; set; }
     public Guid? TenantId { get; set; }
-    public string[]? TenantRoles { get; set; } = null; 
+    public string[]? TenantRoles { get; set; } = null;
 }

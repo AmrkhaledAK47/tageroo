@@ -131,4 +131,48 @@ public static class ErrorCodes
             }
         }
     }
+
+    public static class Resource
+    {
+        public const string NotFound = "Resource.NotFound";
+        public const string Conflict = "Resource.Conflict";
+    }
+
+    public static class Feature
+    {
+        public const string FeatureDisabled = "Feature.FeatureDisabled";
+        public const string FeatureDependencyNotMet = "Feature.FeatureDependencyNotMet";
+    }
+
+    public static class Domain
+    {
+        public const string Invalid = "Domain.Invalid";
+    }
+
+    public static class Server
+    {
+        public const string Unexpected = "Server.Unexpected";
+    }
+
+    public static class Media
+    {
+        public static class Upload
+        {
+            public const string FileMissing = "Media.Upload.FileMissing";
+            public const string FileTooLarge = "Media.Upload.FileTooLarge";
+            public const string UnsupportedMimeType = "Media.Upload.UnsupportedMimeType";
+            public const string AzureRequestFailed = "Media.Upload.AzureRequestFailed";
+            public const string Unexpected = "Media.Upload.Unexpected";
+        }
+    }
+
+    public static class Catalog
+    {
+        public static class ProductMessage
+        {
+            public const string NotShareable = "Catalog.ProductMessage.NotShareable";
+            public const string ImageRequired = "Catalog.ProductMessage.ImageRequired";
+            public const string PublicProductNotFound = "Catalog.PublicProduct.NotFound";
+        }
+    }
 }

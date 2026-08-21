@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using TagerAI.DAL.Data.Configurations.Shared;
 using TagerAI.DAL.Data.Models;
 using TagerAI.DAL.Data.Models.Orders.Enums;
+using TagerAI.DAL.Data.SeedData;
 
 namespace TagerAI.DAL.Data.Configurations.Orders;
 
@@ -29,6 +30,8 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.Property(order => order.ConfirmationSent).HasColumnName("confirmation_sent").HasDefaultValue(false);
         builder.Property(order => order.ConfirmationSentAt).HasColumnName("confirmation_sent_at").HasColumnType("timestamp with time zone");
         builder.Property(order => order.ExportedAt).HasColumnName("exported_at").HasColumnType("timestamp with time zone");
+        builder.Property(order => order.UndoDeadline).HasColumnName("undo_deadline").HasColumnType("timestamp with time zone");
+        builder.Property(order => order.AutoSendStatus).HasColumnName("auto_send_status").HasMaxLength(50);
         builder.ConfigureAudit();
         builder.HasIndex(order => order.TenantId).HasDatabaseName("IX_orders_tenant_id");
         builder.HasIndex(order => new { order.TenantId, order.CurrentState }).HasDatabaseName("IX_orders_tenant_current_state");
@@ -38,6 +41,7 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.HasOne(order => order.Customer).WithMany(customer => customer.Orders).HasForeignKey(order => order.CustomerId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne(order => order.Conversation).WithMany(conversation => conversation.Orders).HasForeignKey(order => order.ConversationId).OnDelete(DeleteBehavior.SetNull);
         builder.HasOne(order => order.AssignedToUser).WithMany(user => user.AssignedOrders).HasForeignKey(order => order.AssignedTo).OnDelete(DeleteBehavior.SetNull);
-        builder.HasQueryFilter(order => order.Customer.DeletedAt == null);
+        builder.HasQueryFilter("SoftDelete", order => order.Customer.DeletedAt == null);
+        builder.HasData(OrderSeed.Data);
     }
 }

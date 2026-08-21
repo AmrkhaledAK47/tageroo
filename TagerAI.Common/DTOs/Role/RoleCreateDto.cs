@@ -5,5 +5,5 @@ using System.Text;
 namespace TagerAI.Common.DTOs.Role
 {
 
-        public record RoleCreateDto(string Name);   
+    public record RoleCreateDto(string Name);
 }

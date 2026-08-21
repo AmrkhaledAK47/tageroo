@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using TagerAI.DAL.Data.Configurations.Shared;
 using TagerAI.DAL.Data.Models;
+using TagerAI.DAL.Data.SeedData;
 
 namespace TagerAI.DAL.Data.Configurations.CRM;
 
@@ -27,6 +28,13 @@ public class CustomerConfiguration : IEntityTypeConfiguration<Customer>
         builder.HasIndex(customer => new { customer.TenantId, customer.Phone }).IsUnique().HasDatabaseName("IX_customers_tenant_phone");
         builder.HasIndex(customer => new { customer.TenantId, customer.LastActiveAt }).HasDatabaseName("IX_customers_tenant_last_active_at");
         builder.HasOne(customer => customer.Tenant).WithMany(tenant => tenant.Customers).HasForeignKey(customer => customer.TenantId).OnDelete(DeleteBehavior.Cascade);
-        builder.HasQueryFilter(customer => customer.DeletedAt == null);
+        builder.HasQueryFilter("SoftDelete", customer => customer.DeletedAt == null);
+        builder.HasData(CustomerSeed.Data);
+        builder.Property(x => x.NameSource).HasColumnName("name_source").HasMaxLength(20);
+        builder.Property(x => x.PhoneSource).HasColumnName("phone_source").HasMaxLength(20);
+        builder.Property(x => x.AddressSource).HasColumnName("address_source").HasMaxLength(20);
+        builder.Property(x => x.NotesSource).HasColumnName("notes_source").HasMaxLength(20);
+        builder.Property(x => x.NotesEn).HasColumnName("notes_en").HasColumnType("text");
+        builder.Property(x => x.NotesAr).HasColumnName("notes_ar").HasColumnType("text");
     }
 }

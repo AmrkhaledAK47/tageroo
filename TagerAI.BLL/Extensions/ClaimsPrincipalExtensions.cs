@@ -43,6 +43,12 @@ public static class ClaimsPrincipalExtensions
         return tenantRole == TenantRoles.Owner || tenantRole == TenantRoles.Agent;
     }
 
+    public static bool IsViewerOrAbove(this ClaimsPrincipal principal)
+    {
+        var tenantRole = principal.GetTenantRole();
+        return tenantRole == TenantRoles.Owner || tenantRole == TenantRoles.Viewer;
+    }
+
     public static bool HasTenantAccess(this ClaimsPrincipal principal)
     {
         return principal.GetTenantId().HasValue && !string.IsNullOrEmpty(principal.GetTenantRole());

@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using TagerAI.DAL.Data.Models;
+using TagerAI.DAL.Data.SeedData;
 
 namespace TagerAI.DAL.Data.Configurations.Auth;
 
@@ -30,6 +31,7 @@ public class ApplicationUserConfiguration : IEntityTypeConfiguration<Application
         builder.Property(user => user.CreatedAt).HasColumnName("created_at").HasColumnType("timestamp with time zone").HasDefaultValueSql("now()");
         builder.Property(user => user.UpdatedAt).HasColumnName("updated_at").HasColumnType("timestamp with time zone").HasDefaultValueSql("now()");
         builder.HasIndex(user => user.Email).IsUnique().HasDatabaseName("IX_users_email");
-        builder.HasQueryFilter(user => user.DeletedAt == null);
+        builder.HasQueryFilter("SoftDelete", user => user.DeletedAt == null);
+        builder.HasData(UserSeed.Data);
     }
 }
